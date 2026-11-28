@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128015139_InitialCreate";
+    public override string LastMigrationId => "20261128080116_AddMembership";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,20 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Membership", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("MembershipTier")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.ToTable("Memberships");
+            });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.RoomType", b =>
             {
