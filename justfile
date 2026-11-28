@@ -12,3 +12,6 @@ migrate-list:
 
 migrate-update:
   dotnet ef database update --project backend/src/HotelPms.Persistence --startup-project backend/src/HotelPms.Api
+
+rainfrog:
+  rainfrog --url "postgres://hotelpms:1234@localhost:5433/hotelpmsdb"
