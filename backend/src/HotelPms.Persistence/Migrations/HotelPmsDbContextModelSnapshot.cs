@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128080116_AddMembership";
+    public override string LastMigrationId => "20261128223009_MembershipFix";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,10 +27,31 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("HotelPms.Domain.Entities.Membership", b =>
+        modelBuilder.Entity("HotelPms.Domain.Entities.Employee", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("EmployeeRole")
+                    .HasColumnType("integer");
+
+                b.Property<string>("FirstName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("LastName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.ToTable("Employee");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Membership", b =>
+            {
+                b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
                 b.Property<int>("MembershipTier")
