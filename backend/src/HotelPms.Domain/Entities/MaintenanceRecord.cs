@@ -4,6 +4,8 @@ public class MaintenanceRecord
 {
     public Guid Id { get; private set; }
 
+    public Guid? RoomId { get; private set; }
+
     public Room? Room { get; private set; }
 
     public DateOnly? ScheduledDate { get; private set; }
