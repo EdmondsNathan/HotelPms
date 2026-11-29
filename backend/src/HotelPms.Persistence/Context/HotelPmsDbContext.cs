@@ -12,7 +12,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Membership> Memberships => Set<Membership>();
-    // public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
+    public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
