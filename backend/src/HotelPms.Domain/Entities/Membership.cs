@@ -8,6 +8,10 @@ public class Membership
 
     public MembershipTier MembershipTier { get; private set; }
 
+    public Guid GuestId { get; private set; }
+
+    public Guest Guest { get; private set; } = null!;
+
     private Membership() { } // Used by EF Core
 
     public Membership(MembershipTier membershipTier)

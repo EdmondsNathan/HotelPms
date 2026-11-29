@@ -15,5 +15,7 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
         builder.Property(m => m.Id).ValueGeneratedNever();
 
         builder.Property(m => m.MembershipTier).IsRequired();
+
+        builder.Property(m => m.GuestId).IsRequired();
     }
 } 
