@@ -6,11 +6,9 @@ public class Room
 {
     public Guid Id { get; private set; }
 
-    public ICollection<Reservation> Reservations { get; private set; } = [];
-
     public HousekeepingStatus HousekeepingStatus { get; private set; }
 
-    public ICollection<MaintenanceRecord> MaintenanceRecords { get; private set; } = [];
+    public Guid RoomTypeId { get; private set; }
 
     public RoomType RoomType { get; private set; } = null!;
 
