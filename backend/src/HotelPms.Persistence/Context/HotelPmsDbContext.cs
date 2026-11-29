@@ -5,7 +5,7 @@ namespace HotelPms.Persistence.Context;
 
 public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : DbContext(options)
 {
-    // public DbSet<Guest> Guests => Set<Guest>();
+    public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<Employee> Employees => Set<Employee>();
     // public DbSet<Property> Properties => Set<Property>();
     // public DbSet<Room> Rooms => Set<Room>();
