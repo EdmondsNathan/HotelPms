@@ -32,13 +32,13 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
 
             contact.OwnsOne(c => c.Address, address =>
             {
-                address.Property(p => p.Line1).IsRequired().HasMaxLength(100);
+                address.Property(a => a.Line1).IsRequired().HasMaxLength(100);
 
-                address.Property(p => p.Line2).HasMaxLength(100);
+                address.Property(a => a.Line2).HasMaxLength(100);
 
-                address.Property(p => p.City).IsRequired().HasMaxLength(100);
+                address.Property(a => a.City).IsRequired().HasMaxLength(100);
 
-                address.Property(p => p.Region).HasMaxLength(100);
+                address.Property(a => a.Region).HasMaxLength(100);
 
                 address.Property(p => p.PostalCode).HasMaxLength(20);
 
