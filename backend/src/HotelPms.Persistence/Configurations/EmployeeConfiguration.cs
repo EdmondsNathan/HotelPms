@@ -10,14 +10,14 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.ToTable("Employees");
 
-        builder.HasKey(rt => rt.Id);
+        builder.HasKey(e => e.Id);
 
-        builder.Property(rt => rt.Id).ValueGeneratedNever();
+        builder.Property(e => e.Id).ValueGeneratedNever();
 
-        builder.Property(rt => rt.FirstName).IsRequired().HasMaxLength(100);
+        builder.Property(e => e.FirstName).IsRequired().HasMaxLength(100);
 
-        builder.Property(rt => rt.LastName).IsRequired().HasMaxLength(100);
+        builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
 
-        builder.Property(rt => rt.EmployeeRole).IsRequired();
+        builder.Property(e => e.EmployeeRole).IsRequired();
     }
 }
