@@ -10,10 +10,10 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
     {
         builder.ToTable("Memberships");
 
-        builder.HasKey(rt => rt.Id);
+        builder.HasKey(m => m.Id);
 
-        builder.Property(rt => rt.Id).ValueGeneratedNever();
+        builder.Property(m => m.Id).ValueGeneratedNever();
 
-        builder.Property(rt => rt.MembershipTier).IsRequired();
+        builder.Property(m => m.MembershipTier).IsRequired();
     }
 } 
