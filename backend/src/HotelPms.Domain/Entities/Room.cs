@@ -14,7 +14,7 @@ public class Room
 
     private Room() { } // Used by EF Core
 
-    public Room(HousekeepingStatus housekeepingStatus, RoomType roomType, ICollection<Reservation>? reservations = null, ICollection<MaintenanceRecord>? maintenanceRecords = null)
+    public Room(HousekeepingStatus housekeepingStatus, RoomType roomType)
     {
        ArgumentNullException.ThrowIfNull(roomType);
        if (!Enum.IsDefined(housekeepingStatus))
@@ -25,7 +25,5 @@ public class Room
         Id = Guid.NewGuid();
         HousekeepingStatus = housekeepingStatus;
         RoomType = roomType;
-        Reservations = reservations?.ToList() ?? [];
-        MaintenanceRecords = maintenanceRecords?.ToList() ?? [];
     }
 }
