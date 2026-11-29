@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128223323_AddEmployee";
+    public override string LastMigrationId => "20261129010143_MembershipGuestRelation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -50,15 +50,41 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Employees");
             });
 
+        modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("FirstName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("LastName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.ToTable("Guests");
+            });
+
         modelBuilder.Entity("HotelPms.Domain.Entities.Membership", b =>
             {
                 b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("GuestId")
                     .HasColumnType("uuid");
 
                 b.Property<int>("MembershipTier")
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
+
+                b.HasIndex("GuestId")
+                    .IsUnique();
 
                 b.ToTable("Memberships");
             });
@@ -84,6 +110,91 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("RoomTypes");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
+            {
+                b.OwnsOne("HotelPms.Domain.ValueObjects.ContactInfo", "ContactInfo", b1 =>
+                    {
+                        b1.Property<Guid>("GuestId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("EmailAddress")
+                            .HasMaxLength(100)
+                            .HasColumnType("character varying(100)");
+
+                        b1.Property<string>("PhoneNumber")
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)");
+
+                        b1.HasKey("GuestId");
+
+                        b1.ToTable("Guests");
+
+                        b1.WithOwner()
+                            .HasForeignKey("GuestId");
+
+                        b1.OwnsOne("HotelPms.Domain.ValueObjects.Address", "Address", b2 =>
+                            {
+                                b2.Property<Guid>("ContactInfoGuestId")
+                                    .HasColumnType("uuid");
+
+                                b2.Property<string>("City")
+                                    .IsRequired()
+                                    .HasMaxLength(100)
+                                    .HasColumnType("character varying(100)");
+
+                                b2.Property<string>("Country")
+                                    .IsRequired()
+                                    .HasMaxLength(100)
+                                    .HasColumnType("character varying(100)");
+
+                                b2.Property<string>("Line1")
+                                    .IsRequired()
+                                    .HasMaxLength(100)
+                                    .HasColumnType("character varying(100)");
+
+                                b2.Property<string>("Line2")
+                                    .HasMaxLength(100)
+                                    .HasColumnType("character varying(100)");
+
+                                b2.Property<string>("PostalCode")
+                                    .HasMaxLength(20)
+                                    .HasColumnType("character varying(20)");
+
+                                b2.Property<string>("Region")
+                                    .HasMaxLength(100)
+                                    .HasColumnType("character varying(100)");
+
+                                b2.HasKey("ContactInfoGuestId");
+
+                                b2.ToTable("Guests");
+
+                                b2.WithOwner()
+                                    .HasForeignKey("ContactInfoGuestId");
+                            });
+
+                        b1.Navigation("Address");
+                    });
+
+                b.Navigation("ContactInfo")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Membership", b =>
+            {
+                b.HasOne("HotelPms.Domain.Entities.Guest", "Guest")
+                    .WithOne("Membership")
+                    .HasForeignKey("HotelPms.Domain.Entities.Membership", "GuestId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Guest");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
+            {
+                b.Navigation("Membership");
             });
 #pragma warning restore 612, 618
     }
