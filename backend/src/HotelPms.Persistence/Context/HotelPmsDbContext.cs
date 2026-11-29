@@ -10,7 +10,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
     // public DbSet<Property> Properties => Set<Property>();
     // public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
-    // public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<Membership> Memberships => Set<Membership>();
     // public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
 

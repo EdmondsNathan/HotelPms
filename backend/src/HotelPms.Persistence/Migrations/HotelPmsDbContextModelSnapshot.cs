@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129010700_AddGuest";
+    public override string LastMigrationId => "20261129033418_AddReservations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -87,6 +87,30 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Memberships");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Reservation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("DateIn")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly>("DateOut")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("GuestId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("ReservationStatus")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GuestId");
+
+                b.ToTable("Reservations");
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.RoomType", b =>
@@ -190,6 +214,69 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Guest");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Reservation", b =>
+            {
+                b.HasOne("HotelPms.Domain.Entities.Guest", "Guest")
+                    .WithMany()
+                    .HasForeignKey("GuestId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.OwnsMany("HotelPms.Domain.ValueObjects.Rate", "Rates", b1 =>
+                    {
+                        b1.Property<Guid>("ReservationId")
+                            .HasColumnType("uuid");
+
+                        var id = b1.Property<int>("Id")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("integer");
+
+                        NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                        b1.Property<DateOnly>("Date")
+                            .HasColumnType("date");
+
+                        b1.HasKey("ReservationId", "Id");
+
+                        b1.ToTable("Rate");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ReservationId");
+
+                        b1.OwnsOne("HotelPms.Domain.ValueObjects.Money", "Money", b2 =>
+                            {
+                                b2.Property<Guid>("RateReservationId")
+                                    .HasColumnType("uuid");
+
+                                b2.Property<int>("RateId")
+                                    .HasColumnType("integer");
+
+                                b2.Property<decimal>("Amount")
+                                    .HasPrecision(18, 2)
+                                    .HasColumnType("numeric(18,2)");
+
+                                b2.Property<string>("Currency")
+                                    .IsRequired()
+                                    .HasMaxLength(3)
+                                    .HasColumnType("character varying(3)");
+
+                                b2.HasKey("RateReservationId", "RateId");
+
+                                b2.ToTable("Rate");
+
+                                b2.WithOwner()
+                                    .HasForeignKey("RateReservationId", "RateId");
+                            });
+
+                        b1.Navigation("Money")
+                            .IsRequired();
+                    });
+
+                b.Navigation("Guest");
+
+                b.Navigation("Rates");
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
