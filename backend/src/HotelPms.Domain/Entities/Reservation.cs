@@ -5,22 +5,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Reservation
 {
-    public Guid Id { get; private set; }
-
-    public DateOnly DateIn { get; private set; }
-
-    public DateOnly DateOut { get; private set; }
-
-    public Guid GuestId { get; private set; }
-
-    public Guest Guest { get; private set; } = null!;
-
-    public ReservationStatus ReservationStatus { get; private set; }
-
-    public ICollection<Rate> Rates { get; private set; } = [];
-
-    private Reservation() { } // Used by EF Core
-
+    // Constructors
     public Reservation(DateOnly dateIn, DateOnly dateOut, Guest guest, ReservationStatus reservationStatus, ICollection<Rate> rates)
     {
         ArgumentNullException.ThrowIfNull(guest);
@@ -43,6 +28,25 @@ public class Reservation
         Rates = [.. rates];
     }
 
+    private Reservation() { } // Used by EF Core
+
+    // Primary Keys
+    public Guid Id { get; private set; }
+
+    // Navigation Objects
+    public Guid GuestId { get; private set; }
+
+    // Navigation Objects
+    public Guest Guest { get; private set; } = null!;
+    // Room?
+
+    // Value Objects
+    public DateOnly DateIn { get; private set; }
+    public DateOnly DateOut { get; private set; }
+    public ReservationStatus ReservationStatus { get; private set; }
+    public ICollection<Rate> Rates { get; private set; } = [];
+
+    // Private Methods
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
     {
         var rateCount = dateOut == dateIn ? 1 : dateOut.DayNumber - dateIn.DayNumber;
