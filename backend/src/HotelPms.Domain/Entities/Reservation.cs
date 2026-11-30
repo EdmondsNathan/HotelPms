@@ -56,6 +56,7 @@ public class Reservation
 
     // Navigation Properties
     public Guest Guest { get; private set; } = null!;
+    public Property Property { get; private set; } = null!;
     // Room?
 
     // Value Objects
