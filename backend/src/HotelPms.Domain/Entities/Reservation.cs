@@ -6,6 +6,7 @@ namespace HotelPms.Domain.Entities;
 public class Reservation
 {
     // Constructors
+    // Todo: Update constructor with Property and PropertyId
     public Reservation(DateOnly dateIn, DateOnly dateOut, Guest guest, ReservationStatus reservationStatus, ICollection<Rate> rates)
     {
         ArgumentNullException.ThrowIfNull(guest);
@@ -28,7 +29,8 @@ public class Reservation
         Rates = [.. rates];
     }
 
-    private Reservation() { } // Used by EF Core
+    // Ef Core constructor
+    private Reservation() { } 
 
     // Primary Keys
     public Guid Id { get; private set; }
