@@ -21,6 +21,11 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(r => r.Property)
+            .WithMany(p => p.Reservations)
+            .HasForeignKey(r => r.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Value Objects
         builder.Property(r => r.DateIn).IsRequired();
         builder.Property(r => r.DateOut).IsRequired();
