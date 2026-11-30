@@ -14,7 +14,6 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
 
-
         // Navigation Properties and Foreign Keys
         builder.HasOne(r => r.RoomType)
             .WithMany()

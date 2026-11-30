@@ -15,7 +15,8 @@ public class RoomType
         MaxOccupancy = maxOccupancy;
     }
 
-    private RoomType() { } // Used by EF Core
+    // Ef Core Constructor
+    private RoomType() { }
 
     // Primary Key
     public Guid Id { get; private set; }

@@ -2,9 +2,10 @@ namespace HotelPms.Domain.ValueObjects;
 
 public record ContactInfo
 {
-    public string? PhoneNumber { get; init; }
-
-    public string? EmailAddress { get; init; }
-
+    // Value Objects
+    // FirstName
+    // LastName
     public Address? Address { get; init; }
+    public string? PhoneNumber { get; init; }
+    public string? EmailAddress { get; init; }
 }

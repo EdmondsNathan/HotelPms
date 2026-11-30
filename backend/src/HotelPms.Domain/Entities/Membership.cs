@@ -4,16 +4,8 @@ namespace HotelPms.Domain.Entities;
 
 public class Membership
 {
-    public Guid Id { get; private set; }
-
-    public MembershipTier MembershipTier { get; private set; }
-
-    public Guid GuestId { get; private set; }
-
-    public Guest Guest { get; private set; } = null!;
-
-    private Membership() { } // Used by EF Core
-
+    // Constructors
+    // Todo: Update constructor
     public Membership(MembershipTier membershipTier)
     {
         if (!Enum.IsDefined(membershipTier))
@@ -24,4 +16,20 @@ public class Membership
         Id = Guid.NewGuid();
         MembershipTier = membershipTier;
     }
+
+    // Ef Core Constructor
+    private Membership() { }
+    
+    // Primary Key
+    public Guid Id { get; private set; }
+
+    // Foreign Keys
+    public Guid GuestId { get; private set; }
+
+    // Navigation Properties
+    public Guest Guest { get; private set; } = null!;
+
+    // Enums
+    public MembershipTier MembershipTier { get; private set; }
+
 }

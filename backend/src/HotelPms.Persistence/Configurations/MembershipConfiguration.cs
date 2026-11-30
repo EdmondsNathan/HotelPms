@@ -10,12 +10,18 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
     {
         builder.ToTable("Memberships");
 
+        // Primary Key
         builder.HasKey(m => m.Id);
-
         builder.Property(m => m.Id).ValueGeneratedNever();
 
+        // Navigation Properties & Foreign Keys
+        builder.HasOne(m => m.Guest)
+            .WithOne(g => g.Membership)
+            .HasForeignKey<Membership>(m => m.GuestId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Enums
         builder.Property(m => m.MembershipTier).IsRequired();
 
-        builder.Property(m => m.GuestId).IsRequired();
     }
 } 

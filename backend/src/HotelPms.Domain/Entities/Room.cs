@@ -19,7 +19,8 @@ public class Room
         RoomType = roomType;
     }
 
-    private Room() { } // Used by EF Core
+    // Ef Core Constructor
+    private Room() { }
 
     // Primary Key
     public Guid Id { get; private set; }

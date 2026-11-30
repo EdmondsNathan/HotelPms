@@ -6,8 +6,10 @@ public class Property
     // Todo: Update constructor
     public Property(string name/*, ICollection<Room>? rooms = null, ICollection<Employee>? employees = null, ICollection<Reservation>? reservations = null*/)
     {
+        // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
+        // Construction
         Id = Guid.NewGuid();
         Name = name;
         // Rooms = rooms?.ToList() ?? [];

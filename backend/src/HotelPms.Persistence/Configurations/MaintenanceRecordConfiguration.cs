@@ -10,21 +10,19 @@ public class MaintenanceRecordConfiguration : IEntityTypeConfiguration<Maintenan
     {
         builder.ToTable("MaintenanceRecords");
 
+        // Primary Key
         builder.HasKey(mr => mr.Id);
-
         builder.Property(mr => mr.Id).ValueGeneratedNever();
 
+        // Navigation Properties
         builder.HasOne(mr => mr.Room)
             .WithMany()
             .HasForeignKey(mr => mr.RoomId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Value Objects
         builder.Property(mr => mr.ScheduledDate);
-
         builder.Property(mr => mr.DateResolved);
-
-        builder.Property(mr => mr.DateResolved);
-
         builder.Property(mr => mr.Description).IsRequired().HasMaxLength(500);
     }
 }

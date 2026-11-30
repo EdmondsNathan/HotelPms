@@ -4,18 +4,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Guest
 {
-    public Guid Id { get; private set; }
-
-    public string FirstName { get; private set; } = null!;
-
-    public string LastName { get; private set; } = null!;
-
-    public Membership? Membership { get; private set; }
-
-    public ContactInfo ContactInfo { get; private set; } = null!;
-
-    private Guest() { } // Used by EF Core
-
+    // Constructors
     public Guest(string firstName, string lastName, ContactInfo contactInfo, Membership? membership = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
@@ -29,15 +18,17 @@ public class Guest
         Membership = membership;
     }
 
-    public void AssignMembership(Membership membership)
-    {
-        ArgumentNullException.ThrowIfNull(membership);
+    // Ef Core Constructor
+    private Guest() { }
 
-        Membership = membership;
-    }
+    // Primary Key
+    public Guid Id { get; private set; }
 
-    public void RemoveMembership()
-    {
-        Membership = null;
-    }
+    // Navigation Properties
+    public Membership? Membership { get; private set; }
+
+    // Value Objects
+    public ContactInfo ContactInfo { get; private set; } = null!;
+    public string FirstName { get; private set; } = null!;
+    public string LastName { get; private set; } = null!;
 }

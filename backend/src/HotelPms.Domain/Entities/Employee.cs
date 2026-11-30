@@ -8,6 +8,7 @@ public class Employee
     // Todo: Update constructor with Property and PropertyId
     public Employee(string firstName, string lastName, EmployeeRole employeeRole)
     {
+        // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
         ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
         if (!Enum.IsDefined(employeeRole))
@@ -15,6 +16,7 @@ public class Employee
             throw new ArgumentOutOfRangeException(nameof(employeeRole));
         }
 
+        // Construction
         Id = Guid.NewGuid();
         FirstName = firstName;
         LastName = lastName;
