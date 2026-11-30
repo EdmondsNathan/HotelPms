@@ -10,15 +10,18 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
     {
         builder.ToTable("Rooms");
 
+        // Primary Key
         builder.HasKey(r => r.Id);
-
         builder.Property(r => r.Id).ValueGeneratedNever();
 
-        builder.Property(r => r.HousekeepingStatus).IsRequired();
 
+        // Navigation Properties and Foreign Keys
         builder.HasOne(r => r.RoomType)
             .WithMany()
             .HasForeignKey(r => r.RoomTypeId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Enums
+        builder.Property(r => r.HousekeepingStatus).IsRequired();
     }
 }
