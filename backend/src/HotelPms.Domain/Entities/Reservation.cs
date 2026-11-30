@@ -50,6 +50,7 @@ public class Reservation
     // Foreign Keys
     public Guid GuestId { get; private set; }
     public Guid PropertyId { get; private set; }
+    // RoomId?
 
     // Navigation Properties
     public Guest Guest { get; private set; } = null!;
