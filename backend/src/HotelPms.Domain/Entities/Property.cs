@@ -22,7 +22,7 @@ public class Property
 
     // Navigation Properties
     public ICollection<Room> Rooms { get; private set; } = [];
-    // public ICollection<Employee> Employees { get; private set; } = [];
+    public ICollection<Employee> Employees { get; private set; } = [];
     // public ICollection<Reservation> Reservations { get; private set; } = [];
 
     // Value Objects

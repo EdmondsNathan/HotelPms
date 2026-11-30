@@ -16,7 +16,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 
         // Navigation Properties and Foreign Keys
         builder.HasOne(e => e.Property)
-            .WithMany()
+            .WithMany(p => p.Employees)
             .HasForeignKey(e => e.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
 
