@@ -35,7 +35,7 @@ public class Reservation
     // Primary Keys
     public Guid Id { get; private set; }
 
-    // Navigation Objects
+    // Foreign Keys
     public Guid GuestId { get; private set; }
 
     // Navigation Objects
