@@ -14,6 +14,12 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
 
+        // Navigation Properties and Foreign Keys
+        builder.HasOne(e => e.Property)
+            .WithMany()
+            .HasForeignKey(e => e.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Value Objects
         builder.Property(e => e.FirstName).IsRequired().HasMaxLength(100);
         builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
