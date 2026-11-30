@@ -31,6 +31,7 @@ public class Room
     // Navigation Properties
     public RoomType RoomType { get; private set; } = null!;
     public Property Property { get; private set; } = null!;
+    public ICollection<Reservation> Rooms { get; private set; } = [];
 
     // Enums
     public HousekeepingStatus HousekeepingStatus { get; private set; }
