@@ -2,6 +2,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Property
 {
+    // Constructors
     // Todo: Update constructor
     public Property(string name/*, ICollection<Room>? rooms = null, ICollection<Employee>? employees = null, ICollection<Reservation>? reservations = null*/)
     {
@@ -26,6 +27,4 @@ public class Property
 
     // Value Objects
     public string Name { get; private set; } = null!;
-
-
 }
