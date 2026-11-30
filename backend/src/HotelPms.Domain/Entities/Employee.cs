@@ -4,16 +4,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Employee
 {
-    public Guid Id { get; private set; }
-
-    public string FirstName { get; private set; } = null!;
-
-    public string LastName { get; private set; } = null!;
-
-    public EmployeeRole EmployeeRole { get; private set; }
-
-    private Employee() { } // Used by EF Core
-
+    // Constructors
     public Employee(string firstName, string lastName, EmployeeRole employeeRole)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
@@ -28,4 +19,18 @@ public class Employee
         LastName = lastName;
         EmployeeRole = employeeRole;
     }
+
+    // Used by EF Core
+    private Employee() { } 
+
+    //Primary Key 
+    public Guid Id { get; private set; }
+
+    // Value Objects
+    public string FirstName { get; private set; } = null!;
+    public string LastName { get; private set; } = null!;
+
+    // Enums
+    public EmployeeRole EmployeeRole { get; private set; }
+
 }

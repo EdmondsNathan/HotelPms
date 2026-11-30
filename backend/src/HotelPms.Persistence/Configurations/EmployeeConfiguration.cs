@@ -10,14 +10,15 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.ToTable("Employees");
 
+        // Primary Keys
         builder.HasKey(e => e.Id);
-
         builder.Property(e => e.Id).ValueGeneratedNever();
 
+        // Value Objects
         builder.Property(e => e.FirstName).IsRequired().HasMaxLength(100);
-
         builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
 
+        // Enums
         builder.Property(e => e.EmployeeRole).IsRequired();
     }
 }
