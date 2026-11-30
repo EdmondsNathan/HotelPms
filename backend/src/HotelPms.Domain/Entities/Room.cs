@@ -12,6 +12,10 @@ public class Room
 
     public RoomType RoomType { get; private set; } = null!;
 
+    public Guid PropertyId { get; private set; }
+
+    public Property Property { get; private set; }
+
     private Room() { } // Used by EF Core
 
     public Room(HousekeepingStatus housekeepingStatus, RoomType roomType)
