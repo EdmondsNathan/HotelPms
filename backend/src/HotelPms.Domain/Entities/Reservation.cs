@@ -9,16 +9,20 @@ public class Reservation
     // Todo: Update constructor with Property and PropertyId
     public Reservation(DateOnly dateIn, DateOnly dateOut, Guest guest, ReservationStatus reservationStatus, ICollection<Rate> rates)
     {
+        // Validation
         ArgumentNullException.ThrowIfNull(guest);
         ArgumentNullException.ThrowIfNull(rates);
+
         if (dateOut < dateIn)
         {
             throw new ArgumentException("Date Out cannot be earlier than Date In.", nameof(dateOut));
         }
+
         if (!Enum.IsDefined(reservationStatus))
         {
             throw new ArgumentOutOfRangeException(nameof(reservationStatus));
         }
+
         ValidateRates(dateIn, dateOut, rates);
 
         // Primary Key
@@ -52,12 +56,12 @@ public class Reservation
     // Foreign Keys
     public Guid GuestId { get; private set; }
     public Guid PropertyId { get; private set; }
-    // RoomId?
+    public Guid? RoomId { get; private set; }
 
     // Navigation Properties
     public Guest Guest { get; private set; } = null!;
     public Property Property { get; private set; } = null!;
-    // Room?
+    public Room? Room { get; private set; }
 
     // Value Objects
     public ICollection<Rate> Rates { get; private set; } = [];
