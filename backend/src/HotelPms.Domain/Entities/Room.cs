@@ -30,7 +30,7 @@ public class Room
 
     // Navigation Properties
     public RoomType RoomType { get; private set; } = null!;
-    public Property Property { get; private set; }
+    public Property Property { get; private set; } = null!;
 
     // Enums
     public HousekeepingStatus HousekeepingStatus { get; private set; }
