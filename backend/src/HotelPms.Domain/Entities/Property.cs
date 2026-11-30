@@ -20,8 +20,8 @@ public class Property
     // Primary Keys
     public Guid Id { get; private set; }
 
-    // Navigation Objects
-    // public ICollection<Room> Rooms { get; private set; } = [];
+    // Navigation Properties
+    public ICollection<Room> Rooms { get; private set; } = [];
     // public ICollection<Employee> Employees { get; private set; } = [];
     // public ICollection<Reservation> Reservations { get; private set; } = [];
 

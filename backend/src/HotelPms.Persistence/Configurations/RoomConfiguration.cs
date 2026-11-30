@@ -22,7 +22,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Property)
-            .WithMany()
+            .WithMany(p => p.Rooms)
             .HasForeignKey(r => r.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
 
