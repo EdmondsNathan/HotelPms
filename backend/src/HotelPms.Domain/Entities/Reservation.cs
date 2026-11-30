@@ -27,10 +27,12 @@ public class Reservation
         // Foreign Keys
         // GuestId = guestId;
         // PropertyId = propertyId;
+        // RoomId = roomId;
 
         // Navigation Properties
         Guest = guest;
         // Property = property;
+        // Room = room;
         
         // Value Objects
         DateIn = dateIn;
