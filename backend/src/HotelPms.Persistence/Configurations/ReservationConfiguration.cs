@@ -10,32 +10,36 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
     {
         builder.ToTable("Reservations");
 
+        // Primary Key
         builder.HasKey(r => r.Id);
-
         builder.Property(r => r.Id).ValueGeneratedNever();
 
+        // Value Objects
         builder.Property(r => r.DateIn).IsRequired();
-
         builder.Property(r => r.DateOut).IsRequired();
 
+        builder.OwnsMany(r => r.Rates, rate =>
+        {
+            // Value Objects
+            rate.Property(rt => rt.Date).IsRequired();
+
+            rate.OwnsOne(rt => rt.Money, money =>
+            {
+                // Value Objects
+                money.Property(m => m.Amount).IsRequired().HasPrecision(18, 2);
+                money.Property(m => m.Currency).IsRequired().HasMaxLength(3);
+            });
+        });
+
+        // Navigation Objects and Foreign Keys
         builder.HasOne(r => r.Guest)
             .WithMany()
             .HasForeignKey(r => r.GuestId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
         
+        // Enums
         builder.Property(r => r.ReservationStatus).IsRequired();
         
-        builder.OwnsMany(r => r.Rates, rate =>
-        {
-            rate.Property(rt => rt.Date).IsRequired();
-
-            rate.OwnsOne(rt => rt.Money, money =>
-            {
-                money.Property(m => m.Amount).IsRequired().HasPrecision(18, 2);
-
-                money.Property(m => m.Currency).IsRequired().HasMaxLength(3);
-            });
-        });
     }
 }
