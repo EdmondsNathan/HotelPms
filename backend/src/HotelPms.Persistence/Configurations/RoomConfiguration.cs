@@ -20,6 +20,10 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .WithMany()
             .HasForeignKey(r => r.RoomTypeId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(r => r.Property)
+            .WithMany()
+            .HasForeignKey(r => r.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Enums
         builder.Property(r => r.HousekeepingStatus).IsRequired();
