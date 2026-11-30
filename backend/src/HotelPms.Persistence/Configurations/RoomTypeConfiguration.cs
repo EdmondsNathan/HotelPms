@@ -10,14 +10,13 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
     {
         builder.ToTable("RoomTypes");
 
+        // Primary Keys
         builder.HasKey(rt => rt.Id);
-
         builder.Property(rt => rt.Id).ValueGeneratedNever();
 
+        // Value Objects
         builder.Property(rt => rt.Name).IsRequired().HasMaxLength(100);
-
         builder.Property(rt => rt.Description).IsRequired().HasMaxLength(500);
-
         builder.Property(rt => rt.MaxOccupancy).IsRequired();
     }
 }
