@@ -14,6 +14,13 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
 
+        // Navigation Properties & Foreign Keys
+        builder.HasOne(r => r.Guest)
+            .WithMany()
+            .HasForeignKey(r => r.GuestId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Value Objects
         builder.Property(r => r.DateIn).IsRequired();
         builder.Property(r => r.DateOut).IsRequired();
@@ -30,13 +37,6 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
                 money.Property(m => m.Currency).IsRequired().HasMaxLength(3);
             });
         });
-
-        // Navigation Objects and Foreign Keys
-        builder.HasOne(r => r.Guest)
-            .WithMany()
-            .HasForeignKey(r => r.GuestId)
-            .IsRequired()
-            .OnDelete(DeleteBehavior.Restrict);
         
         // Enums
         builder.Property(r => r.ReservationStatus).IsRequired();
