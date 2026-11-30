@@ -4,6 +4,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Room
 {
+    // Constructors
     // Todo: Update Constructor
     public Room(HousekeepingStatus housekeepingStatus, RoomType roomType)
     {
