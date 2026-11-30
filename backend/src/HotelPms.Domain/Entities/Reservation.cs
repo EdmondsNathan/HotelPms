@@ -21,10 +21,22 @@ public class Reservation
         }
         ValidateRates(dateIn, dateOut, rates);
 
+        // Primary Key
         Id = Guid.NewGuid();
+
+        // Foreign Keys
+        // GuestId = guestId;
+        // PropertyId = propertyId;
+
+        // Navigation Properties
+        Guest = guest;
+        // Property = property;
+        
+        // Value Objects
         DateIn = dateIn;
         DateOut = dateOut;
-        Guest = guest;
+
+        // Enums
         ReservationStatus = reservationStatus;
         Rates = [.. rates];
     }
@@ -37,16 +49,19 @@ public class Reservation
 
     // Foreign Keys
     public Guid GuestId { get; private set; }
+    public Guid PropertyId { get; private set; }
 
-    // Navigation Objects
+    // Navigation Properties
     public Guest Guest { get; private set; } = null!;
     // Room?
 
     // Value Objects
+    public ICollection<Rate> Rates { get; private set; } = [];
     public DateOnly DateIn { get; private set; }
     public DateOnly DateOut { get; private set; }
+
+    // Enums
     public ReservationStatus ReservationStatus { get; private set; }
-    public ICollection<Rate> Rates { get; private set; } = [];
 
     // Private Methods
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
