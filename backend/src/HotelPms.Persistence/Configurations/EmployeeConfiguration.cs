@@ -25,6 +25,6 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
 
         // Enums
-        builder.Property(e => e.EmployeeRole).IsRequired();
+        builder.Property(e => e.EmployeeRole);
     }
 }
