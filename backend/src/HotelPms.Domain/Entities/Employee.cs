@@ -1,4 +1,5 @@
 using HotelPms.Domain.Enums;
+using HotelPms.Domain.ValueObjects;
 
 namespace HotelPms.Domain.Entities;
 
@@ -11,8 +12,7 @@ public class Employee
     public Guid PropertyId { get; private set; }
 
     // Value Objects
-    public string FirstName { get; private set; } = null!;
-    public string LastName { get; private set; } = null!;
+    public Name Name { get; private set; } = null!;
 
     // Enums
     public EmployeeRole EmployeeRole { get; private set; }

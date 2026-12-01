@@ -1,4 +1,5 @@
 using HotelPms.Domain.Entities;
+using HotelPms.Persistence.Configurations.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -21,8 +22,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Value Objects
-        builder.Property(e => e.FirstName).IsRequired().HasMaxLength(100);
-        builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
+        builder.ComplexProperty(e => e.Name, name => name.ConfigureName());
 
         // Enums
         builder.Property(e => e.EmployeeRole);
