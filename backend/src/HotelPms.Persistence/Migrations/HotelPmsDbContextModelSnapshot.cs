@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129163542_AddMaintenanceRecords";
+    public override string LastMigrationId => "20261201001537_DatabaseV0.1.0";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,7 +45,12 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
+
+                b.HasIndex("PropertyId");
 
                 b.ToTable("Employees");
             });
@@ -115,6 +120,21 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Memberships");
             });
 
+        modelBuilder.Entity("HotelPms.Domain.Entities.Property", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.HasKey("Id");
+
+                b.ToTable("Properties");
+            });
+
         modelBuilder.Entity("HotelPms.Domain.Entities.Reservation", b =>
             {
                 b.Property<Guid>("Id")
@@ -129,12 +149,22 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("GuestId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
                 b.Property<int>("ReservationStatus")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("RoomId")
+                    .HasColumnType("uuid");
 
                 b.HasKey("Id");
 
                 b.HasIndex("GuestId");
+
+                b.HasIndex("PropertyId");
+
+                b.HasIndex("RoomId");
 
                 b.ToTable("Reservations");
             });
@@ -147,10 +177,15 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("HousekeepingStatus")
                     .HasColumnType("integer");
 
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
                 b.Property<Guid>("RoomTypeId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("PropertyId");
 
                 b.HasIndex("RoomTypeId");
 
@@ -178,6 +213,15 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("RoomTypes");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.Employee", b =>
+            {
+                b.HasOne("HotelPms.Domain.Entities.Property", null)
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
@@ -264,7 +308,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("HotelPms.Domain.Entities.Guest", "Guest")
                     .WithOne("Membership")
                     .HasForeignKey("HotelPms.Domain.Entities.Membership", "GuestId")
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Guest");
@@ -277,6 +321,17 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("GuestId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("HotelPms.Domain.Entities.Property", "Property")
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HotelPms.Domain.Entities.Room", "Room")
+                    .WithMany()
+                    .HasForeignKey("RoomId")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.OwnsMany("HotelPms.Domain.ValueObjects.Rate", "Rates", b1 =>
                     {
@@ -330,16 +385,28 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("Guest");
 
+                b.Navigation("Property");
+
                 b.Navigation("Rates");
+
+                b.Navigation("Room");
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Room", b =>
             {
+                b.HasOne("HotelPms.Domain.Entities.Property", "Property")
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.HasOne("HotelPms.Domain.Entities.RoomType", "RoomType")
                     .WithMany()
                     .HasForeignKey("RoomTypeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("Property");
 
                 b.Navigation("RoomType");
             });
