@@ -2,10 +2,22 @@ namespace HotelPms.Domain.ValueObjects;
 
 public record ContactInfo
 {
-    // Value Objects
-    // FirstName
-    // LastName
+    // Properties
     public Address? Address { get; init; }
-    public string? PhoneNumber { get; init; }
-    public string? EmailAddress { get; init; }
+    public PhoneNumber? PhoneNumber { get; init; }
+    public EmailAddress? EmailAddress { get; init; }
+
+    public ContactInfo(Address? address, PhoneNumber? phoneNumber, EmailAddress? emailAddress)
+    {
+        // Validation
+        if (address is null && phoneNumber is null && emailAddress is null)
+        {
+            throw new ArgumentException("At least one contact method must not be null.");
+        }
+
+        // Construction
+        Address = address;
+        PhoneNumber = phoneNumber;
+        EmailAddress = emailAddress;
+    }
 }
