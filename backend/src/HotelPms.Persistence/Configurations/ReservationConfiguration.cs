@@ -28,7 +28,6 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
 
         builder.HasOne(r => r.Room)
             .WithMany()
-            .IsRequired(false)
             .HasForeignKey(r => r.RoomId)
             .OnDelete(DeleteBehavior.Restrict);
 
@@ -50,7 +49,7 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         });
         
         // Enums
-        builder.Property(r => r.ReservationStatus).IsRequired();
+        builder.Property(r => r.ReservationStatus);
         
     }
 }
