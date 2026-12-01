@@ -14,14 +14,14 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
 
-        // Navigation Properties and Foreign Keys
+        // Relationships
         builder.HasOne(r => r.RoomType)
             .WithMany()
             .HasForeignKey(r => r.RoomTypeId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Property)
-            .WithMany(p => p.Rooms)
+            .WithMany()
             .HasForeignKey(r => r.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
 

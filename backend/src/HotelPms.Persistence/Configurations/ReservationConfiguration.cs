@@ -14,7 +14,7 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
 
-        // Navigation Properties & Foreign Keys
+        // Relationships
         builder.HasOne(r => r.Guest)
             .WithMany()
             .HasForeignKey(r => r.GuestId)
@@ -22,12 +22,12 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Property)
-            .WithMany(p => p.Reservations)
+            .WithMany()
             .HasForeignKey(r => r.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Room)
-            .WithMany(rm => rm.Reservations)
+            .WithMany()
             .IsRequired(false)
             .HasForeignKey(r => r.RoomId)
             .OnDelete(DeleteBehavior.Restrict);

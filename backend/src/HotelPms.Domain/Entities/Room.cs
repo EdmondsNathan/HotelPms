@@ -4,8 +4,21 @@ namespace HotelPms.Domain.Entities;
 
 public class Room
 {
+    // Primary Key
+    public Guid Id { get; private set; }
+
+    // Relationships
+    public Guid RoomTypeId { get; private set; }
+    public RoomType RoomType { get; private set; } = null!;
+
+    public Guid PropertyId { get; private set; }
+    public Property Property { get; private set; } = null!;
+
+    // Enums
+    public HousekeepingStatus HousekeepingStatus { get; private set; }
+
     // Constructors
-    // Todo: Update Constructor
+    // Todo: Update constructor
     public Room(HousekeepingStatus housekeepingStatus, RoomType roomType)
     {
        ArgumentNullException.ThrowIfNull(roomType);
@@ -21,19 +34,4 @@ public class Room
 
     // Ef Core Constructor
     private Room() { }
-
-    // Primary Key
-    public Guid Id { get; private set; }
-
-    // Foreign Keys
-    public Guid PropertyId { get; private set; }
-    public Guid RoomTypeId { get; private set; }
-
-    // Navigation Properties
-    public RoomType RoomType { get; private set; } = null!;
-    public Property Property { get; private set; } = null!;
-    public ICollection<Reservation> Rooms { get; private set; } = [];
-
-    // Enums
-    public HousekeepingStatus HousekeepingStatus { get; private set; }
 }

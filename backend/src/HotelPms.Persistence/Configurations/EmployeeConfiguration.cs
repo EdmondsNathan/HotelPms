@@ -10,13 +10,13 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.ToTable("Employees");
 
-        // Primary Keys
+        // Primary Key
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
 
-        // Navigation Properties and Foreign Keys
-        builder.HasOne(e => e.Property)
-            .WithMany(p => p.Employees)
+        // Relationships
+        builder.HasOne<Property>()
+            .WithMany()
             .HasForeignKey(e => e.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
 

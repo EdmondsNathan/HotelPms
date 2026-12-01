@@ -7,7 +7,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
 {
     public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<Employee> Employees => Set<Employee>();
-    // public DbSet<Property> Properties => Set<Property>();
+    public DbSet<Property> Properties => Set<Property>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomType> RoomTypes => Set<RoomType>();
     public DbSet<Reservation> Reservations => Set<Reservation>();

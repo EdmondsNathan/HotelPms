@@ -14,7 +14,7 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();
 
-        // Navigation Properties & Foreign Keys
+        // Relationships
         builder.HasOne(m => m.Guest)
             .WithOne(g => g.Membership)
             .HasForeignKey<Membership>(m => m.GuestId)

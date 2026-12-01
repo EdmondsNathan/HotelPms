@@ -5,8 +5,29 @@ namespace HotelPms.Domain.Entities;
 
 public class Reservation
 {
+    // Primary Keys
+    public Guid Id { get; private set; }
+
+    // Relationships
+    public Guid GuestId { get; private set; }
+    public Guest Guest { get; private set; } = null!;
+
+    public Guid PropertyId { get; private set; }
+    public Property Property { get; private set; } = null!;
+
+    public Guid? RoomId { get; private set; }
+    public Room? Room { get; private set; }
+
+    // Value Objects
+    public DateOnly DateIn { get; private set; }
+    public DateOnly DateOut { get; private set; }
+    public ICollection<Rate> Rates { get; private set; } = [];
+
+    // Enums
+    public ReservationStatus ReservationStatus { get; private set; }
+
     // Constructors
-    // Todo: Update constructor with Property and PropertyId
+    // Todo: Update constructor
     public Reservation(DateOnly dateIn, DateOnly dateOut, Guest guest, ReservationStatus reservationStatus, ICollection<Rate> rates)
     {
         // Validation
@@ -28,14 +49,14 @@ public class Reservation
         // Primary Key
         Id = Guid.NewGuid();
 
-        // Foreign Keys
+        // Relationships
         // GuestId = guestId;
-        // PropertyId = propertyId;
-        // RoomId = roomId;
-
-        // Navigation Properties
         Guest = guest;
+
+        // PropertyId = propertyId;
         // Property = property;
+
+        // RoomId = roomId;
         // Room = room;
         
         // Value Objects
@@ -50,28 +71,7 @@ public class Reservation
     // Ef Core constructor
     private Reservation() { } 
 
-    // Primary Keys
-    public Guid Id { get; private set; }
-
-    // Foreign Keys
-    public Guid GuestId { get; private set; }
-    public Guid PropertyId { get; private set; }
-    public Guid? RoomId { get; private set; }
-
-    // Navigation Properties
-    public Guest Guest { get; private set; } = null!;
-    public Property Property { get; private set; } = null!;
-    public Room? Room { get; private set; }
-
-    // Value Objects
-    public ICollection<Rate> Rates { get; private set; } = [];
-    public DateOnly DateIn { get; private set; }
-    public DateOnly DateOut { get; private set; }
-
-    // Enums
-    public ReservationStatus ReservationStatus { get; private set; }
-
-    // Private Methods
+    // Methods
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
     {
         var rateCount = dateOut == dateIn ? 1 : dateOut.DayNumber - dateIn.DayNumber;

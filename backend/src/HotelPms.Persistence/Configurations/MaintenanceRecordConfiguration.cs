@@ -14,7 +14,7 @@ public class MaintenanceRecordConfiguration : IEntityTypeConfiguration<Maintenan
         builder.HasKey(mr => mr.Id);
         builder.Property(mr => mr.Id).ValueGeneratedNever();
 
-        // Navigation Properties
+        // Relationships
         builder.HasOne(mr => mr.Room)
             .WithMany()
             .HasForeignKey(mr => mr.RoomId)

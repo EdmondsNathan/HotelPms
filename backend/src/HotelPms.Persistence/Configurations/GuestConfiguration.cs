@@ -14,12 +14,8 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
         builder.HasKey(g => g.Id);
         builder.Property(g => g.Id).ValueGeneratedNever();
 
-        // Navigation Properties
-        builder.HasOne(g => g.Membership)
-            .WithOne(m => m.Guest)
-            .HasForeignKey<Membership>(m => m.GuestId)
-            .IsRequired()
-            .OnDelete(DeleteBehavior.Cascade);
+        // Relationships
+        builder.Navigation(g => g.Membership).AutoInclude();
 
         // Value Objects
         builder.Property(g => g.FirstName).IsRequired().HasMaxLength(100);
