@@ -1,4 +1,5 @@
 using HotelPms.Domain.Entities;
+using HotelPms.Persistence.Configurations.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -18,8 +19,7 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
         builder.Navigation(g => g.Membership).AutoInclude();
 
         // Value Objects
-        builder.Property(g => g.FirstName).IsRequired().HasMaxLength(100);
-        builder.Property(g => g.LastName).IsRequired().HasMaxLength(100);
+        builder.ComplexProperty(g => g.Name, name => name.ConfigureName());
 
         builder.OwnsOne(g => g.ContactInfo, contact =>
         {

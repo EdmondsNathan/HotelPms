@@ -11,23 +11,21 @@ public class Guest
     public Membership? Membership { get; private set; }
 
     // Value Objects
+    public Name Name { get; private set; } = null!;
     public ContactInfo ContactInfo { get; private set; } = null!;
-    public string FirstName { get; private set; } = null!;
-    public string LastName { get; private set; } = null!;
 
     // Constructors
-    // Todo: Update constructor
-    public Guest(string firstName, string lastName, ContactInfo contactInfo, Membership? membership = null)
+    public Guest(Name name, ContactInfo contactInfo, Membership? membership = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
+        // Validation
+        ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(contactInfo);
 
-        Id = Guid.NewGuid();
-        FirstName = firstName;
-        LastName = lastName;
-        ContactInfo = contactInfo;
+        // Construction
+        Id = Guid.CreateVersion7();
         Membership = membership;
+        Name = name;
+        ContactInfo = contactInfo;
     }
 
     // Ef Core Constructor
