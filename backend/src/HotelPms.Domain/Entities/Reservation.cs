@@ -18,6 +18,9 @@ public class Reservation
     public Guid? RoomId { get; private set; }
     public Room? Room { get; private set; }
 
+    public Guid RoomTypeId { get; private set; }
+    public RoomType RoomType { get; private set; } = null!;
+
     // Value Objects
     public DateOnly DateIn { get; private set; }
     public DateOnly DateOut { get; private set; }
