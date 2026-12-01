@@ -2,6 +2,9 @@ namespace HotelPms.Domain.ValueObjects;
 
 public record PhoneNumber
 {
+    //Constants
+    public const int MaxLength = 20;
+
     // Properties
     public string Value { get; init; }
 
@@ -12,6 +15,7 @@ public record PhoneNumber
 
         // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(trimmed);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, MaxLength, nameof(phoneNumber));
         // Todo: Validate phone number
 
         // Construction

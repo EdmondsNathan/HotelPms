@@ -5,8 +5,7 @@ namespace HotelPms.Domain.ValueObjects;
 public record Name
 {
     // Constants
-    public const int FirstNameMaxLength = 100;
-    public const int LastNameMaxLength = 100;
+    public const int MaxLength = 100;
     
     // Properties
     public required string FirstName { get; init; }
@@ -16,8 +15,8 @@ public record Name
     public Name(string firstName, string lastName)
     {
         // Validation
-        firstName = ParseNamePart(firstName, FirstNameMaxLength);
-        lastName = ParseNamePart(lastName, LastNameMaxLength);
+        firstName = ParseNamePart(firstName, MaxLength);
+        lastName = ParseNamePart(lastName, MaxLength);
         
         // Construction
         FirstName = firstName;
