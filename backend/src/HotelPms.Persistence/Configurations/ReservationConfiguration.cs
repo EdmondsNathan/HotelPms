@@ -1,4 +1,5 @@
 using HotelPms.Domain.Entities;
+using HotelPms.Persistence.Configurations.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -40,18 +41,7 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.Property(r => r.DateIn).IsRequired();
         builder.Property(r => r.DateOut).IsRequired();
 
-        builder.OwnsMany(r => r.Rates, rate =>
-        {
-            // Value Objects
-            rate.Property(rt => rt.Date).IsRequired();
-
-            rate.OwnsOne(rt => rt.Money, money =>
-            {
-                // Value Objects
-                money.Property(m => m.Amount).IsRequired().HasPrecision(18, 2);
-                money.Property(m => m.Currency).IsRequired().HasMaxLength(3);
-            });
-        });
+        builder.OwnsMany(r => r.Rates, rate => rate.ConfigureRate());
         
         // Enums
         builder.Property(r => r.ReservationStatus);
