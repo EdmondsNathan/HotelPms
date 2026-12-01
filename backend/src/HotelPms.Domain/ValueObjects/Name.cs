@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace HotelPms.Domain.ValueObjects;
 
 public record Name
@@ -23,12 +25,12 @@ public record Name
     }
 
     // Methods
-    private static string ParseNamePart(string namePart, int maxLength)
+    private static string ParseNamePart(string namePart, int maxLength, [CallerArgumentExpression(nameof(namePart))] string? paramName = null)
     {
         var trimmed = namePart.Trim();
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, maxLength, namePart);
+        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, paramName);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, maxLength, paramName);
 
         return trimmed;
     }
