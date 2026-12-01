@@ -20,6 +20,7 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
 
         // Value Objects
         builder.ComplexProperty(g => g.Name, name => name.ConfigureName());
+        builder.ConfigureContactInfo(g => g.ContactInfo);
 
         builder.OwnsOne(g => g.ContactInfo, contact =>
         {
