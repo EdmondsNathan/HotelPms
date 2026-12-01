@@ -18,7 +18,10 @@ public static class ContactInfoConfigurationExtensions
         });
 
         var tableName = builder.Metadata.GetTableName() ?? typeof(TEntity).Name;
-        var prefix = ((MemberExpression)navigationExpression.Body).Member.Name;
+        var prefix = (navigationExpression as MemberExpression 
+                ?? throw new ArgumentException("Expression must reference a property.",
+                nameof(navigationExpression)))
+            .Member.Name;
 
         builder.ToTable(t => t.HasCheckConstraint(
             name: $"CK_{tableName}_{prefix}_AtLeastOneRequired",
