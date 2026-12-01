@@ -16,7 +16,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201001537_DatabaseV0.1.0";
+    public override string LastMigrationId => "20261201003417_ReservationToRoomTypeRelation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -158,6 +158,9 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("RoomId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("RoomTypeId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("GuestId");
@@ -165,6 +168,8 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PropertyId");
 
                 b.HasIndex("RoomId");
+
+                b.HasIndex("RoomTypeId");
 
                 b.ToTable("Reservations");
             });
@@ -333,6 +338,12 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("RoomId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("HotelPms.Domain.Entities.RoomType", "RoomType")
+                    .WithMany()
+                    .HasForeignKey("RoomTypeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.OwnsMany("HotelPms.Domain.ValueObjects.Rate", "Rates", b1 =>
                     {
                         b1.Property<Guid>("ReservationId")
@@ -390,6 +401,8 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Rates");
 
                 b.Navigation("Room");
+
+                b.Navigation("RoomType");
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Room", b =>
