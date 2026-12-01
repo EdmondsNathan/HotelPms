@@ -18,21 +18,25 @@ public class Employee
     public EmployeeRole EmployeeRole { get; private set; }
 
     // Constructors
-    // Todo: Update constructor
-    public Employee(string firstName, string lastName, EmployeeRole employeeRole)
+    public Employee(Guid propertyId, Name name, EmployeeRole employeeRole)
     {
         // Validation
-        ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
-        ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
+        if (propertyId == Guid.Empty)
+        {
+            throw new ArgumentException("PropertyId cannot be empty.", nameof(propertyId));
+        }
+
+        ArgumentNullException.ThrowIfNull(name);
+
         if (!Enum.IsDefined(employeeRole))
         {
             throw new ArgumentOutOfRangeException(nameof(employeeRole));
         }
 
         // Construction
-        Id = Guid.NewGuid();
-        FirstName = firstName;
-        LastName = lastName;
+        Id = Guid.CreateVersion7();
+        PropertyId = propertyId;
+        Name = name;
         EmployeeRole = employeeRole;
     }
 
