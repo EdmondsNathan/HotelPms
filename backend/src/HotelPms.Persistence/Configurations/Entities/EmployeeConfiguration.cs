@@ -3,7 +3,7 @@ using HotelPms.Persistence.Configurations.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace HotelPms.Persistence.Configurations;
+namespace HotelPms.Persistence.Configurations.Entities;
 
 public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {

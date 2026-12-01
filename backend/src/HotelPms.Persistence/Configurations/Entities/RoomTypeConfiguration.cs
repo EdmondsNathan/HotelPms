@@ -2,7 +2,7 @@ using HotelPms.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace HotelPms.Persistence.Configurations;
+namespace HotelPms.Persistence.Configurations.Entities;
 
 public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
 {
