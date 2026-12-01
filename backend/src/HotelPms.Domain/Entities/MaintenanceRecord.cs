@@ -20,7 +20,7 @@ public class MaintenanceRecord
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
 
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
         Description = description;
         ScheduledDate = scheduledDate;
         DateResolved = dateResolved;

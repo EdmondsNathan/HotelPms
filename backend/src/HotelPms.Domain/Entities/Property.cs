@@ -16,7 +16,7 @@ public class Property
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         // Construction
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
         Name = name;
         // Rooms = rooms?.ToList() ?? [];
         // Employees = employees?.ToList() ?? [];

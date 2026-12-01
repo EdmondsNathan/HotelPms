@@ -23,7 +23,7 @@ public class Membership
             throw new ArgumentOutOfRangeException(nameof(membershipTier));
         }
 
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
         MembershipTier = membershipTier;
     }
 

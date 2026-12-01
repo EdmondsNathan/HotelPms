@@ -27,7 +27,7 @@ public class Room
            throw new ArgumentOutOfRangeException(nameof(housekeepingStatus));
        }
 
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
         HousekeepingStatus = housekeepingStatus;
         RoomType = roomType;
     }

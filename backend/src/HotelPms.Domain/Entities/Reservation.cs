@@ -50,7 +50,7 @@ public class Reservation
         ValidateRates(dateIn, dateOut, rates);
 
         // Primary Key
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
 
         // Relationships
         // GuestId = guestId;

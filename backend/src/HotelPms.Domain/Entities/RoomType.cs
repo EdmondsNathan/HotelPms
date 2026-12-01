@@ -18,7 +18,7 @@ public class RoomType
         ArgumentException.ThrowIfNullOrEmpty(description);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOccupancy);
 
-        Id = Guid.NewGuid();
+        Id = Guid.CreateVersion7();
         Name = name;
         Description = description;
         MaxOccupancy = maxOccupancy;
