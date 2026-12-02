@@ -14,6 +14,12 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
         builder.HasKey(rt => rt.Id);
         builder.Property(rt => rt.Id).ValueGeneratedNever();
 
+        // Relationships
+        builder.HasOne(rt => rt.Property)
+            .WithMany()
+            .HasForeignKey(rt => rt.PropertyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Value Objects
         builder.Property(rt => rt.Name).IsRequired().HasMaxLength(100);
         builder.Property(rt => rt.Description).IsRequired().HasMaxLength(500);
