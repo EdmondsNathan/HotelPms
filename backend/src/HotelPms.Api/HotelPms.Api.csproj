@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\HotelPms.Domain\HotelPms.Domain.csproj" />
     <ProjectReference Include="..\HotelPms.Persistence\HotelPms.Persistence.csproj" />
+    <ProjectReference Include="..\HotelPms.Application\HotelPms.Application.csproj" />
   </ItemGroup>
 
 </Project>

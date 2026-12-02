@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/HotelPms.Api/HotelPms.Api.csproj" />
+    <Project Path="src/HotelPms.Application/HotelPms.Application.csproj" />
     <Project Path="src/HotelPms.Domain/HotelPms.Domain.csproj" />
     <Project Path="src/HotelPms.Persistence/HotelPms.Persistence.csproj" />
   </Folder>
