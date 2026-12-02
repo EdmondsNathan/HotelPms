@@ -23,5 +23,6 @@ public class Property
         Name = name;
     }
 
-    private Property() { } // Used by EF Core
+    // Ef Core Constructor
+    private Property() { }
 }
