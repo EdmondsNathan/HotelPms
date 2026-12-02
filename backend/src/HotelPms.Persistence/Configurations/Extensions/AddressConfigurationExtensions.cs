@@ -11,7 +11,7 @@ public static class AddressConfigurationExtensions
         builder.Property(a => a.Line2).HasMaxLength(Address.MaxLength);
         builder.Property(a => a.City).HasMaxLength(Address.MaxLength);
         builder.Property(a => a.Region).HasMaxLength(Address.MaxLength);
-        builder.Property(p => p.PostalCode).HasMaxLength(Address.maxPostalCodeLength);
+        builder.Property(p => p.PostalCode).HasMaxLength(Address.MaxPostalCodeLength);
         builder.Property(p => p.Country).HasMaxLength(Address.MaxLength);
 
         return builder;

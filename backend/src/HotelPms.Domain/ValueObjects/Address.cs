@@ -6,7 +6,7 @@ public record Address
 {
     // Constants
     public const int MaxLength = 100;
-    public const int maxPostalCodeLength = 20;
+    public const int MaxPostalCodeLength = 20;
 
     // Properties
     public required string Line1 { get; init; }
@@ -24,7 +24,7 @@ public record Address
         line2 = ParseOptionalString(line2, MaxLength);
         city = ParseString(city, MaxLength);
         region = ParseOptionalString(region, MaxLength);
-        postalCode = ParseOptionalString(postalCode, maxPostalCodeLength);
+        postalCode = ParseOptionalString(postalCode, MaxPostalCodeLength);
         country = ParseString(country, MaxLength);
 
         // Construction
