@@ -8,7 +8,12 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
 {
     public void Configure(EntityTypeBuilder<RoomType> builder)
     {
-        builder.ToTable("RoomTypes");
+        builder.ToTable("RoomTypes", table =>
+        {
+            table.HasCheckConstraint(
+                $"CK_RoomTypes_{nameof(RoomType.MaxOccupancy)}_Positive",
+                $"\"{nameof(RoomType.MaxOccupancy)}\" > 0");
+        });
 
         // Primary Keys
         builder.HasKey(rt => rt.Id);
@@ -23,6 +28,7 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
         // Value Objects
         builder.Property(rt => rt.Name).HasMaxLength(RoomType.MaxNameLength);
         builder.Property(rt => rt.Description).HasMaxLength(RoomType.MaxDescriptionLength);
+
         builder.Property(rt => rt.MaxOccupancy);
     }
 }
