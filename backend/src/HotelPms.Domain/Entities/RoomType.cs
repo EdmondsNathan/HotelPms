@@ -2,6 +2,10 @@ namespace HotelPms.Domain.Entities;
 
 public class RoomType
 {
+    // Constants
+    public const int MaxNameLength = 100;
+    public const int MaxDescriptionLength = 500;
+
     // Primary Key
     public Guid Id { get; private set; }
 
@@ -19,10 +23,14 @@ public class RoomType
             Property property,
             string name, string description, int maxOccupancy)
     {
+        // Validation
         ArgumentNullException.ThrowIfNull(property);
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentException.ThrowIfNullOrEmpty(description);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOccupancy);
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, MaxNameLength, nameof(name));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(description.Length, MaxDescriptionLength, nameof(description));
 
         // Construction
         // Primary Key
