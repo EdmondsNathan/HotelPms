@@ -24,7 +24,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
 
         configurationBuilder.Properties<PhoneNumber>()
             .HaveConversion<PhoneNumberConverter>()
-            .HaveMaxLength(EmailAddress.MaxLength);
+            .HaveMaxLength(PhoneNumber.MaxLength);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
