@@ -19,7 +19,6 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.HasOne(r => r.Guest)
             .WithMany()
             .HasForeignKey(r => r.GuestId)
-            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Property)
