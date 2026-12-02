@@ -10,9 +10,12 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
     {
         builder.ToTable("Rooms");
 
-        // Primary Key
+        // Identity
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
+
+        // Scalar Properties
+        builder.Property(r => r.HousekeepingStatus);
 
         // Relationships
         builder.HasOne(r => r.RoomType)
@@ -24,8 +27,5 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .WithMany()
             .HasForeignKey(r => r.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        // Enums
-        builder.Property(r => r.HousekeepingStatus);
     }
 }

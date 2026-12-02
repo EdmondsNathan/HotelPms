@@ -10,11 +10,11 @@ public class PropertyConfiguration : IEntityTypeConfiguration<Property>
     {
         builder.ToTable("Properties");
 
-        // Primary Key
+        // Identity
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever();
 
-        // Value Objects
+        // Scalar Properties
         builder.Property(p => p.Name).IsRequired().HasMaxLength(Property.MaxNameLength);
     }
 }

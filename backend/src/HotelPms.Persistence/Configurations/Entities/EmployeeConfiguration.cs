@@ -11,20 +11,20 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.ToTable("Employees");
 
-        // Primary Key
+        // Identity
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+
+        // Scalar Properties
+        builder.Property(e => e.EmployeeRole);
+
+        // Value Objects
+        builder.ComplexProperty(e => e.Name, name => name.ConfigureName());
 
         // Relationships
         builder.HasOne<Property>()
             .WithMany()
             .HasForeignKey(e => e.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        // Value Objects
-        builder.ComplexProperty(e => e.Name, name => name.ConfigureName());
-
-        // Enums
-        builder.Property(e => e.EmployeeRole);
     }
 }

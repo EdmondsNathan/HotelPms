@@ -11,15 +11,15 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
     {
         builder.ToTable("Guests");
 
-        // Primary Key
+        // Identity
         builder.HasKey(g => g.Id);
         builder.Property(g => g.Id).ValueGeneratedNever();
-
-        // Relationships
-        builder.Navigation(g => g.Membership).AutoInclude();
 
         // Value Objects
         builder.ComplexProperty(g => g.Name, name => name.ConfigureName());
         builder.ConfigureContactInfo(g => g.ContactInfo);
+
+        // Relationships
+        builder.Navigation(g => g.Membership).AutoInclude();
     }
 }

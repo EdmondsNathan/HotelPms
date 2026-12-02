@@ -11,9 +11,21 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
     {
         builder.ToTable("Reservations");
 
-        // Primary Key
+        // Identity
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
+
+        // Scalar Properties
+        builder.Property(r => r.DateIn);
+        builder.Property(r => r.DateOut);
+        builder.Property(r => r.ReservationStatus);
+
+        // Value Objects
+        builder.OwnsMany(r => r.Rates, rate =>
+        {
+            rate.ToTable("ReservationRates");
+            rate.ConfigureRate();
+        });
 
         // Relationships
         builder.HasOne(r => r.Guest)
@@ -35,20 +47,6 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .WithMany()
             .HasForeignKey(r => r.RoomTypeId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        // Scalar Properties
-        builder.Property(r => r.DateIn);
-        builder.Property(r => r.DateOut);
-
-        // Value Objects
-        builder.OwnsMany(r => r.Rates, rate =>
-        {
-            rate.ToTable("ReservationRates");
-            rate.ConfigureRate();
-        });
-
-        // Enums
-        builder.Property(r => r.ReservationStatus);
 
     }
 }
