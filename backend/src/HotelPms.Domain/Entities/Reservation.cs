@@ -21,9 +21,11 @@ public class Reservation
     public Guid RoomTypeId { get; private set; }
     public RoomType RoomType { get; private set; } = null!;
 
-    // Value Objects
+    // Scalar Properties
     public DateOnly DateIn { get; private set; }
     public DateOnly DateOut { get; private set; }
+
+    // Value Objects
     public ICollection<Rate> Rates { get; private set; } = [];
 
     // Enums

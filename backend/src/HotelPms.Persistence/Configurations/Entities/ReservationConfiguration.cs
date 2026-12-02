@@ -36,10 +36,11 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .HasForeignKey(r => r.RoomTypeId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Value Objects
+        // Scalar Properties
         builder.Property(r => r.DateIn);
         builder.Property(r => r.DateOut);
 
+        // Value Objects
         builder.OwnsMany(r => r.Rates, rate =>
         {
             rate.ToTable("ReservationRates");
