@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202000725_v0.2.0";
+    public override string LastMigrationId => "20261202001836_RatesToReservationRatesTableName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -348,7 +348,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
 
                         b1.HasKey("ReservationId", "Id");
 
-                        b1.ToTable("Rate");
+                        b1.ToTable("ReservationRates");
 
                         b1.WithOwner()
                             .HasForeignKey("ReservationId");
@@ -372,7 +372,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
 
                                 b2.HasKey("RateReservationId", "RateId");
 
-                                b2.ToTable("Rate");
+                                b2.ToTable("ReservationRates");
 
                                 b2.WithOwner()
                                     .HasForeignKey("RateReservationId", "RateId");

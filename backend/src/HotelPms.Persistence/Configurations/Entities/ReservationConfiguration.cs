@@ -41,7 +41,11 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.Property(r => r.DateIn).IsRequired();
         builder.Property(r => r.DateOut).IsRequired();
 
-        builder.OwnsMany(r => r.Rates, rate => rate.ConfigureRate());
+        builder.OwnsMany(r => r.Rates, rate => 
+        {
+            rate.ToTable("ReservationRates");
+            rate.ConfigureRate();
+        });
         
         // Enums
         builder.Property(r => r.ReservationStatus);
