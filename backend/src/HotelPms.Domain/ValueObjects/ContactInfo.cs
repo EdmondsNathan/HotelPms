@@ -7,6 +7,7 @@ public record ContactInfo
     public PhoneNumber? PhoneNumber { get; init; }
     public EmailAddress? EmailAddress { get; init; }
 
+    // Constructors
     public ContactInfo(Address? address, PhoneNumber? phoneNumber, EmailAddress? emailAddress)
     {
         // Validation
@@ -20,4 +21,7 @@ public record ContactInfo
         PhoneNumber = phoneNumber;
         EmailAddress = emailAddress;
     }
+
+    // EF Core Constructor
+    private ContactInfo() { }
 }
