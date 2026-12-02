@@ -22,6 +22,6 @@ public record ContactInfo
         EmailAddress = emailAddress;
     }
 
-    // EF Core Constructor
+    // Ef Core Constructor
     private ContactInfo() { }
 }

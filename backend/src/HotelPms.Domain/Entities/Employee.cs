@@ -8,14 +8,14 @@ public class Employee
     // Identity
     public Guid Id { get; private set; }
 
-    // Relationships
-    public Guid PropertyId { get; private set; }
-
     // Scalar Properties
     public EmployeeRole EmployeeRole { get; private set; }
 
     // Value Objects
     public Name Name { get; private set; } = null!;
+
+    // Relationships
+    public Guid PropertyId { get; private set; }
 
     // Constructors
     public Employee(Guid propertyId, Name name, EmployeeRole employeeRole)
@@ -40,6 +40,6 @@ public class Employee
         EmployeeRole = employeeRole;
     }
 
-    // Ef Core constructor
+    // Ef Core Constructor
     private Employee() { }
 }

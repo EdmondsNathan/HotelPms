@@ -5,8 +5,16 @@ namespace HotelPms.Domain.Entities;
 
 public class Reservation
 {
-    // Primary Keys
+    // Identity
     public Guid Id { get; private set; }
+
+    // Scalar Properties
+    public DateOnly DateIn { get; private set; }
+    public DateOnly DateOut { get; private set; }
+    public ReservationStatus ReservationStatus { get; private set; }
+
+    // Value Objects
+    public ICollection<Rate> Rates { get; private set; } = [];
 
     // Relationships
     public Guid GuestId { get; private set; }
@@ -20,14 +28,6 @@ public class Reservation
 
     public Guid RoomTypeId { get; private set; }
     public RoomType RoomType { get; private set; } = null!;
-
-    // Scalar Properties
-    public DateOnly DateIn { get; private set; }
-    public DateOnly DateOut { get; private set; }
-    public ReservationStatus ReservationStatus { get; private set; }
-
-    // Value Objects
-    public ICollection<Rate> Rates { get; private set; } = [];
 
     // Constructors
     public Reservation(
@@ -97,7 +97,7 @@ public class Reservation
         Rates = [.. rates];
     }
 
-    // Ef Core constructor
+    // Ef Core Constructor
     private Reservation() { }
 
     // Methods

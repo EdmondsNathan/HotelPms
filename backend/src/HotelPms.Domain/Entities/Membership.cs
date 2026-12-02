@@ -7,12 +7,12 @@ public class Membership
     // Identity
     public Guid Id { get; private set; }
 
+    // Scalar Properties
+    public MembershipTier MembershipTier { get; private set; }
+
     // Relationships
     public Guid GuestId { get; private set; }
     public Guest Guest { get; private set; } = null!;
-
-    // Scalar Properties
-    public MembershipTier MembershipTier { get; private set; }
 
     // Constructors
     // Todo: Update constructor

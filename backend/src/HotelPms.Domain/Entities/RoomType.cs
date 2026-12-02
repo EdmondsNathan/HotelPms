@@ -9,14 +9,14 @@ public class RoomType
     // Identity
     public Guid Id { get; private set; }
 
-    // Relationships
-    public Guid PropertyId { get; private set; }
-    public Property Property { get; private set; } = null!;
-
     // Scalar Properties
     public string Name { get; private set; } = null!;
     public string Description { get; private set; } = null!;
     public int MaxOccupancy { get; private set; }
+
+    // Relationships
+    public Guid PropertyId { get; private set; }
+    public Property Property { get; private set; } = null!;
 
     // Constructors
     public RoomType(

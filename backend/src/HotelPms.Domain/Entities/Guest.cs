@@ -7,12 +7,12 @@ public class Guest
     // Identity
     public Guid Id { get; private set; }
 
-    // Relationships
-    public Membership? Membership { get; private set; }
-
     // Value Objects
     public Name Name { get; private set; } = null!;
     public ContactInfo ContactInfo { get; private set; } = null!;
+
+    // Relationships
+    public Membership? Membership { get; private set; }
 
     // Constructors
     public Guest(Name name, ContactInfo contactInfo, Membership? membership = null)
