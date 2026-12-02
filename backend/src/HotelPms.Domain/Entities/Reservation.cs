@@ -30,12 +30,34 @@ public class Reservation
     public ReservationStatus ReservationStatus { get; private set; }
 
     // Constructors
-    // Todo: Update constructor
-    public Reservation(DateOnly dateIn, DateOnly dateOut, Guest guest, ReservationStatus reservationStatus, ICollection<Rate> rates)
+    public Reservation(
+        Guest guest, Property property, Room? room, RoomType roomType,
+        DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates,
+        ReservationStatus reservationStatus)
     {
         // Validation
         ArgumentNullException.ThrowIfNull(guest);
+        ArgumentNullException.ThrowIfNull(property);
+        ArgumentNullException.ThrowIfNull(roomType);
         ArgumentNullException.ThrowIfNull(rates);
+
+        if (roomType.PropertyId != property.Id)
+        {
+            throw new ArgumentException("RoomType must belong to property.", nameof(roomType));
+        }
+
+        if (room is not null)
+        {
+            if (room.PropertyId != property.Id)
+            {
+                throw new ArgumentException("Room must belong to property.", nameof(room));
+            }
+
+            if (room.RoomTypeId != roomType.Id)
+            {
+                throw new ArgumentException("Room must be the same type as RoomType.", nameof(room));
+            }
+        }
 
         if (dateOut < dateIn)
         {
@@ -49,18 +71,22 @@ public class Reservation
 
         ValidateRates(dateIn, dateOut, rates);
 
+        // Construction
         // Primary Key
         Id = Guid.CreateVersion7();
 
         // Relationships
-        // GuestId = guestId;
         Guest = guest;
+        GuestId = guest.Id;
 
-        // PropertyId = propertyId;
-        // Property = property;
+        Property = property;
+        PropertyId = property.Id;
 
-        // RoomId = roomId;
-        // Room = room;
+        Room = room;
+        RoomId = room?.Id;
+        
+        RoomType = roomType;
+        RoomTypeId = roomType.Id;
 
         // Value Objects
         DateIn = dateIn;
