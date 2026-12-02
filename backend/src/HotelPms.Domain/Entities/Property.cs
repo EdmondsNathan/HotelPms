@@ -2,6 +2,9 @@ namespace HotelPms.Domain.Entities;
 
 public class Property
 {
+    // Constants
+    public const int MaxNameLength = 100;
+
     // Primary Keys
     public Guid Id { get; private set; }
 
@@ -14,6 +17,7 @@ public class Property
     {
         // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, MaxNameLength, nameof(name));
 
         // Construction
         Id = Guid.CreateVersion7();
