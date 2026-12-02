@@ -37,8 +37,8 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Value Objects
-        builder.Property(r => r.DateIn).IsRequired();
-        builder.Property(r => r.DateOut).IsRequired();
+        builder.Property(r => r.DateIn);
+        builder.Property(r => r.DateOut);
 
         builder.OwnsMany(r => r.Rates, rate =>
         {

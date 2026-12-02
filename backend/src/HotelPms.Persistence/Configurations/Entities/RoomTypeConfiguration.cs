@@ -21,8 +21,8 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Value Objects
-        builder.Property(rt => rt.Name).IsRequired().HasMaxLength(100);
-        builder.Property(rt => rt.Description).IsRequired().HasMaxLength(500);
-        builder.Property(rt => rt.MaxOccupancy).IsRequired();
+        builder.Property(rt => rt.Name).HasMaxLength(RoomType.MaxNameLength);
+        builder.Property(rt => rt.Description).HasMaxLength(RoomType.MaxDescriptionLength);
+        builder.Property(rt => rt.MaxOccupancy);
     }
 }

@@ -23,6 +23,6 @@ public class MaintenanceRecordConfiguration : IEntityTypeConfiguration<Maintenan
         // Value Objects
         builder.Property(mr => mr.ScheduledDate);
         builder.Property(mr => mr.DateResolved);
-        builder.Property(mr => mr.Description).IsRequired().HasMaxLength(500);
+        builder.Property(mr => mr.Description).HasMaxLength(500);
     }
 }
