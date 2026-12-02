@@ -12,8 +12,7 @@ public class Property
     public string Name { get; private set; } = null!;
 
     // Constructors
-    // Todo: Update constructor
-    public Property(string name/*, ICollection<Room>? rooms = null, ICollection<Employee>? employees = null, ICollection<Reservation>? reservations = null*/)
+    public Property(string name)
     {
         // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -22,9 +21,6 @@ public class Property
         // Construction
         Id = Guid.CreateVersion7();
         Name = name;
-        // Rooms = rooms?.ToList() ?? [];
-        // Employees = employees?.ToList() ?? [];
-        // Reservations = reservations?.ToList() ?? [];
     }
 
     private Property() { } // Used by EF Core
