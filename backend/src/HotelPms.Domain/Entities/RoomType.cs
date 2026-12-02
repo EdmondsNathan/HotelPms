@@ -15,7 +15,6 @@ public class RoomType
     public int MaxOccupancy { get; private set; }
 
     // Constructors
-    // Todo: Update constructor
     public RoomType(
             Property property,
             string name, string description, int maxOccupancy)
