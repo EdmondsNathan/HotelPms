@@ -23,7 +23,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
             .HaveMaxLength(EmailAddress.MaxLength);
 
         configurationBuilder.Properties<PhoneNumber>()
-            .HaveConversion<EmailAddressConverter>()
+            .HaveConversion<PhoneNumberConverter>()
             .HaveMaxLength(EmailAddress.MaxLength);
     }
 
