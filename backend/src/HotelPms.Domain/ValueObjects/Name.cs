@@ -6,7 +6,7 @@ public record Name
 {
     // Constants
     public const int MaxLength = 100;
-    
+
     // Properties
     public required string FirstName { get; init; }
     public required string LastName { get; init; }
@@ -17,7 +17,7 @@ public record Name
         // Validation
         firstName = ParseNamePart(firstName, MaxLength);
         lastName = ParseNamePart(lastName, MaxLength);
-        
+
         // Construction
         FirstName = firstName;
         LastName = lastName;

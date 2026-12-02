@@ -26,6 +26,6 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Enums
-        builder.Property(r => r.HousekeepingStatus).IsRequired();
+        builder.Property(r => r.HousekeepingStatus);
     }
 }

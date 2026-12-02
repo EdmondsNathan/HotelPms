@@ -41,5 +41,5 @@ public class Employee
     }
 
     // Ef Core constructor
-    private Employee() { } 
+    private Employee() { }
 }

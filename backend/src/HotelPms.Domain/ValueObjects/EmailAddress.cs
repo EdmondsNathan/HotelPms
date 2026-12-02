@@ -4,10 +4,10 @@ public record EmailAddress
 {
     // Constants
     public const int MaxLength = 100;
-    
+
     // Properties
     public string Value { get; init; }
-    
+
     // Constructors
     public EmailAddress(string emailAddress)
     {

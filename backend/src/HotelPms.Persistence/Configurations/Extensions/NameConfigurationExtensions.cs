@@ -7,8 +7,8 @@ public static class NameConfigurationExtensions
 {
     public static ComplexPropertyBuilder<Name> ConfigureName(this ComplexPropertyBuilder<Name> builder)
     {
-        builder.Property(n => n.FirstName).IsRequired().HasMaxLength(Name.MaxLength);
-        builder.Property(n => n.LastName).IsRequired().HasMaxLength(Name.MaxLength);
+        builder.Property(n => n.FirstName).HasMaxLength(Name.MaxLength);
+        builder.Property(n => n.LastName).HasMaxLength(Name.MaxLength);
 
         return builder;
     }

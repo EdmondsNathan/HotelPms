@@ -61,7 +61,7 @@ public class Reservation
 
         // RoomId = roomId;
         // Room = room;
-        
+
         // Value Objects
         DateIn = dateIn;
         DateOut = dateOut;
@@ -72,7 +72,7 @@ public class Reservation
     }
 
     // Ef Core constructor
-    private Reservation() { } 
+    private Reservation() { }
 
     // Methods
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)

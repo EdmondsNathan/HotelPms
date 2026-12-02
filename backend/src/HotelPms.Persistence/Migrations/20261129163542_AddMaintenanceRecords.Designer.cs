@@ -336,8 +336,7 @@ partial class _20261129163542_AddMaintenanceRecords
                 b.HasOne("HotelPms.Domain.Entities.RoomType", "RoomType")
                     .WithMany()
                     .HasForeignKey("RoomTypeId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("RoomType");
             });

@@ -21,7 +21,7 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Enums
-        builder.Property(m => m.MembershipTier).IsRequired();
+        builder.Property(m => m.MembershipTier);
 
     }
-} 
+}

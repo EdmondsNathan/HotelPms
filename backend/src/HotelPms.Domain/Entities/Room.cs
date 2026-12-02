@@ -21,11 +21,11 @@ public class Room
     // Todo: Update constructor
     public Room(HousekeepingStatus housekeepingStatus, RoomType roomType)
     {
-       ArgumentNullException.ThrowIfNull(roomType);
-       if (!Enum.IsDefined(housekeepingStatus))
-       {
-           throw new ArgumentOutOfRangeException(nameof(housekeepingStatus));
-       }
+        ArgumentNullException.ThrowIfNull(roomType);
+        if (!Enum.IsDefined(housekeepingStatus))
+        {
+            throw new ArgumentOutOfRangeException(nameof(housekeepingStatus));
+        }
 
         Id = Guid.CreateVersion7();
         HousekeepingStatus = housekeepingStatus;
