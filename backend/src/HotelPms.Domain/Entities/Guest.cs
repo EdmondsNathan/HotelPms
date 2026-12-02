@@ -4,7 +4,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Guest
 {
-    // Primary Key
+    // Identity
     public Guid Id { get; private set; }
 
     // Relationships

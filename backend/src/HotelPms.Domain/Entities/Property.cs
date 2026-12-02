@@ -5,7 +5,7 @@ public class Property
     // Constants
     public const int MaxNameLength = 100;
 
-    // Primary Keys
+    // Identity
     public Guid Id { get; private set; }
 
     // Value Objects

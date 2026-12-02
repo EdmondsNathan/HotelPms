@@ -4,14 +4,14 @@ namespace HotelPms.Domain.Entities;
 
 public class Membership
 {
-    // Primary Key
+    // Identity
     public Guid Id { get; private set; }
 
     // Relationships
     public Guid GuestId { get; private set; }
     public Guest Guest { get; private set; } = null!;
 
-    // Enums
+    // Scalar Properties
     public MembershipTier MembershipTier { get; private set; }
 
     // Constructors

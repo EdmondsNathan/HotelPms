@@ -6,14 +6,14 @@ public class RoomType
     public const int MaxNameLength = 100;
     public const int MaxDescriptionLength = 500;
 
-    // Primary Key
+    // Identity
     public Guid Id { get; private set; }
 
     // Relationships
     public Guid PropertyId { get; private set; }
     public Property Property { get; private set; } = null!;
 
-    // Value Objects
+    // Scalar Properties
     public string Name { get; private set; } = null!;
     public string Description { get; private set; } = null!;
     public int MaxOccupancy { get; private set; }

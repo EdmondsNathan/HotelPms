@@ -2,14 +2,14 @@ namespace HotelPms.Domain.Entities;
 
 public class MaintenanceRecord
 {
-    // Primary Key
+    // Identity
     public Guid Id { get; private set; }
 
     // Relationships
     public Guid? RoomId { get; private set; }
     public Room? Room { get; private set; }
 
-    // Value Objects
+    // Scalar Properties
     public DateOnly? ScheduledDate { get; private set; }
     public DateOnly? DateResolved { get; private set; }
     public string Description { get; private set; } = null!;

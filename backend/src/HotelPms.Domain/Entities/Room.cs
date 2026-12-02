@@ -4,7 +4,7 @@ namespace HotelPms.Domain.Entities;
 
 public class Room
 {
-    // Primary Key
+    // Identity
     public Guid Id { get; private set; }
 
     // Relationships
@@ -14,7 +14,7 @@ public class Room
     public Guid PropertyId { get; private set; }
     public Property Property { get; private set; } = null!;
 
-    // Enums
+    // Scalar Properties
     public HousekeepingStatus HousekeepingStatus { get; private set; }
 
     // Constructors

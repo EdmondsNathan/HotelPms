@@ -24,12 +24,10 @@ public class Reservation
     // Scalar Properties
     public DateOnly DateIn { get; private set; }
     public DateOnly DateOut { get; private set; }
+    public ReservationStatus ReservationStatus { get; private set; }
 
     // Value Objects
     public ICollection<Rate> Rates { get; private set; } = [];
-
-    // Enums
-    public ReservationStatus ReservationStatus { get; private set; }
 
     // Constructors
     public Reservation(
