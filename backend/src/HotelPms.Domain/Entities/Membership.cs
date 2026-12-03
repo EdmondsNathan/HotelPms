@@ -15,16 +15,23 @@ public class Membership
     public Guest Guest { get; private set; } = null!;
 
     // Constructors
-    // Todo: Update constructor
-    public Membership(MembershipTier membershipTier)
+    public Membership(
+            MembershipTier membershipTier,
+            Guest guest)
     {
+        // Validation
+        ArgumentNullException.ThrowIfNull(guest);
+
         if (!Enum.IsDefined(membershipTier))
         {
             throw new ArgumentOutOfRangeException(nameof(membershipTier));
         }
 
+        // Construction
         Id = Guid.CreateVersion7();
         MembershipTier = membershipTier;
+        GuestId = guest.Id;
+        Guest = guest;
     }
 
     // Ef Core Constructor
