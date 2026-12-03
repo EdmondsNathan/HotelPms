@@ -13,6 +13,11 @@ public class CreateReservationCommandValidator
 
         RuleFor(x => x.RoomTypeId).NotEmpty();
 
-        RuleFor(x => x.DateOut).GreaterThanOrEqualTo(x => x.DateIn);
+        RuleFor(x => x.DateIn).NotEmpty();
+
+        RuleFor(x => x.DateOut)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .GreaterThanOrEqualTo(x => x.DateIn);
     }
 }
