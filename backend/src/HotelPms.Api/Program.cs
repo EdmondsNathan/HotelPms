@@ -1,3 +1,4 @@
+using HotelPms.Api.Endpoints;
 using HotelPms.Application;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// API Here
+// API
+app.MapReservationEndpoints();
 
 app.Run();
