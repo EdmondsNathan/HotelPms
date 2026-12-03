@@ -15,9 +15,11 @@ public class MaintenanceRecordConfiguration : IEntityTypeConfiguration<Maintenan
         builder.Property(mr => mr.Id).ValueGeneratedNever();
 
         // Scalar Properties
-        builder.Property(mr => mr.ScheduledDate);
+        builder.Property(mr => mr.Description).HasMaxLength(MaintenanceRecord.MaxDescriptionLength);
+        builder.Property(mr => mr.BlocksRoom);
+        builder.Property(mr => mr.ScheduledStartDate);
+        builder.Property(mr => mr.ScheduledEndDate);
         builder.Property(mr => mr.DateResolved);
-        builder.Property(mr => mr.Description).HasMaxLength(500);
 
         // Relationships
         builder.HasOne(mr => mr.Room)
