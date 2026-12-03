@@ -33,12 +33,12 @@ public class Reservation
     public Reservation(
         Guest guest,
         Property property,
-        Room? room,
         RoomType roomType,
         DateOnly dateIn,
         DateOnly dateOut,
         ICollection<Rate> rates,
-        ReservationStatus reservationStatus)
+        ReservationStatus reservationStatus = ReservationStatus.Upcoming,
+        Room? room = null)
     {
         // Validation
         ArgumentNullException.ThrowIfNull(guest);
