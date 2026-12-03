@@ -4,3 +4,17 @@ GET {{HotelPms.Api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
+
+POST {{HotelPms.Api_HostAddress}}/reservations
+Content-Type: application/json
+Accept: application/json
+
+{
+  "guestId": "10000000-0000-4000-8000-000000000003",
+  "propertyId": "10000000-0000-4000-8000-000000000001",
+  "roomTypeId": "10000000-0000-4000-8000-000000000002",
+  "dateIn": "2026-12-10",
+  "dateOut": "2026-12-11"
+}
+
+###
