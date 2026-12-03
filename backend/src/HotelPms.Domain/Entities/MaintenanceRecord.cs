@@ -20,7 +20,6 @@ public class MaintenanceRecord
     public Room? Room { get; private set; }
 
     // Constructors
-    // Todo: Update constructor
     public MaintenanceRecord(
         string description,
         bool blocksRoom = false,
