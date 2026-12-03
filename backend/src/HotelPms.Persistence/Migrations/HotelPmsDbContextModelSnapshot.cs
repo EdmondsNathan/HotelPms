@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202070131_v0.2.1";
+    public override string LastMigrationId => "20261203032728_v0.2.2";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -137,6 +137,9 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<bool>("BlocksRoom")
+                    .HasColumnType("boolean");
+
                 b.Property<DateOnly?>("DateResolved")
                     .HasColumnType("date");
 
@@ -148,7 +151,10 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("RoomId")
                     .HasColumnType("uuid");
 
-                b.Property<DateOnly?>("ScheduledDate")
+                b.Property<DateOnly?>("ScheduledEndDate")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("ScheduledStartDate")
                     .HasColumnType("date");
 
                 b.HasKey("Id");
@@ -272,9 +278,17 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<Guid>("PropertyId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
-                b.ToTable("RoomTypes");
+                b.HasIndex("PropertyId");
+
+                b.ToTable("RoomTypes", t =>
+                    {
+                        t.HasCheckConstraint("CK_RoomTypes_MaxOccupancy_Positive", "\"MaxOccupancy\" > 0");
+                    });
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Employee", b =>
@@ -410,6 +424,17 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Property");
 
                 b.Navigation("RoomType");
+            });
+
+        modelBuilder.Entity("HotelPms.Domain.Entities.RoomType", b =>
+            {
+                b.HasOne("HotelPms.Domain.Entities.Property", "Property")
+                    .WithMany()
+                    .HasForeignKey("PropertyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Property");
             });
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Guest", b =>
