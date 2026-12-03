@@ -14,7 +14,7 @@ public record PhoneNumber
         var trimmed = phoneNumber.Trim();
 
         // Validation
-        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed);
+        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, nameof(phoneNumber));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, MaxLength, nameof(phoneNumber));
         // Todo: Validate phone number
 
