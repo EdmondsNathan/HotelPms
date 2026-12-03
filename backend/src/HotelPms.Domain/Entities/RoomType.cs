@@ -20,8 +20,10 @@ public class RoomType
 
     // Constructors
     public RoomType(
-            Property property,
-            string name, string description, int maxOccupancy)
+        Property property,
+        string name,
+        string description,
+        int maxOccupancy)
     {
         // Validation
         ArgumentNullException.ThrowIfNull(property);

@@ -16,7 +16,11 @@ public class MaintenanceRecord
 
     // Constructors
     // Todo: Update constructor
-    public MaintenanceRecord(string description, DateOnly? scheduledDate = null, DateOnly? dateResolved = null, Room? room = null)
+    public MaintenanceRecord(
+        string description,
+        DateOnly? scheduledDate = null,
+        DateOnly? dateResolved = null,
+        Room? room = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
 

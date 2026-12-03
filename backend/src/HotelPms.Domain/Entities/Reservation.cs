@@ -31,8 +31,13 @@ public class Reservation
 
     // Constructors
     public Reservation(
-        Guest guest, Property property, Room? room, RoomType roomType,
-        DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates,
+        Guest guest,
+        Property property,
+        Room? room,
+        RoomType roomType,
+        DateOnly dateIn,
+        DateOnly dateOut,
+        ICollection<Rate> rates,
         ReservationStatus reservationStatus)
     {
         // Validation
@@ -84,7 +89,7 @@ public class Reservation
 
         Room = room;
         RoomId = room?.Id;
-        
+
         RoomType = roomType;
         RoomTypeId = roomType.Id;
 

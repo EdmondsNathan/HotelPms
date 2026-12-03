@@ -18,7 +18,10 @@ public class Employee
     public Guid PropertyId { get; private set; }
 
     // Constructors
-    public Employee(Guid propertyId, Name name, EmployeeRole employeeRole)
+    public Employee(
+        EmployeeRole employeeRole,
+        Name name,
+        Guid propertyId)
     {
         // Validation
         if (propertyId == Guid.Empty)

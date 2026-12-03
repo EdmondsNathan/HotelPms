@@ -15,7 +15,10 @@ public class Guest
     public Membership? Membership { get; private set; }
 
     // Constructors
-    public Guest(Name name, ContactInfo contactInfo, Membership? membership = null)
+    public Guest(
+        Name name,
+        ContactInfo contactInfo,
+        Membership? membership = null)
     {
         // Validation
         ArgumentNullException.ThrowIfNull(name);
