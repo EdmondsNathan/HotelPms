@@ -68,6 +68,40 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     }
 
     [Fact]
+    public async Task RoomTypeFromAnotherProperty_ReturnsBadRequest()
+    {
+        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        var (guestId, _, roomTypeId) = await SeedReservationReferencesAsync();
+        var otherProperty = new Property("Other Test Hotel");
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Properties.Add(otherProperty);
+            await db.SaveChangesAsync();
+        }
+
+        using var response = await client.PostAsJsonAsync("/reservations", new
+        {
+            guestId,
+            propertyId = otherProperty.Id,
+            roomTypeId,
+            dateIn = "2026-12-03",
+            dateOut = "2026-12-04"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(
+            "The room type must belong to the selected property.",
+            body.GetProperty("message").GetString());
+    }
+
+    [Fact]
     public async Task DateOutBeforeDateIn_ReturnsBadRequest()
     {
         using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
