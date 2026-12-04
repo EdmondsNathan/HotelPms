@@ -18,3 +18,6 @@ rainfrog:
 
 rainfrog-test:
   rainfrog --url "postgres://hotelpms:1234@localhost:5433/hotel_pms_test"
+
+test:
+  dotnet test backend/HotelPms.Backend.slnx
