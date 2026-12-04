@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using HotelPms.Domain.Entities;
+using HotelPms.Domain.ValueObjects;
+using HotelPms.Persistence.Context;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPms.Api.Tests.Endpoints.Reservations;
 
@@ -15,11 +19,24 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             BaseAddress = new Uri("https://localhost")
         });
 
+        var guest = new Guest(
+            new Name("Jane", "Doe") { FirstName = "Jane", LastName = "Doe" },
+            new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
+        var property = new Property("Test Hotel");
+        var roomType = new RoomType(property, "King", "One king bed", 2);
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.AddRange(guest, property, roomType);
+            await db.SaveChangesAsync();
+        }
+
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
-            guestId = Guid.CreateVersion7(),
-            propertyId = Guid.CreateVersion7(),
-            roomTypeId = Guid.CreateVersion7(),
+            guestId = guest.Id,
+            propertyId = property.Id,
+            roomTypeId = roomType.Id,
             dateIn = "2026-12-03",
             dateOut = "2026-12-04"
         });
@@ -27,7 +44,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        // Assert
+        Assert.NotEqual(Guid.Empty, body.GetProperty("id").GetGuid());
     }
 
     [Fact]
