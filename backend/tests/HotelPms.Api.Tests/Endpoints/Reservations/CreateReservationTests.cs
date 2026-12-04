@@ -19,24 +19,13 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             BaseAddress = new Uri("https://localhost")
         });
 
-        var guest = new Guest(
-            new Name("Jane", "Doe") { FirstName = "Jane", LastName = "Doe" },
-            new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
-        var property = new Property("Test Hotel");
-        var roomType = new RoomType(property, "King", "One king bed", 2);
-
-        await using (var scope = fixture.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-            db.AddRange(guest, property, roomType);
-            await db.SaveChangesAsync();
-        }
+        var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
 
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
-            guestId = guest.Id,
-            propertyId = property.Id,
-            roomTypeId = roomType.Id,
+            guestId,
+            propertyId,
+            roomTypeId,
             dateIn = "2026-12-03",
             dateOut = "2026-12-04"
         });
@@ -45,6 +34,37 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.NotEqual(Guid.Empty, body.GetProperty("id").GetGuid());
+    }
+
+    [Theory]
+    [InlineData("guestId", "Guest")]
+    [InlineData("propertyId", "Property")]
+    [InlineData("roomTypeId", "Room Type")]
+    public async Task UnknownId_ReturnsNotFound(string jsonField, string entityName)
+    {
+        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
+        var unknownId = Guid.CreateVersion7();
+        var request = new Dictionary<string, object>
+        {
+            ["guestId"] = guestId,
+            ["propertyId"] = propertyId,
+            ["roomTypeId"] = roomTypeId,
+            ["dateIn"] = "2026-12-03",
+            ["dateOut"] = "2026-12-04"
+        };
+        request[jsonField] = unknownId;
+
+        using var response = await client.PostAsJsonAsync("/reservations", request);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal($"{entityName} {unknownId} was not found.", body.GetProperty("message").GetString());
     }
 
     [Fact]
@@ -102,5 +122,21 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.True(
             body.GetProperty("errors").TryGetProperty(errorKey, out _),
             $"Expected a validation error for {errorKey}.");
+    }
+
+    private async Task<(Guid GuestId, Guid PropertyId, Guid RoomTypeId)> SeedReservationReferencesAsync()
+    {
+        var guest = new Guest(
+            new Name("Jane", "Doe") { FirstName = "Jane", LastName = "Doe" },
+            new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
+        var property = new Property("Test Hotel");
+        var roomType = new RoomType(property, "King", "One king bed", 2);
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        db.AddRange(guest, property, roomType);
+        await db.SaveChangesAsync();
+
+        return (guest.Id, property.Id, roomType.Id);
     }
 }
