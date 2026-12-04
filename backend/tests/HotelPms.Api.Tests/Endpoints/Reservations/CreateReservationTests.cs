@@ -70,26 +70,37 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.True(body.GetProperty("errors").TryGetProperty("DateOut", out _));
     }
 
-    // Todo: Turn into Theory
-    [Fact]
-    public async Task MissingDateOut_ReturnsBadRequest()
+    [Theory]
+    [InlineData("guestId", "GuestId")]
+    [InlineData("propertyId", "PropertyId")]
+    [InlineData("roomTypeId", "RoomTypeId")]
+    [InlineData("dateIn", "DateIn")]
+    [InlineData("dateOut", "DateOut")]
+    public async Task MissingField_ReturnsBadRequest(string jsonField, string errorKey)
     {
         using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")
         });
 
-        using var response = await client.PostAsJsonAsync("/reservations", new
+        var request = new Dictionary<string, object>
         {
-            guestId = Guid.CreateVersion7(),
-            propertyId = Guid.CreateVersion7(),
-            roomTypeId = Guid.CreateVersion7(),
-            dateIn = "2026-12-03"
-        });
+            ["guestId"] = Guid.CreateVersion7(),
+            ["propertyId"] = Guid.CreateVersion7(),
+            ["roomTypeId"] = Guid.CreateVersion7(),
+            ["dateIn"] = "2026-12-03",
+            ["dateOut"] = "2026-12-04"
+        };
+
+        Assert.True(request.Remove(jsonField));
+
+        using var response = await client.PostAsJsonAsync("/reservations", request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.True(body.GetProperty("errors").TryGetProperty("DateOut", out _));
+        Assert.True(
+            body.GetProperty("errors").TryGetProperty(errorKey, out _),
+            $"Expected a validation error for {errorKey}.");
     }
 }
