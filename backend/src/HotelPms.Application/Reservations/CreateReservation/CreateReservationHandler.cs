@@ -5,24 +5,20 @@ using HotelPms.Persistence.Context;
 
 namespace HotelPms.Application.Reservations.CreateReservation;
 
-public class CreateReservationHandler
+public class CreateReservationHandler(
+    HotelPmsDbContext dbContext,
+    IValidator<CreateReservationCommand> validator)
 {
-    private readonly HotelPmsDbContext _dbContext;
-    private readonly IValidator<CreateReservationCommand> _validator;
-
-    public CreateReservationHandler(
-            HotelPmsDbContext dbContext,
-            IValidator<CreateReservationCommand> validator)
-    {
-        _dbContext = dbContext;
-        _validator = validator;
-    }
+    private readonly HotelPmsDbContext _dbContext = dbContext;
+    private readonly IValidator<CreateReservationCommand> _validator = validator;
 
     public async Task<Guid> HandleAsync(
         CreateReservationCommand command,
         CancellationToken cancellationToken = default)
     {
-        await _validator.ValidateAndThrowAsync(command, cancellationToken);
+        await _validator.ValidateAndThrowAsync(
+            command,
+            cancellationToken);
 
         var guest = await _dbContext.Guests.FindAsync(
             [command.GuestId],
