@@ -1,3 +1,12 @@
+using System.Net;
+using System.Text.Json;
+using HotelPms.Domain.Entities;
+using HotelPms.Domain.Enums;
+using HotelPms.Domain.ValueObjects;
+using HotelPms.Persistence.Context;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace HotelPms.Api.Tests.Endpoints.Reservations;
 
 [Collection("PostgreSQL integration tests")]
@@ -6,24 +15,90 @@ public class GetReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task GetReservation_Successful()
     {
-        // Todo
+        var guest = new Guest(
+            new Name("Jane", "Doe"),
+            new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
+        var property = new Property("Test Hotel");
+        var roomType = new RoomType(property, "King", "One king bed", 2);
+        var room = new Room(HousekeepingStatus.Clean, roomType, property);
+        var dateIn = new DateOnly(2026, 12, 3);
+        var dateOut = dateIn.AddDays(1);
+        var rate = new Rate
+        {
+            Date = dateIn,
+            Money = new Money { Amount = 125.50m, Currency = "USD" }
+        };
+        var reservation = new Reservation(
+            guest, property, roomType, dateIn, dateOut, [rate], ReservationStatus.InHouse, room);
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Reservations.Add(reservation);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync($"/reservations/{reservation.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(reservation.Id, body.GetProperty("id").GetGuid());
+        Assert.Equal(dateIn, body.GetProperty("dateIn").Deserialize<DateOnly>());
+        Assert.Equal(dateOut, body.GetProperty("dateOut").Deserialize<DateOnly>());
+        Assert.Equal((int)reservation.ReservationStatus, body.GetProperty("reservationStatus").GetInt32());
+        Assert.Equal(guest.Id, body.GetProperty("guestId").GetGuid());
+        Assert.Equal(property.Id, body.GetProperty("propertyId").GetGuid());
+        Assert.Equal(room.Id, body.GetProperty("roomId").GetGuid());
+        Assert.Equal(roomType.Id, body.GetProperty("roomTypeId").GetGuid());
+
+        var returnedRate = Assert.Single(body.GetProperty("rates").EnumerateArray());
+        Assert.Equal(rate.Date, returnedRate.GetProperty("date").Deserialize<DateOnly>());
+        var money = returnedRate.GetProperty("money");
+        Assert.Equal(rate.Money.Amount, money.GetProperty("amount").GetDecimal());
+        Assert.Equal(rate.Money.Currency, money.GetProperty("currency").GetString());
     }
 
     [Fact]
     public async Task UnknownId_ReturnsNotFound()
     {
-        // Todo
+        var id = Guid.CreateVersion7();
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync($"/reservations/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal($"Reservation {id} was not found.", body.GetProperty("message").GetString());
     }
 
     [Fact]
     public async Task EmptyId_ReturnsBadRequest()
     {
-        // Todo
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync($"/reservations/{Guid.Empty}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("Id").EnumerateArray());
     }
 
     [Fact]
     public async Task NotAGuid_ReturnsBadRequest()
     {
-        // Todo
+        using var client = CreateClient();
+        using var response = await client.GetAsync("/reservations/not-a-guid");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    private HttpClient CreateClient() =>
+        fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
 }
