@@ -1,0 +1,48 @@
+name: hotel-pms
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: hotelpmsdb
+      POSTGRES_USER: hotelpms
+      POSTGRES_PASSWORD: "1234"
+    ports:
+      - "127.0.0.1:${HOTEL_PMS_DB_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: &db-connection "Host=db;Port=5432;Database=hotelpmsdb;Username=hotelpms;Password=1234"
+      Database__ApplyMigrations: "true"
+      HttpsRedirection__Enabled: "false"
+    ports:
+      - "127.0.0.1:${HOTEL_PMS_API_PORT:-5203}:8080"
+
+  test:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOTEL_PMS_TEST_CONNECTION_STRING: *db-connection
+
+volumes:
+  postgres-data:
