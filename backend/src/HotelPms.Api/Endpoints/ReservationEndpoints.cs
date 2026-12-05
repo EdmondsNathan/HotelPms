@@ -10,7 +10,7 @@ public static class ReservationEndpoints
     {
         var reservations = app.MapGroup("/reservations");
 
-        reservations.MapPost("", async(
+        reservations.MapPost("", async (
             CreateReservationCommand command,
             CreateReservationHandler handler,
             CancellationToken cancellationToken) =>

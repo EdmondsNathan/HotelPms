@@ -7,7 +7,7 @@ public record GetReservationResponse
 {
     // Identity
     public required Guid Id { get; init; }
-    
+
     // Scalar Properties
     public required DateOnly DateIn { get; init; }
     public required DateOnly DateOut { get; init; }
