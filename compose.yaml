@@ -29,6 +29,7 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__DefaultConnection: &db-connection "Host=db;Port=5432;Database=hotelpmsdb;Username=hotelpms;Password=1234"
       Database__ApplyMigrations: "true"
+      Database__SeedDemoData: "true"
       HttpsRedirection__Enabled: "false"
     ports:
       - "127.0.0.1:${HOTEL_PMS_API_PORT:-5203}:8080"

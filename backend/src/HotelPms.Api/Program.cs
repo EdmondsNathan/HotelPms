@@ -1,6 +1,7 @@
 using HotelPms.Api.Endpoints;
 using HotelPms.Application;
 using HotelPms.Persistence.Context;
+using HotelPms.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,11 +20,23 @@ builder.Services.AddApplication();
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+var applyMigrations = app.Configuration.GetValue<bool>("Database:ApplyMigrations");
+var seedDemoData = app.Configuration.GetValue<bool>("Database:SeedDemoData");
+
+if (applyMigrations || seedDemoData)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-    await db.Database.MigrateAsync();
+
+    if (applyMigrations)
+    {
+        await db.Database.MigrateAsync();
+    }
+
+    if (seedDemoData)
+    {
+        await DemoDataSeeder.SeedAsync(db);
+    }
 }
 
 // Configure the HTTP request pipeline.
