@@ -14,13 +14,9 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task PostReservations_Successful()
     {
-        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
         var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
 
+        using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
             guestId,
@@ -42,11 +38,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [InlineData("roomTypeId", "Room Type")]
     public async Task UnknownId_ReturnsNotFound(string jsonField, string entityName)
     {
-        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
         var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
         var unknownId = Guid.CreateVersion7();
         var request = new Dictionary<string, object>
@@ -59,6 +50,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         };
         request[jsonField] = unknownId;
 
+        using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -70,11 +62,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task RoomTypeFromAnotherProperty_ReturnsBadRequest()
     {
-        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
         var (guestId, _, roomTypeId) = await SeedReservationReferencesAsync();
         var otherProperty = new Property("Other Test Hotel");
         await using (var scope = fixture.Services.CreateAsyncScope())
@@ -84,6 +71,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             await db.SaveChangesAsync();
         }
 
+        using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
             guestId,
@@ -104,11 +92,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task DateOutBeforeDateIn_ReturnsBadRequest()
     {
-        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
+        using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
             guestId = Guid.CreateVersion7(),
@@ -132,11 +116,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [InlineData("dateOut", "DateOut")]
     public async Task MissingField_ReturnsBadRequest(string jsonField, string errorKey)
     {
-        using var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
         var request = new Dictionary<string, object>
         {
             ["guestId"] = Guid.CreateVersion7(),
@@ -148,6 +127,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         Assert.True(request.Remove(jsonField));
 
+        using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -173,4 +153,10 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         return (guest.Id, property.Id, roomType.Id);
     }
+
+    private HttpClient CreateClient() =>
+        fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
 }
