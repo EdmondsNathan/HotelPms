@@ -124,7 +124,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             ["dateIn"] = "2026-12-03",
             ["dateOut"] = "2026-12-04"
         };
-
         Assert.True(request.Remove(jsonField));
 
         using var client = CreateClient();
