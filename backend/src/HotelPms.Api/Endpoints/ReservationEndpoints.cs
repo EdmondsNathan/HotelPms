@@ -1,5 +1,6 @@
 using FluentValidation;
 using HotelPms.Application.Reservations.CreateReservation;
+using HotelPms.Application.Reservations.GetReservation;
 
 namespace HotelPms.Api.Endpoints;
 
@@ -17,7 +18,7 @@ public static class ReservationEndpoints
                 try
                 {
                     var id = await handler.HandleAsync(command, cancellationToken);
-                    return Results.Json(new { id }, statusCode: StatusCodes.Status201Created);
+                    return Results.Created($"/reservations/{id}", new { id });
                 }
                 catch (ValidationException e)
                 {
@@ -38,6 +39,32 @@ public static class ReservationEndpoints
                     {
                         message = "The room type must belong to the selected property."
                     });
+                }
+            });
+
+        reservations.MapGet("{id}", async (
+            Guid id,
+            GetReservationHandler handler,
+            CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    var query = new GetReservationQuery(id);
+                    var reservationResponse = await handler.HandleAsync(query, cancellationToken);
+                    return Results.Ok(reservationResponse);
+                }
+                catch (ValidationException e)
+                {
+                    var errors = e.Errors
+                        .GroupBy(error => error.PropertyName)
+                        .ToDictionary(
+                            group => group.Key,
+                            group => group.Select(error => error.ErrorMessage).ToArray());
+                    return Results.ValidationProblem(errors);
+                }
+                catch (KeyNotFoundException e)
+                {
+                    return Results.NotFound(new { message = e.Message });
                 }
             });
     }
