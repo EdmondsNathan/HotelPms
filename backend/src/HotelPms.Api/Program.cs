@@ -21,7 +21,8 @@ builder.Services.AddApplication();
 var app = builder.Build();
 
 var applyMigrations = app.Configuration.GetValue<bool>("Database:ApplyMigrations");
-var seedDemoData = app.Configuration.GetValue<bool>("Database:SeedDemoData");
+var seedDemoData = app.Environment.IsDevelopment()
+    && app.Configuration.GetValue<bool>("Database:SeedDemoData");
 
 if (applyMigrations || seedDemoData)
 {
