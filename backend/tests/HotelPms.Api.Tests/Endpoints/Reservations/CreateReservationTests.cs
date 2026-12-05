@@ -161,7 +161,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     private async Task<(Guid GuestId, Guid PropertyId, Guid RoomTypeId)> SeedReservationReferencesAsync()
     {
         var guest = new Guest(
-            new Name("Jane", "Doe") { FirstName = "Jane", LastName = "Doe" },
+            new Name("Jane", "Doe"),
             new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
         var property = new Property("Test Hotel");
         var roomType = new RoomType(property, "King", "One king bed", 2);

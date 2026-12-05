@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace HotelPms.Domain.ValueObjects;
@@ -12,6 +13,7 @@ public record Name
     public required string LastName { get; init; }
 
     // Constructors
+    [SetsRequiredMembers]
     public Name(string firstName, string lastName)
     {
         // Validation
