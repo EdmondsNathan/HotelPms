@@ -1,6 +1,15 @@
 default:
   @just --list
 
+up:
+  docker compose up --build -d
+
+down:
+  docker compose down
+
+logs-api:
+  docker compose logs -f api
+
 watch-backend: _compose-db
   ConnectionStrings__DefaultConnection="{{database_connection}}" dotnet watch run --project backend/src/HotelPms.Api
 
