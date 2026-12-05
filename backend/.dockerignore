@@ -1,0 +1,9 @@
+**
+!Directory.Build.props
+!HotelPms.Backend.slnx
+!src/
+!src/**
+!tests/
+!tests/**
+**/bin
+**/obj
