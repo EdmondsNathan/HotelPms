@@ -55,6 +55,8 @@ curl --fail http://localhost:5203/openapi/v1.json
 
 ### Running the Test Suite
 
+The integration tests validate that the reservation API creates and retrieves reservations using PostgreSQL. They also confirm that the API returns the correct HTTP status codes for missing request fields, setting the checkout for an earlier date than check-in, and assigning a room type that the property does not have.
+
 Run the test suite with Docker Compose:
 
 ```sh
