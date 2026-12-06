@@ -30,7 +30,7 @@ just up
 Running either command will:
 - Start the PostgreSQL database on port 5433
 - Start the ASP.NET Core API on port 5203
-- Apply EF Core migrations to setup the database
+- Apply EF Core migrations to set up the database
 - Seed the database with demo data
 
 ### Try the API
