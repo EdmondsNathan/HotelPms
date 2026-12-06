@@ -51,6 +51,17 @@ curl --fail http://localhost:5203/reservations \
 
 The API returns `201 CREATED` with a JSON response containing the new reservation's id.
 
+### Design Decisions
+
+#### Reservation Validation
+
+The [POST endpoint](backend/src/HotelPms.Api/Endpoints/ReservationEndpoints.cs) delegates creation to a [command handler](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationHandler.cs). The handler validates required fields and stay dates before loading the guest, property, and room type. The [reservation entity](backend/src/HotelPms.Domain/Entities/Reservation.cs) enforces that the room type belongs to the selected property before the handler saves the reservation with EF Core.
+
+
+#### Integration Tests
+
+The [reservation endpoint tests](backend/tests/HotelPms.Api.Tests/Endpoints/Reservations) send HTTP requests to the API with a PostgreSQL test database. They check the responses for successful creation and retrieval, missing fields, checkout before check-in, and room types that belong to another property.
+
 ### View the Database
 
 Connect to the database with `psql`.
@@ -70,8 +81,6 @@ curl --fail http://localhost:5203/openapi/v1.json
 ```
 
 ### Running the Test Suite
-
-The integration tests validate that the reservation API creates and retrieves reservations using PostgreSQL. They also confirm that the API returns the correct HTTP status codes for missing request fields, setting the checkout for an earlier date than check-in, and assigning a room type that the property does not have.
 
 Run the test suite with Docker Compose:
 
