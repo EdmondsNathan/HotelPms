@@ -1,6 +1,6 @@
 # Hotel Property Management System
 
-An ASP.NET Core API for hotel property management, backed by EF Core and PostgreSQL.
+A hotel property management system in development for front-desk staff and property managers. The current implementation is an ASP.NET Core API backed by EF Core and PostgreSQL.
 
 The API currently supports creating and retrieving reservations. Integration tests run against PostgreSQL and verify HTTP responses for missing required fields, checkout before check-in, and room types that belong to another property.
 
@@ -121,4 +121,14 @@ You can also browse PostgreSQL from your terminal with [Rainfrog](https://github
 
 ## Roadmap
 
+### Prevent Overbooking
 
+Track nightly availability by property and room type to prevent overbooking. Verify with a PostgreSQL integration test that exactly one of two concurrent requests can book the last available room and the other receives a notification of the room type being unavailable.
+
+### Complete Front-Desk Workflow
+
+Build a React and TypeScript workspace where staff can find a guest, search availability, book a stay, and check the guest in and out. Verify that canceling a reservation releases its inventory.
+
+### Enforce Staff Permissions
+
+Let staff sign in and give front-desk clerks access to guest and reservation workflows. Allow managers to manage properties and employees. Verify through integration tests that staff cannot access other properties or modify data outside of their permissions.
