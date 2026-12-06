@@ -1,5 +1,5 @@
 default:
-  @just --list
+  @just --list --unsorted
 
 up:
   docker compose up --build -d
