@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using HotelPms.Domain.Entities;
+using HotelPms.Domain.Enums;
 using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPms.Api.Tests.Endpoints.Reservations;
@@ -30,6 +32,64 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.NotEqual(Guid.Empty, body.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task ConcurrentRequestsForLastRoom_CreateOneReservation()
+    {
+        var (firstGuestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
+        var secondGuest = new Guest(
+            new Name("John", "Doe"),
+            new ContactInfo(null, null, new EmailAddress("john.doe@example.com")));
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            var roomType = await db.RoomTypes.Include(type => type.Property)
+                .SingleAsync(type => type.Id == roomTypeId);
+            db.AddRange(secondGuest, new Room(HousekeepingStatus.Clean, roomType, roomType.Property));
+            await db.SaveChangesAsync();
+        }
+
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstRequest = BookRoomAsync(firstGuestId);
+        var secondRequest = BookRoomAsync(secondGuest.Id);
+        start.SetResult();
+
+        var responses = await Task.WhenAll(firstRequest, secondRequest);
+        using var firstResponse = responses[0];
+        using var secondResponse = responses[1];
+
+        Assert.Equal(
+            [HttpStatusCode.Created, HttpStatusCode.Conflict],
+            responses.Select(response => response.StatusCode).Order().ToArray());
+
+        var conflict = responses.Single(response => response.StatusCode == HttpStatusCode.Conflict);
+        var body = await conflict.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Contains("room type", body.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("unavailable", body.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+
+        await using var verificationScope = fixture.Services.CreateAsyncScope();
+        var verificationDb = verificationScope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+
+        Assert.Equal(1, await verificationDb.Reservations.CountAsync(reservation =>
+            reservation.PropertyId == propertyId && reservation.RoomTypeId == roomTypeId));
+
+        async Task<HttpResponseMessage> BookRoomAsync(Guid guestId)
+        {
+            await start.Task;
+
+            using var client = CreateClient();
+            return await client.PostAsJsonAsync("/reservations", new
+            {
+                guestId,
+                propertyId,
+                roomTypeId,
+                dateIn = "2026-12-03",
+                dateOut = "2026-12-04"
+            });
+        }
     }
 
     [Theory]
