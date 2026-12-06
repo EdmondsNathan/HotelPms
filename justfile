@@ -7,6 +7,9 @@ up:
 down:
   docker compose down
 
+ps:
+  docker compose ps
+
 logs-api:
   docker compose logs -f api
 
@@ -28,8 +31,17 @@ rainfrog: _compose-db
 rainfrog-test: _compose-db
   rainfrog --url "postgres://hotelpms:1234@$(docker compose port db 5432)/hotel_pms_test"
 
+psql: _compose-db
+  docker compose exec db psql -U hotelpms -d hotelpmsdb
+
+psql-test: _compose-db
+  docker compose exec db psql -U hotelpms -d hotel_pms_test
+
 test:
   docker compose run --build --rm test
+
+curl-openapi:
+  curl --fail http://localhost:5203/openapi/v1.json
 
 database_connection := 'Host=127.0.0.1;Port=$(docker compose port db 5432 | cut -d: -f2);Database=hotelpmsdb;Username=hotelpms;Password=1234'
 
