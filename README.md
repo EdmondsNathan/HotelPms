@@ -35,6 +35,22 @@ curl --fail http://localhost:5203/reservations/10000000-0000-4000-8000-000000000
 
 The API returns `200 OK` with a JSON response containing the reservation info.
 
+You can also create a new reservation using the demo guest, property, and room type:
+
+```sh
+curl --fail http://localhost:5203/reservations \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "guestId": "10000000-0000-4000-8000-000000000003",
+    "propertyId": "10000000-0000-4000-8000-000000000001",
+    "roomTypeId": "10000000-0000-4000-8000-000000000002",
+    "dateIn": "2026-12-10",
+    "dateOut": "2026-12-11"
+  }'
+```
+
+The API returns `201 CREATED` with a JSON response containing the new reservation's id.
+
 ### View the Database
 
 Connect to the database with `psql`.
