@@ -1,7 +1,7 @@
 # Hotel Property Management System
 
-A hotel property management system in development built with ASP.NET Core, EF Core, and PostgreSQL.
-The API supports creating and retrieving reservations.
+An ASP.NET Core API for hotel property management, backed by EF Core and PostgreSQL.
+The API creates and retrieves reservations. Integration tests run against PostgreSQL and verify HTTP responses for missing required fields, checkout before check-in, and room types that belong to another property.
 
 ## Getting Started
 
