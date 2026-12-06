@@ -55,8 +55,7 @@ The API returns `201 CREATED` with a JSON response containing the new reservatio
 
 #### Reservation Validation
 
-The [POST endpoint](backend/src/HotelPms.Api/Endpoints/ReservationEndpoints.cs) delegates creation to a [command handler](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationHandler.cs). The handler validates required fields and stay dates before loading the guest, property, and room type. The [reservation entity](backend/src/HotelPms.Domain/Entities/Reservation.cs) enforces that the room type belongs to the selected property before the handler saves the reservation with EF Core.
-
+The [POST endpoint](backend/src/HotelPms.Api/Endpoints/ReservationEndpoints.cs) delegates reservation creation to a [command handler](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationHandler.cs). The handler uses a [command validator](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationCommandValidator.cs) to check required fields and stay dates before querying the database. The endpoint returns field-level errors when validation fails. The [reservation constructor](backend/src/HotelPms.Domain/Entities/Reservation.cs) requires checkout to be on or after check-in and the room type to belong to the selected property. Both rules apply whenever application code creates a reservation.
 
 #### Integration Tests
 
