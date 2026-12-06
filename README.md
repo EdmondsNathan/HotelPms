@@ -10,24 +10,16 @@ The API supports creating and retrieving reservations.
 - Docker
 - Docker Compose
 
-### Optional Tools
-
-- [Just Command Runner](http://github.com/casey/just) for the command shortcuts used in the guide
-- [Rainfrog](https://github.com/achristmascarl/rainfrog) for easily browsing the PostgreSQL database from your terminal
-
 ### Running the Application
 
-From the repository root, build and start the application services with either:
+From the repository root, build and start the application services:
 
 ```sh
 docker compose up --build -d
 ```
 
-```sh
-just up
-```
+The command does the following:
 
-Running either command will:
 - Start the PostgreSQL database on port 5433
 - Start the ASP.NET Core API on port 5203
 - Apply EF Core migrations to set up the database
@@ -45,23 +37,15 @@ The API returns `200 OK` with a JSON response containing the reservation info.
 
 ### View the Database
 
-View the database using any of the following commands:
+Connect to the database with `psql`.
 
 ```sh
 docker compose exec db psql -U hotelpms -d hotelpmsdb
 ```
 
-```sh
-just psql
-```
+### View the OpenAPI Document
 
-```sh
-just rainfrog
-```
-
-### View OpenApi Document
-
-You can view the OpenAPI document in any of the following ways:
+You can view the OpenAPI document in either of the following ways:
 
 <http://localhost:5203/openapi/v1.json>
 
@@ -69,47 +53,27 @@ You can view the OpenAPI document in any of the following ways:
 curl --fail http://localhost:5203/openapi/v1.json
 ```
 
-```sh
-just curl-openapi
-```
-
 ### Running the Test Suite
 
-Run the test suite using either:
+Run the test suite with Docker Compose:
 
 ```sh
 docker compose run --build --rm test
 ```
 
-```sh
-just test
-```
-
 Running the test suite will start PostgreSQL if needed and run the tests in a temporary container.
-The test database stays open after running the tests and can be inspected with any of the following:
+You can inspect the test database after the tests finish:
 
 ```sh
 docker compose exec db psql -U hotelpms -d hotel_pms_test
 ```
 
-```sh
-just psql-test
-```
-
-```sh
-just rainfrog-test
-```
-
 ### Stopping the Application
 
-To stop the API and database, you can close the app with either:
+Stop the API and database with Docker Compose:
 
 ```sh
 docker compose down
-```
-
-```sh
-just down
 ```
 
 #### Deleting the Local Database
@@ -119,3 +83,9 @@ To stop the application and permanently delete its local PostgreSQL data, run:
 ```sh
 docker compose down -v
 ```
+
+### Optional Tools
+
+If you use [Just command runner](https://github.com/casey/just), run `just` to see shortcuts for starting the app, running tests, and inspecting the database. 
+
+You can also browse PostgreSQL from your terminal with [Rainfrog](https://github.com/achristmascarl/rainfrog).
