@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using HotelPms.Domain.Entities;
 using HotelPms.Domain.ValueObjects;
@@ -20,12 +22,17 @@ public class CreateReservationHandler(
             command,
             cancellationToken);
 
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted,
+            cancellationToken);
+
         var reservation = await BuildReservationAsync(
             command,
             cancellationToken);
 
         _dbContext.Reservations.Add(reservation);
         await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return reservation.Id;
     }
