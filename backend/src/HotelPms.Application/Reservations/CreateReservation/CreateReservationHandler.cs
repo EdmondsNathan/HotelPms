@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using HotelPms.Domain.Entities;
+using HotelPms.Domain.Enums;
 using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
 
@@ -18,29 +19,16 @@ public class CreateReservationHandler(
         CreateReservationCommand command,
         CancellationToken cancellationToken = default)
     {
+        // Validate command
         await _validator.ValidateAndThrowAsync(
             command,
             cancellationToken);
 
+        // Begin transaction
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(
             IsolationLevel.ReadCommitted,
             cancellationToken);
 
-        var reservation = await BuildReservationAsync(
-            command,
-            cancellationToken);
-
-        _dbContext.Reservations.Add(reservation);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        return reservation.Id;
-    }
-
-    private async Task<Reservation> BuildReservationAsync(
-        CreateReservationCommand command,
-        CancellationToken cancellationToken)
-    {
         var guest = await _dbContext.Guests.FindAsync(
             [command.GuestId],
             cancellationToken)
@@ -51,17 +39,26 @@ public class CreateReservationHandler(
             cancellationToken)
             ?? throw new KeyNotFoundException($"Property {command.PropertyId} was not found.");
 
+        // Hold the room type lock through availability check and commit to prevent overbooking
         var roomType = await GetRoomTypeForUpdateAsync(command.RoomTypeId, cancellationToken);
 
-        var rates = GenerateRates(command.DateIn, command.DateOut);
-
-        return new Reservation(
+        var reservation = new Reservation(
             guest,
             property,
             roomType,
             command.DateIn,
             command.DateOut,
-            rates);
+            GenerateRates(command.DateIn, command.DateOut));
+
+        // Todo: Move before var reservation
+        await EnsureRoomTypeAvailabilityAsync(command, cancellationToken);
+
+        // Save reservation and commit transaction
+        _dbContext.Reservations.Add(reservation);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return reservation.Id;
     }
 
     private async Task<RoomType> GetRoomTypeForUpdateAsync(
@@ -95,5 +92,39 @@ public class CreateReservationHandler(
         }
 
         return rates;
+    }
+
+    private async Task EnsureRoomTypeAvailabilityAsync(
+        CreateReservationCommand command,
+        CancellationToken cancellationToken)
+    {
+        var roomCount = await _dbContext.Rooms.CountAsync(
+            room => room.RoomTypeId == command.RoomTypeId,
+            cancellationToken);
+
+        if (roomCount == 0)
+        {
+            throw new RoomTypeUnavailableException();
+        }
+
+        var lastOccupiedDate = command.DateIn == command.DateOut
+            ? command.DateIn
+            : command.DateOut.AddDays(-1);
+
+        var fullyBooked = await _dbContext.Reservations
+            .Where(reservation => reservation.RoomTypeId == command.RoomTypeId
+                && (reservation.ReservationStatus == ReservationStatus.Upcoming
+                    || reservation.ReservationStatus == ReservationStatus.InHouse))
+            // Reservation has one rate per occupied date,
+            // so counting rates gives the booked room count for that date
+            .SelectMany(reservation => reservation.Rates)
+            .Where(rate => rate.Date >= command.DateIn && rate.Date <= lastOccupiedDate)
+            .GroupBy(rate => rate.Date)
+            .AnyAsync(night => night.Count() >= roomCount, cancellationToken);
+
+        if (fullyBooked)
+        {
+            throw new RoomTypeUnavailableException();
+        }
     }
 }
