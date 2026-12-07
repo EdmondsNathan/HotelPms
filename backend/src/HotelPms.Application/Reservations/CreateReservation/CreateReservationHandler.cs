@@ -51,10 +51,7 @@ public class CreateReservationHandler(
             cancellationToken)
             ?? throw new KeyNotFoundException($"Property {command.PropertyId} was not found.");
 
-        var roomType = await _dbContext.RoomTypes.FindAsync(
-            [command.RoomTypeId],
-            cancellationToken)
-            ?? throw new KeyNotFoundException($"Room Type {command.RoomTypeId} was not found.");
+        var roomType = await GetRoomTypeForUpdateAsync(command.RoomTypeId, cancellationToken);
 
         var rates = GenerateRates(command.DateIn, command.DateOut);
 
@@ -65,6 +62,22 @@ public class CreateReservationHandler(
             command.DateIn,
             command.DateOut,
             rates);
+    }
+
+    private async Task<RoomType> GetRoomTypeForUpdateAsync(
+        Guid roomTypeId,
+        CancellationToken cancellationToken)
+    {
+        return (await _dbContext.RoomTypes
+            .FromSql($"""
+                SELECT *
+                FROM "RoomTypes"
+                WHERE "Id" = {roomTypeId}
+                FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken))
+            .SingleOrDefault()
+            ?? throw new KeyNotFoundException($"Room Type {roomTypeId} was not found.");
     }
 
     private static List<Rate> GenerateRates(DateOnly dateIn, DateOnly dateOut)
