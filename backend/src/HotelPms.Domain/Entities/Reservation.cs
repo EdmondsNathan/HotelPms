@@ -20,6 +20,7 @@ public class Reservation
     public Guid GuestId { get; private set; }
     public Guest Guest { get; private set; } = null!;
 
+    // Todo: Remove property and rely on room type's property relationship
     public Guid PropertyId { get; private set; }
     public Property Property { get; private set; } = null!;
 
