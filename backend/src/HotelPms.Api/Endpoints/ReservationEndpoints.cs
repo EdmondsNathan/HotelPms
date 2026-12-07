@@ -40,6 +40,10 @@ public static class ReservationEndpoints
                         message = "The room type must belong to the selected property."
                     });
                 }
+                catch (RoomTypeUnavailableException e)
+                {
+                    return Results.Conflict(new { message = e.Message });
+                }
             });
 
         reservations.MapGet("{id}", async (
