@@ -45,9 +45,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-            var roomType = await db.RoomTypes.Include(type => type.Property)
-                .SingleAsync(type => type.Id == roomTypeId);
-            db.AddRange(secondGuest, new Room(HousekeepingStatus.Clean, roomType, roomType.Property));
+            db.Guests.Add(secondGuest);
             await db.SaveChangesAsync();
         }
 
@@ -207,7 +205,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-        db.AddRange(guest, property, roomType);
+        db.AddRange(guest, property, roomType, new Room(HousekeepingStatus.Clean, roomType, property));
         await db.SaveChangesAsync();
 
         return (guest.Id, property.Id, roomType.Id);
