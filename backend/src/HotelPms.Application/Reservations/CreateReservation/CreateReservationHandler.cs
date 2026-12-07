@@ -20,6 +20,20 @@ public class CreateReservationHandler(
             command,
             cancellationToken);
 
+        var reservation = await BuildReservationAsync(
+            command,
+            cancellationToken);
+
+        _dbContext.Reservations.Add(reservation);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return reservation.Id;
+    }
+
+    private async Task<Reservation> BuildReservationAsync(
+        CreateReservationCommand command,
+        CancellationToken cancellationToken)
+    {
         var guest = await _dbContext.Guests.FindAsync(
             [command.GuestId],
             cancellationToken)
@@ -37,19 +51,13 @@ public class CreateReservationHandler(
 
         var rates = GenerateRates(command.DateIn, command.DateOut);
 
-        var reservation = new Reservation(
+        return new Reservation(
             guest,
             property,
             roomType,
             command.DateIn,
             command.DateOut,
             rates);
-
-        _dbContext.Reservations.Add(reservation);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        return reservation.Id;
     }
 
     private static List<Rate> GenerateRates(DateOnly dateIn, DateOnly dateOut)
