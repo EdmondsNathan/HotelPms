@@ -2,7 +2,7 @@
 
 A hotel property management system in development for front-desk staff and property managers. The current implementation is an ASP.NET Core API backed by EF Core and PostgreSQL.
 
-The API currently supports creating and retrieving reservations. Integration tests run against PostgreSQL and verify HTTP responses for missing required fields, checkout before check-in, and room types that belong to another property.
+The API supports creating, retrieving, and updating reservations. It checks nightly room availability when a reservation is created or its stay changes, using PostgreSQL row locks to prevent concurrent requests from overbooking a room type.
 
 ## Getting Started
 
@@ -36,31 +36,46 @@ curl --fail http://localhost:5203/reservations/10000000-0000-4000-8000-000000000
 
 The API returns `200 OK` with a JSON response containing the reservation info.
 
-You can also create a new reservation using the demo guest, property, and room type:
+On a fresh demo database, create a reservation using the seeded guest and room type:
 
 ```sh
 curl --fail http://localhost:5203/reservations \
   -H 'Content-Type: application/json' \
   -d '{
     "guestId": "10000000-0000-4000-8000-000000000003",
-    "propertyId": "10000000-0000-4000-8000-000000000001",
     "roomTypeId": "10000000-0000-4000-8000-000000000002",
     "dateIn": "2026-12-10",
     "dateOut": "2026-12-11"
   }'
 ```
 
-The API returns `201 CREATED` with a JSON response containing the new reservation's id.
+The API returns `201 Created` with the new reservation ID and a `Location` header pointing to the reservation. The demo database has one room, so repeating the request for the same dates returns `409 Conflict`.
+
+Extend the seeded reservation by one night with `PATCH /reservations/{id}`.
+
+```sh
+curl --fail -X PATCH http://localhost:5203/reservations/10000000-0000-4000-8000-000000000004 \
+  -H 'Content-Type: application/json' \
+  -d '{"dateOut": "2026-12-14"}'
+```
+
+The API returns `200 OK` with the updated reservation. For an upcoming reservation, you can change `dateIn`, `dateOut`, or `roomTypeId` within the same property. Omitted fields keep their current values. The API returns `409 Conflict` if the requested stay is unavailable or the reservation is no longer upcoming.
 
 ## Design Decisions
 
 ### Reservation Validation
 
-The [POST endpoint](backend/src/HotelPms.Api/Endpoints/ReservationEndpoints.cs) delegates reservation creation to a [command handler](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationHandler.cs). The handler uses a [command validator](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationCommandValidator.cs) to check required fields and stay dates before querying the database. The endpoint returns field-level errors when validation fails. The [reservation constructor](backend/src/HotelPms.Domain/Entities/Reservation.cs) requires checkout to be on or after check-in and the room type to belong to the selected property. Both rules apply whenever application code creates a reservation.
+The API validates required fields on creation and returns field-level errors for invalid input. Checkout must be on or after check-in. For partial updates, the handler validates the resulting stay after applying the supplied fields and checks that any new room type belongs to the reservation's current property. See the [create validator](backend/src/HotelPms.Application/Reservations/CreateReservation/CreateReservationCommandValidator.cs) and [update handler](backend/src/HotelPms.Application/Reservations/UpdateReservation/UpdateReservationHandler.cs).
+
+### Overbooking Protection
+
+Availability is calculated for each occupied date by comparing the number of upcoming and in-house reservations with the number of rooms in the requested room type. Updates exclude the reservation being edited from that count. See the [availability service](backend/src/HotelPms.Application/Reservations/RoomTypeAvailability.cs).
+
+Creation and updates acquire a PostgreSQL `SELECT ... FOR UPDATE` lock on the requested room type before checking availability and hold it through commit. If two requests try to book the last room for the same dates, the second waits for the first transaction and sees the newly committed reservation before deciding whether it can proceed.
 
 ### Integration Tests
 
-The [reservation endpoint tests](backend/tests/HotelPms.Api.Tests/Endpoints/Reservations) send HTTP requests to the API with a PostgreSQL test database. They check the responses for successful creation and retrieval, missing fields, checkout before check-in, and room types that belong to another property.
+The reservation endpoint tests send HTTP requests to the API against PostgreSQL. They cover creation, retrieval, partial updates, validation errors, and availability conflicts. A concurrency test sends two requests for the last available room and verifies that one returns `201 Created`, the other returns `409 Conflict`, and exactly one reservation is stored. See the [reservation endpoint tests](backend/tests/HotelPms.Api.Tests/Endpoints/Reservations).
 
 ## Local Development
 
@@ -121,13 +136,13 @@ You can also browse PostgreSQL from your terminal with [Rainfrog](https://github
 
 ## Roadmap
 
-### Prevent Overbooking
+### Complete Reservation Lifecycle
 
-Track nightly availability by property and room type to prevent overbooking. Verify with a PostgreSQL integration test that exactly one of two concurrent requests can book the last available room and the other receives a notification of the room type being unavailable.
+Add room availability search by property and date range. Support canceling upcoming reservations, assigning rooms at check-in, and recording checkout. Add PostgreSQL integration tests to verify that cancellation releases inventory and invalid status transitions return `409 Conflict`.
 
 ### Complete Front-Desk Workflow
 
-Build a React and TypeScript workspace where staff can find a guest, search availability, book a stay, and check the guest in and out. Verify that canceling a reservation releases its inventory.
+Build a React and TypeScript workspace where staff can find guests, search availability, create and update reservations, and handle cancellations, check-ins, and checkouts.
 
 ### Enforce Staff Permissions
 
