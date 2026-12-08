@@ -36,7 +36,7 @@ curl --fail http://localhost:5203/reservations/10000000-0000-4000-8000-000000000
 
 The API returns `200 OK` with a JSON response containing the reservation info.
 
-On a fresh demo database, create a reservation using the seeded guest and room type:
+Create a reservation using the seeded guest and room type:
 
 ```sh
 curl --fail http://localhost:5203/reservations \
@@ -51,7 +51,7 @@ curl --fail http://localhost:5203/reservations \
 
 The API returns `201 Created` with the new reservation ID and a `Location` header pointing to the reservation. The demo database has one room, so repeating the request for the same dates returns `409 Conflict`.
 
-Extend the seeded reservation by one night with `PATCH /reservations/{id}`.
+Extend the seeded reservation by one night with `PATCH /reservations/{id}`:
 
 ```sh
 curl --fail -X PATCH http://localhost:5203/reservations/10000000-0000-4000-8000-000000000004 \
