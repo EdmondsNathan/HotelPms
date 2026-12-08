@@ -2,6 +2,7 @@ using FluentValidation;
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.GetReservation;
+using HotelPms.Application.Reservations.UpdateReservation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPms.Application;
@@ -21,6 +22,11 @@ public static class DependencyInjection
             GetReservationQueryValidator>();
         services.AddScoped<GetReservationHandler>();
 
+        services.AddScoped<
+            IValidator<UpdateReservationCommand>,
+            UpdateReservationCommandValidator>();
+        services.AddScoped<UpdateReservationHandler>();
+        
         services.AddScoped<RoomTypeAvailability>();
 
         return services;
