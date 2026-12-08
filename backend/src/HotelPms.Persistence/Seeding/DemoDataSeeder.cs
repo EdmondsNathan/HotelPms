@@ -25,12 +25,17 @@ public static class DemoDataSeeder
             VALUES ('10000000-0000-4000-8000-000000000003', 'Jane', 'Doe', 'jane.doe@example.com')
             ON CONFLICT ("Id") DO NOTHING;
 
+            INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "HousekeepingStatus")
+            VALUES ('10000000-0000-4000-8000-000000000005',
+                    '10000000-0000-4000-8000-000000000001',
+                    '10000000-0000-4000-8000-000000000002', 0)
+            ON CONFLICT ("Id") DO NOTHING;
+
             WITH seeded_reservation AS (
                 INSERT INTO "Reservations"
-                    ("Id", "GuestId", "PropertyId", "RoomTypeId", "DateIn", "DateOut", "ReservationStatus")
+                    ("Id", "GuestId", "RoomTypeId", "DateIn", "DateOut", "ReservationStatus")
                 VALUES ('10000000-0000-4000-8000-000000000004',
                         '10000000-0000-4000-8000-000000000003',
-                        '10000000-0000-4000-8000-000000000001',
                         '10000000-0000-4000-8000-000000000002',
                         DATE '2026-12-12', DATE '2026-12-13', 0)
                 ON CONFLICT ("Id") DO NOTHING
