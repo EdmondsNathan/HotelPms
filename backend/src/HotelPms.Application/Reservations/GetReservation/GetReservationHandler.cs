@@ -31,7 +31,6 @@ public class GetReservationHandler(
             ReservationStatus = reservation.ReservationStatus,
             Rates = reservation.Rates,
             GuestId = reservation.GuestId,
-            PropertyId = reservation.PropertyId,
             RoomId = reservation.RoomId,
             RoomTypeId = reservation.RoomTypeId
         };

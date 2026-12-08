@@ -33,13 +33,6 @@ public static class ReservationEndpoints
                 {
                     return Results.NotFound(new { message = e.Message });
                 }
-                catch (ArgumentException e) when (e.ParamName == "roomType")
-                {
-                    return Results.BadRequest(new
-                    {
-                        message = "The room type must belong to the selected property."
-                    });
-                }
                 catch (RoomTypeUnavailableException e)
                 {
                     return Results.Conflict(new { message = e.Message });

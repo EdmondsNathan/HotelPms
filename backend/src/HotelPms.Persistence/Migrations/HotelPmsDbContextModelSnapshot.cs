@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261203162756_v0.2.3";
+    public override string LastMigrationId => "20261207235327_RemoveReservationPropertyId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -212,9 +212,6 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("GuestId")
                     .HasColumnType("uuid");
 
-                b.Property<Guid>("PropertyId")
-                    .HasColumnType("uuid");
-
                 b.Property<int>("ReservationStatus")
                     .HasColumnType("integer");
 
@@ -227,8 +224,6 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("GuestId");
-
-                b.HasIndex("PropertyId");
 
                 b.HasIndex("RoomId");
 
@@ -329,12 +324,6 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("HotelPms.Domain.Entities.Property", "Property")
-                    .WithMany()
-                    .HasForeignKey("PropertyId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("HotelPms.Domain.Entities.Room", "Room")
                     .WithMany()
                     .HasForeignKey("RoomId")
@@ -397,8 +386,6 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Guest");
-
-                b.Navigation("Property");
 
                 b.Navigation("Rates");
 

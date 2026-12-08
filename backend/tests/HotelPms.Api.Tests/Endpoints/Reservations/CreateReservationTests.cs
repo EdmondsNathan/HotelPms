@@ -16,13 +16,12 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task PostReservations_Successful()
     {
-        var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
 
         using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
             guestId,
-            propertyId,
             roomTypeId,
             dateIn = "2026-12-03",
             dateOut = "2026-12-04"
@@ -37,7 +36,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     [Fact]
     public async Task ConcurrentRequestsForLastRoom_CreateOneReservation()
     {
-        var (firstGuestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
+        var (firstGuestId, roomTypeId) = await SeedReservationReferencesAsync();
         var secondGuest = new Guest(
             new Name("John", "Doe"),
             new ContactInfo(null, null, new EmailAddress("john.doe@example.com")));
@@ -72,7 +71,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         var verificationDb = verificationScope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
 
         Assert.Equal(1, await verificationDb.Reservations.CountAsync(reservation =>
-            reservation.PropertyId == propertyId && reservation.RoomTypeId == roomTypeId));
+            reservation.RoomTypeId == roomTypeId));
 
         async Task<HttpResponseMessage> BookRoomAsync(Guid guestId)
         {
@@ -82,7 +81,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             return await client.PostAsJsonAsync("/reservations", new
             {
                 guestId,
-                propertyId,
                 roomTypeId,
                 dateIn = "2026-12-03",
                 dateOut = "2026-12-04"
@@ -92,16 +90,14 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
     [Theory]
     [InlineData("guestId", "Guest")]
-    [InlineData("propertyId", "Property")]
     [InlineData("roomTypeId", "Room Type")]
     public async Task UnknownId_ReturnsNotFound(string jsonField, string entityName)
     {
-        var (guestId, propertyId, roomTypeId) = await SeedReservationReferencesAsync();
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
         var unknownId = Guid.CreateVersion7();
         var request = new Dictionary<string, object>
         {
             ["guestId"] = guestId,
-            ["propertyId"] = propertyId,
             ["roomTypeId"] = roomTypeId,
             ["dateIn"] = "2026-12-03",
             ["dateOut"] = "2026-12-04"
@@ -118,43 +114,12 @@ public class CreateReservationTests(PostgresTestFixture fixture)
     }
 
     [Fact]
-    public async Task RoomTypeFromAnotherProperty_ReturnsBadRequest()
-    {
-        var (guestId, _, roomTypeId) = await SeedReservationReferencesAsync();
-        var otherProperty = new Property("Other Test Hotel");
-        await using (var scope = fixture.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-            db.Properties.Add(otherProperty);
-            await db.SaveChangesAsync();
-        }
-
-        using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync("/reservations", new
-        {
-            guestId,
-            propertyId = otherProperty.Id,
-            roomTypeId,
-            dateIn = "2026-12-03",
-            dateOut = "2026-12-04"
-        });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(
-            "The room type must belong to the selected property.",
-            body.GetProperty("message").GetString());
-    }
-
-    [Fact]
     public async Task DateOutBeforeDateIn_ReturnsBadRequest()
     {
         using var client = CreateClient();
         using var response = await client.PostAsJsonAsync("/reservations", new
         {
             guestId = Guid.CreateVersion7(),
-            propertyId = Guid.CreateVersion7(),
             roomTypeId = Guid.CreateVersion7(),
             dateIn = "2026-12-03",
             dateOut = "2026-12-02"
@@ -168,7 +133,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
     [Theory]
     [InlineData("guestId", "GuestId")]
-    [InlineData("propertyId", "PropertyId")]
     [InlineData("roomTypeId", "RoomTypeId")]
     [InlineData("dateIn", "DateIn")]
     [InlineData("dateOut", "DateOut")]
@@ -177,7 +141,6 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         var request = new Dictionary<string, object>
         {
             ["guestId"] = Guid.CreateVersion7(),
-            ["propertyId"] = Guid.CreateVersion7(),
             ["roomTypeId"] = Guid.CreateVersion7(),
             ["dateIn"] = "2026-12-03",
             ["dateOut"] = "2026-12-04"
@@ -195,7 +158,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             $"Expected a validation error for {errorKey}.");
     }
 
-    private async Task<(Guid GuestId, Guid PropertyId, Guid RoomTypeId)> SeedReservationReferencesAsync()
+    private async Task<(Guid GuestId, Guid RoomTypeId)> SeedReservationReferencesAsync()
     {
         var guest = new Guest(
             new Name("Jane", "Doe"),
@@ -208,7 +171,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         db.AddRange(guest, property, roomType, new Room(HousekeepingStatus.Clean, roomType, property));
         await db.SaveChangesAsync();
 
-        return (guest.Id, property.Id, roomType.Id);
+        return (guest.Id, roomType.Id);
     }
 
     private HttpClient CreateClient() =>

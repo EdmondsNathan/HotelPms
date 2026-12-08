@@ -34,17 +34,11 @@ public class CreateReservationHandler(
             cancellationToken)
             ?? throw new KeyNotFoundException($"Guest {command.GuestId} was not found.");
 
-        var property = await _dbContext.Properties.FindAsync(
-            [command.PropertyId],
-            cancellationToken)
-            ?? throw new KeyNotFoundException($"Property {command.PropertyId} was not found.");
-
         // Hold the room type lock through availability check and commit to prevent overbooking
         var roomType = await GetRoomTypeForUpdateAsync(command.RoomTypeId, cancellationToken);
 
         var reservation = new Reservation(
             guest,
-            property,
             roomType,
             command.DateIn,
             command.DateOut,

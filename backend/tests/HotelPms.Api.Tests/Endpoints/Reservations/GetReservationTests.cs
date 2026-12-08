@@ -29,7 +29,7 @@ public class GetReservationTests(PostgresTestFixture fixture)
             Money = new Money { Amount = 125.50m, Currency = "USD" }
         };
         var reservation = new Reservation(
-            guest, property, roomType, dateIn, dateOut, [rate], ReservationStatus.InHouse, room);
+            guest, roomType, dateIn, dateOut, [rate], ReservationStatus.InHouse, room);
 
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
@@ -49,7 +49,6 @@ public class GetReservationTests(PostgresTestFixture fixture)
         Assert.Equal(dateOut, body.GetProperty("dateOut").Deserialize<DateOnly>());
         Assert.Equal((int)reservation.ReservationStatus, body.GetProperty("reservationStatus").GetInt32());
         Assert.Equal(guest.Id, body.GetProperty("guestId").GetGuid());
-        Assert.Equal(property.Id, body.GetProperty("propertyId").GetGuid());
         Assert.Equal(room.Id, body.GetProperty("roomId").GetGuid());
         Assert.Equal(roomType.Id, body.GetProperty("roomTypeId").GetGuid());
 

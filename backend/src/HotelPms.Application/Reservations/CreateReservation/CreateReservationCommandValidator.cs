@@ -9,8 +9,6 @@ public class CreateReservationCommandValidator
     {
         RuleFor(x => x.GuestId).NotEmpty();
 
-        RuleFor(x => x.PropertyId).NotEmpty();
-
         RuleFor(x => x.RoomTypeId).NotEmpty();
 
         RuleFor(x => x.DateIn).NotEmpty();

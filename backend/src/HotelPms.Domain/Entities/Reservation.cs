@@ -20,10 +20,6 @@ public class Reservation
     public Guid GuestId { get; private set; }
     public Guest Guest { get; private set; } = null!;
 
-    // Todo: Remove property and rely on room type's property relationship
-    public Guid PropertyId { get; private set; }
-    public Property Property { get; private set; } = null!;
-
     public Guid? RoomId { get; private set; }
     public Room? Room { get; private set; }
 
@@ -33,7 +29,6 @@ public class Reservation
     // Constructors
     public Reservation(
         Guest guest,
-        Property property,
         RoomType roomType,
         DateOnly dateIn,
         DateOnly dateOut,
@@ -43,22 +38,11 @@ public class Reservation
     {
         // Validation
         ArgumentNullException.ThrowIfNull(guest);
-        ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(roomType);
         ArgumentNullException.ThrowIfNull(rates);
 
-        if (roomType.PropertyId != property.Id)
-        {
-            throw new ArgumentException("RoomType must belong to property.", nameof(roomType));
-        }
-
         if (room is not null)
         {
-            if (room.PropertyId != property.Id)
-            {
-                throw new ArgumentException("Room must belong to property.", nameof(room));
-            }
-
             if (room.RoomTypeId != roomType.Id)
             {
                 throw new ArgumentException("Room must be the same type as RoomType.", nameof(room));
@@ -84,9 +68,6 @@ public class Reservation
         // Relationships
         Guest = guest;
         GuestId = guest.Id;
-
-        Property = property;
-        PropertyId = property.Id;
 
         Room = room;
         RoomId = room?.Id;

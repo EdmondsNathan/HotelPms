@@ -18,7 +18,6 @@ public record GetReservationResponse
 
     // Relationships
     public required Guid GuestId { get; init; }
-    public required Guid PropertyId { get; init; }
     public required Guid? RoomId { get; init; }
     public required Guid RoomTypeId { get; init; }
 }
