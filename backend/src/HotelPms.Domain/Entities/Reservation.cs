@@ -88,6 +88,33 @@ public class Reservation
     private Reservation() { }
 
     // Methods
+    public void UpdateStay(RoomType roomType, DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
+    {
+        if (ReservationStatus != ReservationStatus.Upcoming)
+        {
+            throw new InvalidOperationException("Only upcoming reservations can be updated.");
+        }
+
+        if (dateOut < dateIn)
+        {
+            throw new ArgumentException("Date Out cannot be earlier than Date In.", nameof(dateOut));
+        }
+
+        ValidateRates(dateIn, dateOut, rates);
+
+        if (roomType.Id != RoomTypeId)
+        {
+            Room = null;
+            RoomId = null;
+        }
+
+        RoomType = roomType;
+        RoomTypeId = roomType.Id;
+        DateIn = dateIn;
+        DateOut = dateOut;
+        Rates = [.. rates];
+    }
+
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
     {
         var rateCount = dateOut == dateIn ? 1 : dateOut.DayNumber - dateIn.DayNumber;
