@@ -10,16 +10,23 @@ namespace HotelPms.Application.Reservations.UpdateReservation;
 public class UpdateReservationHandler(
     HotelPmsDbContext dbContext,
     RoomTypeAvailability availability,
-    IValidator<UpdateReservationCommand> validator)
+    IValidator<UpdateReservationChanges> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
-    private readonly IValidator<UpdateReservationCommand> _validator = validator;
+    private readonly IValidator<UpdateReservationChanges> _validator = validator;
 
     public async Task<ReservationResult<ReservationResponse>> HandleAsync(
-        UpdateReservationCommand command,
+        Guid reservationId,
+        UpdateReservationChanges changes,
         CancellationToken cancellationToken)
     {
-        var validation = await _validator.ValidateAsync(command, cancellationToken);
+        var validation = await _validator.ValidateAsync(changes, cancellationToken);
+        if (reservationId == Guid.Empty)
+        {
+            validation.Errors.Insert(0, new ValidationFailure(
+                "ReservationId", "Reservation Id must not be empty."));
+        }
+
         if (!validation.IsValid)
         {
             return new ReservationValidationError(validation);
@@ -34,18 +41,18 @@ public class UpdateReservationHandler(
             .SqlQuery<Guid>($"""
                 SELECT "Id" AS "Value"
                 FROM "Reservations"
-                WHERE "Id" = {command.ReservationId}
+                WHERE "Id" = {reservationId}
                 FOR UPDATE
                 """)
             .ToListAsync(cancellationToken);
         if (lockedIds.Count == 0)
         {
             return new ReservationNotFound(
-                $"Reservation {command.ReservationId} was not found.");
+                $"Reservation {reservationId} was not found.");
         }
 
         var reservation = await _dbContext.Reservations.SingleAsync(
-            reservation => reservation.Id == command.ReservationId,
+            reservation => reservation.Id == reservationId,
             cancellationToken);
 
         if (reservation.ReservationStatus != ReservationStatus.Upcoming)
@@ -54,19 +61,19 @@ public class UpdateReservationHandler(
                 $"Reservation status must be upcoming to update.");
         }
 
-        var dateIn = command.DateIn ?? reservation.DateIn;
-        var dateOut = command.DateOut ?? reservation.DateOut;
+        var dateIn = changes.DateIn ?? reservation.DateIn;
+        var dateOut = changes.DateOut ?? reservation.DateOut;
         if (dateOut < dateIn)
         {
             return new ReservationValidationError(new ValidationResult(
             [
                 new ValidationFailure(
-                    nameof(command.DateOut),
+                    nameof(changes.DateOut),
                     "Date Out cannot be earlier than Date In.")
             ]));
         }
 
-        var roomTypeId = command.RoomTypeId ?? reservation.RoomTypeId;
+        var roomTypeId = changes.RoomTypeId ?? reservation.RoomTypeId;
 
         var roomType = await availability.GetRoomTypeForUpdateAsync(
             roomTypeId,
@@ -76,7 +83,7 @@ public class UpdateReservationHandler(
             return new ReservationValidationError(new ValidationResult(
             [
                 new ValidationFailure(
-                    nameof(command.RoomTypeId),
+                    nameof(changes.RoomTypeId),
                     "Room type not found.")
             ]));
         }
@@ -97,7 +104,7 @@ public class UpdateReservationHandler(
                 return new ReservationValidationError(new ValidationResult(
                 [
                     new ValidationFailure(
-                        nameof(command.RoomTypeId),
+                        nameof(changes.RoomTypeId),
                         "The room type must belong to the reservation's current property.")
                 ]));
             }

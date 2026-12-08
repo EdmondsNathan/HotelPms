@@ -2,13 +2,11 @@ using FluentValidation;
 
 namespace HotelPms.Application.Reservations.UpdateReservation;
 
-public class UpdateReservationCommandValidator
-    : AbstractValidator<UpdateReservationCommand>
+public class UpdateReservationChangesValidator
+    : AbstractValidator<UpdateReservationChanges>
 {
-    public UpdateReservationCommandValidator()
+    public UpdateReservationChangesValidator()
     {
-        RuleFor(x => x.ReservationId).NotEmpty();
-        
         RuleFor(x => x.RoomTypeId)
             .Must(id => id != Guid.Empty)
             .WithMessage("Room Type Id must not be empty GUID.");

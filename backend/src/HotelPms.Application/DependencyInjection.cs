@@ -23,8 +23,8 @@ public static class DependencyInjection
         services.AddScoped<GetReservationHandler>();
 
         services.AddScoped<
-            IValidator<UpdateReservationCommand>,
-            UpdateReservationCommandValidator>();
+            IValidator<UpdateReservationChanges>,
+            UpdateReservationChangesValidator>();
         services.AddScoped<UpdateReservationHandler>();
         
         services.AddScoped<RoomTypeAvailability>();

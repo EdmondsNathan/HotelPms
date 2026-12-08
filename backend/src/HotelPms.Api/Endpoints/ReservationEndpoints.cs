@@ -31,23 +31,14 @@ public static class ReservationEndpoints
 
         reservations.MapPatch("{id}", async (
             Guid id,
-            UpdateReservationRequest request,
+            UpdateReservationChanges changes,
             UpdateReservationHandler handler,
             CancellationToken cancellationToken) =>
             {
-                var command = new UpdateReservationCommand
-                {
-                    ReservationId = id,
-                    DateIn = request.DateIn,
-                    DateOut = request.DateOut,
-                    RoomTypeId = request.RoomTypeId
-                };
-                var result = await handler.HandleAsync(command, cancellationToken);
+                var result = await handler.HandleAsync(id, changes, cancellationToken);
                 return ToHttpResult(result, reservation => Results.Ok(reservation));
             });
     }
-
-    private sealed record UpdateReservationRequest(DateOnly? DateIn, DateOnly? DateOut, Guid? RoomTypeId);
 
     private static IResult ToHttpResult<T>(ReservationResult<T> result, Func<T, IResult> onSuccess)
         where T : notnull
