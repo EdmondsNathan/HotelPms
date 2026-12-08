@@ -1,4 +1,4 @@
-using FluentValidation;
+using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.GetReservation;
 
@@ -15,28 +15,8 @@ public static class ReservationEndpoints
             CreateReservationHandler handler,
             CancellationToken cancellationToken) =>
             {
-                try
-                {
-                    var id = await handler.HandleAsync(command, cancellationToken);
-                    return Results.Created($"/reservations/{id}", new { id });
-                }
-                catch (ValidationException e)
-                {
-                    var errors = e.Errors
-                        .GroupBy(error => error.PropertyName)
-                        .ToDictionary(
-                            group => group.Key,
-                            group => group.Select(error => error.ErrorMessage).ToArray());
-                    return Results.ValidationProblem(errors);
-                }
-                catch (KeyNotFoundException e)
-                {
-                    return Results.NotFound(new { message = e.Message });
-                }
-                catch (RoomTypeUnavailableException e)
-                {
-                    return Results.Conflict(new { message = e.Message });
-                }
+                var result = await handler.HandleAsync(command, cancellationToken);
+                return ToHttpResult(result, id => Results.Created($"/reservations/{id}", new { id }));
             });
 
         reservations.MapGet("{id}", async (
@@ -44,25 +24,21 @@ public static class ReservationEndpoints
             GetReservationHandler handler,
             CancellationToken cancellationToken) =>
             {
-                try
-                {
-                    var query = new GetReservationQuery(id);
-                    var reservationResponse = await handler.HandleAsync(query, cancellationToken);
-                    return Results.Ok(reservationResponse);
-                }
-                catch (ValidationException e)
-                {
-                    var errors = e.Errors
-                        .GroupBy(error => error.PropertyName)
-                        .ToDictionary(
-                            group => group.Key,
-                            group => group.Select(error => error.ErrorMessage).ToArray());
-                    return Results.ValidationProblem(errors);
-                }
-                catch (KeyNotFoundException e)
-                {
-                    return Results.NotFound(new { message = e.Message });
-                }
+                var result = await handler.HandleAsync(new GetReservationQuery(id), cancellationToken);
+                return ToHttpResult(result, reservation => Results.Ok(reservation));
             });
+    }
+
+    private static IResult ToHttpResult<T>(ReservationResult<T> result, Func<T, IResult> onSuccess)
+        where T : notnull
+    {
+        return result switch
+        {
+            T value => onSuccess(value),
+            ReservationValidationError validation => Results.ValidationProblem(
+                validation.Errors.ToDictionary()),
+            ReservationNotFound missing => Results.NotFound(new { message = missing.Message }),
+            ReservationConflict conflict => Results.Conflict(new { message = conflict.Message })
+        };
     }
 }

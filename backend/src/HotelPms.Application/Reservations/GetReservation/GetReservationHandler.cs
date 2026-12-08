@@ -10,20 +10,26 @@ public class GetReservationHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetReservationQuery> _validator = validator;
 
-    public async Task<GetReservationResponse> HandleAsync(
+    public async Task<ReservationResult<GetReservationResponse>> HandleAsync(
         GetReservationQuery query,
         CancellationToken cancellationToken = default)
     {
-        await _validator.ValidateAndThrowAsync(
-            query,
-            cancellationToken);
+        var validation = await _validator.ValidateAsync(query, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return new ReservationValidationError(validation);
+        }
 
         var reservation = await _dbContext.Reservations.FindAsync(
             [query.Id],
-            cancellationToken)
-            ?? throw new KeyNotFoundException($"Reservation {query.Id} was not found.");
+            cancellationToken);
+        if (reservation is null)
+        {
+            return new ReservationNotFound(
+                $"Reservation {query.Id} was not found.");
+        }
 
-        return new GetReservationResponse
+        var response = new GetReservationResponse
         {
             Id = reservation.Id,
             DateIn = reservation.DateIn,
@@ -34,5 +40,7 @@ public class GetReservationHandler(
             RoomId = reservation.RoomId,
             RoomTypeId = reservation.RoomTypeId
         };
+
+        return response;
     }
 }

@@ -15,14 +15,16 @@ public class CreateReservationHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<CreateReservationCommand> _validator = validator;
 
-    public async Task<Guid> HandleAsync(
+    public async Task<ReservationResult<Guid>> HandleAsync(
         CreateReservationCommand command,
         CancellationToken cancellationToken = default)
     {
         // Validate command
-        await _validator.ValidateAndThrowAsync(
-            command,
-            cancellationToken);
+        var validation = await _validator.ValidateAsync(command, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return new ReservationValidationError(validation);
+        }
 
         // Begin transaction
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(
@@ -31,11 +33,25 @@ public class CreateReservationHandler(
 
         var guest = await _dbContext.Guests.FindAsync(
             [command.GuestId],
-            cancellationToken)
-            ?? throw new KeyNotFoundException($"Guest {command.GuestId} was not found.");
+            cancellationToken);
+        if (guest is null)
+        {
+            return new ReservationNotFound($"Guest {command.GuestId} was not found.");
+        }
 
         // Hold the room type lock through availability check and commit to prevent overbooking
         var roomType = await GetRoomTypeForUpdateAsync(command.RoomTypeId, cancellationToken);
+
+        if (roomType is null)
+        {
+            return new ReservationNotFound($"Room Type {command.RoomTypeId} was not found.");
+        }
+
+        if (!await IsRoomTypeAvailableAsync(command, cancellationToken))
+        {
+            return new ReservationConflict(
+                "The room type is unavailable for the requested dates");
+        }
 
         var reservation = new Reservation(
             guest,
@@ -43,9 +59,6 @@ public class CreateReservationHandler(
             command.DateIn,
             command.DateOut,
             GenerateRates(command.DateIn, command.DateOut));
-
-        // Todo: Move before var reservation
-        await EnsureRoomTypeAvailabilityAsync(command, cancellationToken);
 
         // Save reservation and commit transaction
         _dbContext.Reservations.Add(reservation);
@@ -55,7 +68,7 @@ public class CreateReservationHandler(
         return reservation.Id;
     }
 
-    private async Task<RoomType> GetRoomTypeForUpdateAsync(
+    private async Task<RoomType?> GetRoomTypeForUpdateAsync(
         Guid roomTypeId,
         CancellationToken cancellationToken)
     {
@@ -67,8 +80,7 @@ public class CreateReservationHandler(
                 FOR UPDATE
                 """)
             .ToListAsync(cancellationToken))
-            .SingleOrDefault()
-            ?? throw new KeyNotFoundException($"Room Type {roomTypeId} was not found.");
+            .SingleOrDefault();
     }
 
     private static List<Rate> GenerateRates(DateOnly dateIn, DateOnly dateOut)
@@ -88,7 +100,7 @@ public class CreateReservationHandler(
         return rates;
     }
 
-    private async Task EnsureRoomTypeAvailabilityAsync(
+    private async Task<bool> IsRoomTypeAvailableAsync(
         CreateReservationCommand command,
         CancellationToken cancellationToken)
     {
@@ -98,7 +110,7 @@ public class CreateReservationHandler(
 
         if (roomCount == 0)
         {
-            throw new RoomTypeUnavailableException();
+            return false;
         }
 
         var lastOccupiedDate = command.DateIn == command.DateOut
@@ -116,9 +128,6 @@ public class CreateReservationHandler(
             .GroupBy(rate => rate.Date)
             .AnyAsync(night => night.Count() >= roomCount, cancellationToken);
 
-        if (fullyBooked)
-        {
-            throw new RoomTypeUnavailableException();
-        }
+        return !fullyBooked;
     }
 }
