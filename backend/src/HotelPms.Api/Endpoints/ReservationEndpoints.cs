@@ -1,6 +1,7 @@
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.GetReservation;
+using HotelPms.Application.Reservations.UpdateReservation;
 
 namespace HotelPms.Api.Endpoints;
 
@@ -25,6 +26,15 @@ public static class ReservationEndpoints
             CancellationToken cancellationToken) =>
             {
                 var result = await handler.HandleAsync(new GetReservationQuery(id), cancellationToken);
+                return ToHttpResult(result, reservation => Results.Ok(reservation));
+            });
+
+        reservations.MapPatch("", async (
+            UpdateReservationCommand command,
+            UpdateReservationHandler handler,
+            CancellationToken cancellationToken) =>
+            {
+                var result = await handler.HandleAsync(command, cancellationToken);
                 return ToHttpResult(result, reservation => Results.Ok(reservation));
             });
     }
