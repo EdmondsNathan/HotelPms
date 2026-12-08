@@ -29,18 +29,6 @@ public class GetReservationHandler(
                 $"Reservation {query.Id} was not found.");
         }
 
-        var response = new ReservationResponse
-        {
-            Id = reservation.Id,
-            DateIn = reservation.DateIn,
-            DateOut = reservation.DateOut,
-            ReservationStatus = reservation.ReservationStatus,
-            Rates = reservation.Rates,
-            GuestId = reservation.GuestId,
-            RoomId = reservation.RoomId,
-            RoomTypeId = reservation.RoomTypeId
-        };
-
-        return response;
+        return ReservationResponse.FromReservation(reservation);
     }
 }
