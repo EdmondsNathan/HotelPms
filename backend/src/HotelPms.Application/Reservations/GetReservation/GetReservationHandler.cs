@@ -10,7 +10,7 @@ public class GetReservationHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetReservationQuery> _validator = validator;
 
-    public async Task<ReservationResult<GetReservationResponse>> HandleAsync(
+    public async Task<ReservationResult<ReservationResponse>> HandleAsync(
         GetReservationQuery query,
         CancellationToken cancellationToken = default)
     {
@@ -29,7 +29,7 @@ public class GetReservationHandler(
                 $"Reservation {query.Id} was not found.");
         }
 
-        var response = new GetReservationResponse
+        var response = new ReservationResponse
         {
             Id = reservation.Id,
             DateIn = reservation.DateIn,

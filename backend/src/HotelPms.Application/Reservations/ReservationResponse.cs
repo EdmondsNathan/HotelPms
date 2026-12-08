@@ -1,9 +1,9 @@
 using HotelPms.Domain.Enums;
 using HotelPms.Domain.ValueObjects;
 
-namespace HotelPms.Application.Reservations.GetReservation;
+namespace HotelPms.Application.Reservations;
 
-public record GetReservationResponse
+public record ReservationResponse
 {
     // Identity
     public required Guid Id { get; init; }
