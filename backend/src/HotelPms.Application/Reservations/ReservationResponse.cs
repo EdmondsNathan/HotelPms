@@ -1,3 +1,4 @@
+using HotelPms.Domain.Entities;
 using HotelPms.Domain.Enums;
 using HotelPms.Domain.ValueObjects;
 
@@ -20,4 +21,16 @@ public record ReservationResponse
     public required Guid GuestId { get; init; }
     public required Guid? RoomId { get; init; }
     public required Guid RoomTypeId { get; init; }
+
+    internal static ReservationResponse FromReservation(Reservation reservation) => new()
+    {
+        Id = reservation.Id,
+        DateIn = reservation.DateIn,
+        DateOut = reservation.DateOut,
+        ReservationStatus = reservation.ReservationStatus,
+        Rates = reservation.Rates,
+        GuestId = reservation.GuestId,
+        RoomId = reservation.RoomId,
+        RoomTypeId = reservation.RoomTypeId
+    };
 }
