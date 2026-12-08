@@ -45,8 +45,8 @@ public sealed class RoomTypeAvailability(HotelPmsDbContext dbContext)
         var fullyBooked = await dbContext.Reservations
             .Where(reservation => reservation.RoomTypeId == roomTypeId
                 && (excludedReservationId == null || reservation.Id != excludedReservationId)
-                && (reservation.ReservationStatus == 
-                    (ReservationStatus.Upcoming | ReservationStatus.InHouse)))
+                && (reservation.ReservationStatus == ReservationStatus.Upcoming
+                    || reservation.ReservationStatus == ReservationStatus.InHouse))
             // Reservation has one rate per occupied date,
             // so counting rates gives the booked room count for that date
             .SelectMany(reservation => reservation.Rates)
