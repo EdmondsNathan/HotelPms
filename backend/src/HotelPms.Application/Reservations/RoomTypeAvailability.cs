@@ -1,0 +1,59 @@
+using HotelPms.Domain.Entities;
+using HotelPms.Domain.Enums;
+using HotelPms.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
+
+namespace HotelPms.Application.Reservations;
+
+public sealed class RoomTypeAvailability(HotelPmsDbContext dbContext)
+{
+    public async Task<RoomType?> GetRoomTypeForUpdateAsync(
+        Guid roomTypeId,
+        CancellationToken cancellationToken)
+    {
+        return (await dbContext.RoomTypes
+            .FromSql($"""
+                SELECT *
+                FROM "RoomTypes"
+                WHERE "Id" = {roomTypeId}
+                FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken))
+            .SingleOrDefault();
+    }
+
+    public async Task<bool> IsRoomTypeAvailableAsync(
+        Guid roomTypeId,
+        DateOnly dateIn,
+        DateOnly dateOut,
+        CancellationToken cancellationToken,
+        Guid? excludedReservationId = null)
+    {
+        var roomCount = await dbContext.Rooms.CountAsync(
+            room => room.RoomTypeId == roomTypeId,
+            cancellationToken);
+
+        if (roomCount == 0)
+        {
+            return false;
+        }
+
+        var lastOccupiedDate = dateIn == dateOut
+            ? dateIn
+            : dateOut.AddDays(-1);
+
+        var fullyBooked = await dbContext.Reservations
+            .Where(reservation => reservation.RoomTypeId == roomTypeId
+                && (excludedReservationId == null || reservation.Id != excludedReservationId)
+                && (reservation.ReservationStatus == 
+                    (ReservationStatus.Upcoming | ReservationStatus.InHouse)))
+            // Reservation has one rate per occupied date,
+            // so counting rates gives the booked room count for that date
+            .SelectMany(reservation => reservation.Rates)
+            .Where(rate => rate.Date >= dateIn && rate.Date <= lastOccupiedDate)
+            .GroupBy(rate => rate.Date)
+            .AnyAsync(night => night.Count() >= roomCount, cancellationToken);
+
+        return !fullyBooked;
+    }
+}
