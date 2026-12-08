@@ -31,6 +31,9 @@ psql: _compose-db
 rainfrog: _compose-db
   rainfrog --url "postgres://hotelpms:1234@$(docker compose port db 5432)/hotelpmsdb"
 
+build-backend:
+  dotnet build backend/
+
 watch-backend: _compose-db
   ConnectionStrings__DefaultConnection="{{database_connection}}" dotnet watch run --project backend/src/HotelPms.Api
 
