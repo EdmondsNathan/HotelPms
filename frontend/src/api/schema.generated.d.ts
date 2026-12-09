@@ -26,12 +26,41 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["CreateReservationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationErrorResponse"];
+                    };
                 };
             };
         };
@@ -64,7 +93,27 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["ReservationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationErrorResponse"];
+                    };
                 };
             };
         };
@@ -93,7 +142,36 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["ReservationResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReservationErrorResponse"];
+                    };
                 };
             };
         };
@@ -105,14 +183,59 @@ export interface components {
     schemas: {
         CreateReservationCommand: {
             /** Format: uuid */
-            guestId?: string;
+            guestId: string;
             /** Format: uuid */
-            roomTypeId?: string;
+            roomTypeId: string;
             /** Format: date */
-            dateIn?: string;
+            dateIn: string;
             /** Format: date */
-            dateOut?: string;
+            dateOut: string;
         };
+        CreateReservationResponse: {
+            /** Format: uuid */
+            id: string;
+        };
+        HttpValidationProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+            errors?: {
+                [key: string]: string[];
+            };
+        };
+        Money: {
+            /** Format: double */
+            amount: number | string;
+            currency: string;
+        };
+        Rate: {
+            /** Format: date */
+            date: string;
+            money: components["schemas"]["Money"];
+        };
+        ReservationErrorResponse: {
+            message: string;
+        };
+        ReservationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            dateIn: string;
+            /** Format: date */
+            dateOut: string;
+            reservationStatus: components["schemas"]["ReservationStatus"];
+            rates: components["schemas"]["Rate"][];
+            /** Format: uuid */
+            guestId: string;
+            /** Format: uuid */
+            roomId: null | string;
+            /** Format: uuid */
+            roomTypeId: string;
+        };
+        ReservationStatus: number;
         UpdateReservationChanges: {
             /** Format: date */
             dateIn?: null | string;
