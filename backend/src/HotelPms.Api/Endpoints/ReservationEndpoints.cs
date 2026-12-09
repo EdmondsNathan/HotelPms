@@ -2,6 +2,7 @@ using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HotelPms.Api.Endpoints;
 
@@ -11,45 +12,68 @@ public static class ReservationEndpoints
     {
         var reservations = app.MapGroup("/reservations");
 
-        reservations.MapPost("", async (
+        reservations.MapPost("", async Task<Results<
+            Created<CreateReservationResponse>,
+            ValidationProblem,
+            NotFound<ReservationErrorResponse>,
+            Conflict<ReservationErrorResponse>>> (
             CreateReservationCommand command,
             CreateReservationHandler handler,
             CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(command, cancellationToken);
+            return result switch
             {
-                var result = await handler.HandleAsync(command, cancellationToken);
-                return ToHttpResult(result, id => Results.Created($"/reservations/{id}", new { id }));
-            });
+                Guid id => TypedResults.Created($"/reservations/{id}", new CreateReservationResponse(id)),
+                ReservationValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
+                ReservationConflict conflict => TypedResults.Conflict(new ReservationErrorResponse(conflict.Message))
+            };
+        });
 
-        reservations.MapGet("{id}", async (
+        reservations.MapGet("{id}", async Task<Results<
+            Ok<ReservationResponse>,
+            ValidationProblem,
+            NotFound<ReservationErrorResponse>>> (
             Guid id,
             GetReservationHandler handler,
             CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new GetReservationQuery(id), cancellationToken);
+            return result switch
             {
-                var result = await handler.HandleAsync(new GetReservationQuery(id), cancellationToken);
-                return ToHttpResult(result, reservation => Results.Ok(reservation));
-            });
+                ReservationResponse reservation => TypedResults.Ok(reservation),
+                ReservationValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
+                ReservationConflict => throw new InvalidOperationException("Getting a reservation cannot return a conflict.")
+            };
+        });
 
-        reservations.MapPatch("{id}", async (
+        reservations.MapPatch("{id}", async Task<Results<
+            Ok<ReservationResponse>,
+            ValidationProblem,
+            NotFound<ReservationErrorResponse>,
+            Conflict<ReservationErrorResponse>>> (
             Guid id,
             UpdateReservationChanges changes,
             UpdateReservationHandler handler,
             CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(id, changes, cancellationToken);
+            return result switch
             {
-                var result = await handler.HandleAsync(id, changes, cancellationToken);
-                return ToHttpResult(result, reservation => Results.Ok(reservation));
-            });
+                ReservationResponse reservation => TypedResults.Ok(reservation),
+                ReservationValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
+                ReservationConflict conflict => TypedResults.Conflict(new ReservationErrorResponse(conflict.Message))
+            };
+        });
     }
 
-    private static IResult ToHttpResult<T>(ReservationResult<T> result, Func<T, IResult> onSuccess)
-        where T : notnull
-    {
-        return result switch
-        {
-            T value => onSuccess(value),
-            ReservationValidationError validation => Results.ValidationProblem(
-                validation.Errors.ToDictionary()),
-            ReservationNotFound missing => Results.NotFound(new { message = missing.Message }),
-            ReservationConflict conflict => Results.Conflict(new { message = conflict.Message })
-        };
-    }
+    private sealed record CreateReservationResponse(Guid Id);
+
+    private sealed record ReservationErrorResponse(string Message);
 }
