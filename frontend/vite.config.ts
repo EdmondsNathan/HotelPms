@@ -1,12 +1,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+const apiPrefix = '/api'
+
 export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/reservations': 'http://localhost:5203',
+      [`${apiPrefix}/`]: {
+        target: 'http://localhost:5203',
+        changeOrigin: true,
+        rewrite: (path) => path.slice(apiPrefix.length),
+      },
     },
   },
 })
