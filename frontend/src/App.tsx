@@ -16,7 +16,7 @@ export default function App() {
         return
       }
 
-      const reservation = await response.json()
+      const reservation: unknown = await response.json()
       setOutput(JSON.stringify(reservation, null, 2))
     } catch {
       setOutput('Could not reach the reservation API.')
