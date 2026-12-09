@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import createClient from 'openapi-fetch'
+import type { paths } from './api/schema.generated'
+
+const api = createClient<paths>({ baseUrl: '/api' })
 
 const demoId = '10000000-0000-4000-8000-000000000004'
 
@@ -9,15 +13,16 @@ export default function App() {
     setOutput('Loading…')
 
     try {
-      const response = await fetch(`/reservations/${demoId}`)
+      const { data, response } = await api.GET('/reservations/{id}', {
+        params: { path: { id: demoId } },
+      })
 
       if (!response.ok) {
         setOutput(`Could not load reservation (${response.status}).`)
         return
       }
 
-      const reservation: unknown = await response.json()
-      setOutput(JSON.stringify(reservation, null, 2))
+      setOutput(JSON.stringify(data, null, 2))
     } catch {
       setOutput('Could not reach the reservation API.')
     }
