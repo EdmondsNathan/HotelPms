@@ -9,7 +9,7 @@ curl-openapi:
 
 [working-directory: 'frontend']
 generate-api-types:
-  npm exec --yes --package=typescript@5.9.3 --package=openapi-typescript@7.13.0 -- openapi-typescript http://localhost:5203/openapi/v1.json --output src/api.generated.d.ts
+  npm exec --yes --package=typescript@5.9.3 --package=openapi-typescript@7.13.0 -- openapi-typescript http://localhost:5203/openapi/v1.json --output src/api/schema.generated.d.ts
 
 test:
   docker compose run --build --rm test
