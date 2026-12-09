@@ -1,10 +1,18 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace HotelPms.Application.Reservations.CreateReservation;
 
 public record CreateReservationCommand
 {
-    // Properties
-    public required Guid GuestId { get; init; }
-    public required Guid RoomTypeId { get; init; }
-    public required DateOnly DateIn { get; init; }
-    public required DateOnly DateOut { get; init; }
+    [Required]
+    public Guid GuestId { get; init; }
+
+    [Required]
+    public Guid RoomTypeId { get; init; }
+
+    [Required]
+    public DateOnly DateIn { get; init; }
+
+    [Required]
+    public DateOnly DateOut { get; init; }
 }
