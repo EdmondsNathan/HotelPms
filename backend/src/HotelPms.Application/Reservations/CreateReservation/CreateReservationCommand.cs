@@ -3,8 +3,8 @@ namespace HotelPms.Application.Reservations.CreateReservation;
 public record CreateReservationCommand
 {
     // Properties
-    public Guid GuestId { get; init; }
-    public Guid RoomTypeId { get; init; }
-    public DateOnly DateIn { get; init; }
-    public DateOnly DateOut { get; init; }
+    public required Guid GuestId { get; init; }
+    public required Guid RoomTypeId { get; init; }
+    public required DateOnly DateIn { get; init; }
+    public required DateOnly DateOut { get; init; }
 }
