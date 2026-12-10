@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { getReservation, type GetReservationError } from './api/reservations'
+import { ErrorKind } from './api/api-error'
+import { getReservation, type GetReservationError } from './api/reservations/get-reservation'
 
 const demoId = '10000000-0000-4000-8000-000000000004'
 
@@ -29,13 +30,13 @@ export default function App() {
 
 function reservationErrorMessage(error: GetReservationError): string {
   switch (error.kind) {
-    case 'request-failed':
+    case ErrorKind.RequestFailed:
       return 'Could not complete the reservation request.'
-    case 'http':
+    case ErrorKind.Http:
       return error.status === 404
         ? 'Reservation not found.'
-        : `Could not load reservation ${error.status}.`
-    case 'empty-response':
+        : `Could not load reservation (HTTP ${error.status}).`
+    case ErrorKind.EmptyResponse:
       return 'The API returned no reservation.'
   }
 }
