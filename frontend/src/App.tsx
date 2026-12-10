@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import createClient from 'openapi-fetch'
-import type { paths } from './api/schema.generated'
-
-const api = createClient<paths>({ baseUrl: '/api' })
+import { getReservation, type GetReservationError } from './features/reservations/reservationsApi'
 
 const demoId = '10000000-0000-4000-8000-000000000004'
 
@@ -12,20 +9,13 @@ export default function App() {
   async function loadReservation() {
     setOutput('Loading…')
 
-    try {
-      const { data, response } = await api.GET('/reservations/{id}', {
-        params: { path: { id: demoId } },
-      })
+    const result = await getReservation(demoId)
 
-      if (!response.ok) {
-        setOutput(`Could not load reservation (${response.status}).`)
-        return
-      }
-
-      setOutput(JSON.stringify(data, null, 2))
-    } catch {
-      setOutput('Could not reach the reservation API.')
-    }
+    setOutput(
+      result.ok
+        ? JSON.stringify(result.value, null, 2)
+        : reservationErrorMessage(result.error)
+    )
   }
 
   return (
@@ -35,4 +25,17 @@ export default function App() {
       <pre>{output}</pre>
     </main>
   )
+}
+
+function reservationErrorMessage(error: GetReservationError): string {
+  switch (error.kind) {
+    case 'request-failed':
+      return 'Could not complete the reservation request.'
+    case 'http':
+      return error.status === 404
+        ? 'Reservation not found.'
+        : `Could not load reservation ${error.status}.`
+    case 'empty-response':
+      return 'The API returned no reservation.'
+  }
 }
