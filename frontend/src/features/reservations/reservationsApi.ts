@@ -9,7 +9,9 @@ type GetReservationError =
   | { kind: 'http'; status: number }
   | { kind: 'empty-response' }
 
-export async function getReservation(id: string): Promise<Result<ReservationResponse, GetReservationError>> {
+export type GetReservationResult = Result<ReservationResponse, GetReservationError>
+
+export async function getReservation(id: string): Promise<GetReservationResult> {
   let data: ReservationResponse | undefined 
   let response: Response
   try {
