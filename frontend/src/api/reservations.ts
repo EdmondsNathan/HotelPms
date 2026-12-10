@@ -1,7 +1,7 @@
-import { api } from '../../api/client'
-import type { components } from '../../api/schema.generated'
-import { Err, Ok } from '../../types/result'
-import type { Result } from '../../types/result'
+import { api } from './client'
+import type { components } from './schema.generated'
+import { Err, Ok } from '../types/result'
+import type { Result } from '../types/result'
 
 type ReservationResponse = components['schemas']['ReservationResponse']
 

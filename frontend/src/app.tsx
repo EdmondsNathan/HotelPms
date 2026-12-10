@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getReservation, type GetReservationError } from './features/reservations/reservations-api'
+import { getReservation, type GetReservationError } from './api/reservations'
 
 const demoId = '10000000-0000-4000-8000-000000000004'
 
