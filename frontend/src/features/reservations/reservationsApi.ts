@@ -4,6 +4,7 @@ import { Err, Ok } from '../../types/result'
 import type { Result } from '../../types/result'
 
 type ReservationResponse = components['schemas']['ReservationResponse']
+
 type GetReservationError = 
   | { kind: 'request-failed'; cause: unknown }
   | { kind: 'http'; status: number }
