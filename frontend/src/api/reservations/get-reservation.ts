@@ -1,10 +1,8 @@
 import { api } from '../client'
 import { ErrorKind, type ApiErrorOf } from '../api-error'
-import type { components } from '../schema.generated'
 import { Err, Ok } from '../../types/result'
 import type { Result } from '../../types/result'
-
-type ReservationResponse = components['schemas']['ReservationResponse']
+import type { ReservationResponse } from './reservation-response';
 
 export type GetReservationError = ApiErrorOf<
   typeof ErrorKind.RequestFailed | typeof ErrorKind.Http | typeof ErrorKind.EmptyResponse
