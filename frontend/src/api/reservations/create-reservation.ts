@@ -11,7 +11,9 @@ export type CreateReservationError = ApiErrorOf<
   typeof ErrorKind.RequestFailed | typeof ErrorKind.Http | typeof ErrorKind.EmptyResponse
 >
 
-export async function createReservation(reservation: CreateReservationCommand): Promise<Result<CreateReservationResponse, CreateReservationError>> {
+export type CreateReservationResult = Result<CreateReservationResponse, CreateReservationError>
+
+export async function createReservation(reservation: CreateReservationCommand): Promise<CreateReservationResult> {
   let data: CreateReservationResponse | undefined
   let response: Response
   try {
