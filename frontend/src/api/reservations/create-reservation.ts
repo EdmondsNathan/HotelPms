@@ -7,11 +7,11 @@ type CreateReservationCommand = components['schemas']['CreateReservationCommand'
 
 type CreateReservationResponse = components['schemas']['CreateReservationResponse']
 
-export type GetReservationError = ApiErrorOf<
+export type CreateReservationError = ApiErrorOf<
   typeof ErrorKind.RequestFailed | typeof ErrorKind.Http | typeof ErrorKind.EmptyResponse
 >
 
-export async function createReservation(reservation: CreateReservationCommand): Promise<Result<CreateReservationResponse, GetReservationError>> {
+export async function createReservation(reservation: CreateReservationCommand): Promise<Result<CreateReservationResponse, CreateReservationError>> {
   let data: CreateReservationResponse | undefined
   let response: Response
   try {
