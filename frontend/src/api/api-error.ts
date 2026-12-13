@@ -6,6 +6,7 @@ export const ErrorKind = {
 
 type ApiError =
   | { kind: typeof ErrorKind.RequestFailed; cause: unknown }
+  // Todo: Add info to http error
   | { kind: typeof ErrorKind.Http; status: number }
   | { kind: typeof ErrorKind.EmptyResponse }
 
