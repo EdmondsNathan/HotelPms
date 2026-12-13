@@ -1,8 +1,8 @@
 # Hotel Property Management System
 
-A hotel property management system in development for front-desk staff and property managers. The current implementation is an ASP.NET Core API backed by EF Core and PostgreSQL.
+A hotel property management system in development for front-desk staff and property managers. The React demo lets staff load a seeded reservation and change its departure date. The ASP.NET Core API supports creating, retrieving, and updating reservations with EF Core and PostgreSQL.
 
-The API supports creating, retrieving, and updating reservations. It checks nightly room availability when a reservation is created or its stay changes, using PostgreSQL row locks to prevent concurrent requests from overbooking a room type.
+The API uses PostgreSQL row locks to protect nightly room availability. When two requests compete for the last available room on the same dates, an integration test verifies that one succeeds while the other receives `409 Conflict`.
 
 ## Getting Started
 
@@ -19,47 +19,23 @@ From the repository root, build and start the application services:
 docker compose up --build -d
 ```
 
-The command does the following:
+1. Open <http://localhost:5173> and click **Load demo reservation**.
+2. Click **Edit**, change the departure date, and click **Save**.
+3. Click **Load demo reservation** again to verify that the saved departure date appears.
 
-- Start the PostgreSQL database on port 5433
-- Start the ASP.NET Core API on port 5203
-- Apply EF Core migrations to set up the database
-- Seed the database with demo data
+#### Stopping the Application
 
-### Try the API
-
-Once the API is running, you can fetch a sample reservation with:
+Stop the frontend, API, and database with Docker Compose:
 
 ```sh
-curl --fail http://localhost:5203/reservations/10000000-0000-4000-8000-000000000004
+docker compose down
 ```
 
-The API returns `200 OK` with a JSON response containing the reservation info.
-
-Create a reservation using the seeded guest and room type:
+To stop the application and permanently delete its local PostgreSQL data, run:
 
 ```sh
-curl --fail http://localhost:5203/reservations \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "guestId": "10000000-0000-4000-8000-000000000003",
-    "roomTypeId": "10000000-0000-4000-8000-000000000002",
-    "dateIn": "2026-12-10",
-    "dateOut": "2026-12-11"
-  }'
+docker compose down -v
 ```
-
-The API returns `201 Created` with the new reservation ID and a `Location` header pointing to the reservation. The demo database has one room, so repeating the request for the same dates returns `409 Conflict`.
-
-Extend the seeded reservation by one night with `PATCH /reservations/{id}`:
-
-```sh
-curl --fail -X PATCH http://localhost:5203/reservations/10000000-0000-4000-8000-000000000004 \
-  -H 'Content-Type: application/json' \
-  -d '{"dateOut": "2026-12-14"}'
-```
-
-The API returns `200 OK` with the updated reservation. For an upcoming reservation, you can change `dateIn`, `dateOut`, or `roomTypeId` within the same property. Omitted fields keep their current values. The API returns `409 Conflict` if the requested stay is unavailable or the reservation is no longer upcoming.
 
 ## Design Decisions
 
@@ -112,22 +88,6 @@ You can view the OpenAPI document in either of the following ways:
 curl --fail http://localhost:5203/openapi/v1.json
 ```
 
-### Stopping the Application
-
-Stop the API and database with Docker Compose:
-
-```sh
-docker compose down
-```
-
-#### Deleting the Local Database
-
-To stop the application and permanently delete its local PostgreSQL data, run:
-
-```sh
-docker compose down -v
-```
-
 ### Optional Tools
 
 If you use [Just command runner](https://github.com/casey/just), run `just` to see shortcuts for starting the app, running tests, and inspecting the database. 
@@ -136,14 +96,6 @@ You can also browse PostgreSQL from your terminal with [Rainfrog](https://github
 
 ## Roadmap
 
-### Complete Reservation Lifecycle
-
-Add room availability search by property and date range. Support canceling upcoming reservations, assigning rooms at check-in, and recording checkout. Add PostgreSQL integration tests to verify that cancellation releases inventory and invalid status transitions return `409 Conflict`.
-
-### Complete Front-Desk Workflow
-
-Build a React and TypeScript workspace where staff can find guests, search availability, create and update reservations, and handle cancellations, check-ins, and checkouts.
-
-### Enforce Staff Permissions
-
-Let staff sign in and give front-desk clerks access to guest and reservation workflows. Allow managers to manage properties and employees. Verify through integration tests that staff cannot access other properties or modify data outside of their permissions.
+- **Reservation search.** Let staff filter a property's reservations by date and open the existing edit form from the results.
+- **Front-desk workflow.** Add guest lookup and room availability search, connect the existing creation endpoint to React, and support cancellation, room assignment at check-in, and checkout. Test that cancellation releases inventory and invalid status transitions return `409 Conflict`.
+- **Staff permissions.** Add sign-in, give clerks access to guest and reservation workflows, and let managers manage properties and employees. Test that staff can only access their assigned properties and perform actions their roles allow.
