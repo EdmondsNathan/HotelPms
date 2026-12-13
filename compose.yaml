@@ -34,6 +34,13 @@ services:
     ports:
       - "127.0.0.1:${HOTEL_PMS_API_PORT:-5203}:8080"
 
+  frontend:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${HOTEL_PMS_FRONTEND_PORT:-5173}:80"
+
   test:
     profiles: [test]
     build:
