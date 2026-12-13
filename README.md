@@ -13,15 +13,15 @@ The API uses PostgreSQL row locks to protect nightly room availability. When two
 
 ### Running the Application
 
-From the repository root, build and start the application services:
+1. From the repository root, build and start the application services:
 
 ```sh
 docker compose up --build -d
 ```
 
-1. Open <http://localhost:5173> and click **Load demo reservation**.
-2. Click **Edit**, change the departure date, and click **Save**. You can select a departure date before the arrival date, but the API rejects the update and leaves the saved reservation unchanged.
-3. Click **Load demo reservation** again to verify that the saved departure date appears.
+2. Open <http://localhost:5173> and click **Load demo reservation**.
+3. Click **Edit**, change the departure date, and click **Save**. You can select a departure date before the arrival date, but the API rejects the update and leaves the saved reservation unchanged.
+4. Click **Load demo reservation** again to verify that the saved departure date appears.
 
 #### Stopping the Application
 
