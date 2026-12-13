@@ -64,7 +64,7 @@ export default function ReservationDetails(
                 onChange = { (event) => setDraftDateOut(event.target.value) }
               />
               <button onClick = { saveDateOut } disabled = { !draftDateOut }>Save</button>
-              <button onClick = { () => setDraftDateOut(null) }>Cancel</button>
+              <button onClick = { () => { setDraftDateOut(null); setOutput('') } }>Cancel</button>
             </>
           ) : (
             <>
