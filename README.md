@@ -20,7 +20,7 @@ docker compose up --build -d
 ```
 
 1. Open <http://localhost:5173> and click **Load demo reservation**.
-2. Click **Edit**, change the departure date, and click **Save**.
+2. Click **Edit**, change the departure date, and click **Save**. You can select a departure date before the arrival date, but the API rejects the update and leaves the saved reservation unchanged.
 3. Click **Load demo reservation** again to verify that the saved departure date appears.
 
 #### Stopping the Application
