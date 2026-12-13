@@ -18,5 +18,15 @@ Accept: application/json
 
 ###
 
+PATCH {{HotelPms.Api_HostAddress}}/reservations/10000000-0000-4000-8000-000000000004
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dateOut": "2026-12-21"
+}
+
+###
+
 GET {{HotelPms.Api_HostAddress}}/reservations/10000000-0000-4000-8000-000000000004
 Accept: application/json
