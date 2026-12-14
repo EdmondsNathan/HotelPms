@@ -1,18 +1,16 @@
-using HotelPms.Application.Reservations;
-using HotelPms.Application.Reservations.CreateReservation;
-using HotelPms.Application.Reservations.GetReservation;
-using HotelPms.Application.Reservations.UpdateReservation;
+using HotelPms.Application.Properties;
+using HotelPms.Application.Properties.GetProperty;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HotelPms.Api.Endpoints;
 
 public static class PropertyEndpoints
 {
-    public static void MapReservationEndpoints(this IEndpointRouteBuilder app)
+    public static void MapPropertyEndpoints(this IEndpointRouteBuilder app)
     {
         var reservations = app.MapGroup("/properties");
 
-        reservations.MapGet("{id}", async Task<Result<
+        reservations.MapGet("{id}", async Task<Results<
             Ok<PropertyResponse>,
             ValidationProblem,
             NotFound<PropertyErrorResponse>>> (
@@ -20,7 +18,7 @@ public static class PropertyEndpoints
             GetPropertyHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(new GetPropertyQuery(id), cacellationToken);
+            var result = await handler.HandleAsync(new GetPropertyQuery(id), cancellationToken);
             return result switch
             {
                 PropertyResponse property => TypedResults.Ok(property),
@@ -32,4 +30,6 @@ public static class PropertyEndpoints
             };
         });
     }
+
+    private sealed record PropertyErrorResponse(string Message);
 }
