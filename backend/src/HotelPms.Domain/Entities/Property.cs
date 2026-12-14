@@ -8,7 +8,7 @@ public class Property
     // Identity
     public Guid Id { get; private set; }
 
-    // Value Objects
+    // Scalar Properties
     public string Name { get; private set; } = null!;
 
     // Constructors
