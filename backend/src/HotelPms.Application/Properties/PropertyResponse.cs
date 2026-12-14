@@ -8,7 +8,7 @@ public record PropertyResponse
     public required Guid Id { get; init; }
 
     // Scalar Properties
-    public required string Name { get; private set; } = null!;
+    public required string Name { get; init; } = null!;
 
     // Constructors
     internal static PropertyResponse FromProperty(Property property) => new()
