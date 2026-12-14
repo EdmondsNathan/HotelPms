@@ -5,12 +5,12 @@ namespace HotelPms.Application.Properties.GetProperty;
 
 public class GetPropertyHandler(
     HotelPmsDbContext dbContext,
-    Ivalidator<GetPropertyQuery> validator)
+    IValidator<GetPropertyQuery> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetPropertyQuery> _validator = validator;
 
-    public async Task<PropertyResult<ProeprtyResponse>> HandleAsync(
+    public async Task<PropertyResult<PropertyResponse>> HandleAsync(
         GetPropertyQuery query,
         CancellationToken cancellationToken = default)
     {
@@ -20,7 +20,7 @@ public class GetPropertyHandler(
             return new PropertyValidationError(validation);
         }
 
-        var property = await _dbContext.Property.FindAsync(
+        var property = await _dbContext.Properties.FindAsync(
             [query.Id],
             cancellationToken);
         if (property is null)
@@ -30,6 +30,5 @@ public class GetPropertyHandler(
         }
 
         return PropertyResponse.FromProperty(property);
-    }
     }
 }
