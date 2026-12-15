@@ -11,13 +11,8 @@ public class GetPropertyReservationsQueryValidator
             .NotEmpty()
             .WithMessage("Id cannot be empty");
 
-        RuleFor(x => x)
-            .Must(x => x.StartDate.HasValue == x.EndDate.HasValue)
-            .WithMessage("Provide both StartDate and EndDate, or neither.");
-
         RuleFor(x => x.EndDate)
             .GreaterThanOrEqualTo(x => x.StartDate)
-            .When(x => x.StartDate.HasValue && x.EndDate.HasValue)
             .WithMessage("EndDate must be on or after StartDate.");
 
         RuleFor(x => x.Page)
