@@ -16,8 +16,11 @@ public class GetPropertyReservationsQueryValidator
             .WithMessage("EndDate must be on or after StartDate.");
 
         RuleFor(x => x.Page)
+            .Cascade(CascadeMode.Stop)
             .GreaterThanOrEqualTo(1)
-            .WithMessage("Page must be positive.");
+            .WithMessage("Page must be positive.")
+            .Must((query, page) => (page - 1L) * query.PageSize <= int.MaxValue)
+            .WithMessage("Page is too large for the requested page size.");
 
         RuleFor(x => x.PageSize)
             .InclusiveBetween(1, 100)
