@@ -1,0 +1,269 @@
+using System.Net;
+using System.Text.Json;
+using HotelPms.Domain.Entities;
+using HotelPms.Domain.Enums;
+using HotelPms.Domain.ValueObjects;
+using HotelPms.Persistence.Context;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HotelPms.Api.Tests.Endpoints.Properties;
+
+[Collection("PostgreSQL integration tests")]
+public class GetPropertyReservationsTests(PostgresTestFixture fixture)
+{
+    private const string DateRange = "startDate=2026-12-10&endDate=2026-12-20";
+
+    [Fact]
+    public async Task ReturnsOnlyOverlappingReservationsAtRequestedProperty()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var otherRoomType = CreateRoomType(new Property("Other Hotel"));
+        var guest = CreateGuest();
+        var startsOnEnd = CreateReservation(roomType, guest, 20, 22);
+        var overlaps = CreateReservation(roomType, guest, 12, 14);
+        var endsOnStart = CreateReservation(roomType, guest, 8, 10);
+        await SaveAsync(
+            startsOnEnd, overlaps, endsOnStart,
+            CreateReservation(roomType, guest, 7, 9),
+            CreateReservation(roomType, guest, 21, 22),
+            CreateReservation(otherRoomType, guest, 12, 14));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(property.Id, DateRange));
+
+        var body = await AssertPageAsync(response, 1, 50, false,
+            endsOnStart.Id, overlaps.Id, startsOnEnd.Id);
+        var item = body.GetProperty("items")[0];
+        Assert.Equal(guest.Id, item.GetProperty("guestId").GetGuid());
+        Assert.Equal(roomType.Id, item.GetProperty("roomTypeId").GetGuid());
+        Assert.Equal(endsOnStart.DateIn, item.GetProperty("dateIn").Deserialize<DateOnly>());
+        Assert.Equal(endsOnStart.DateOut, item.GetProperty("dateOut").Deserialize<DateOnly>());
+        var rate = item.GetProperty("rates").EnumerateArray().First();
+        Assert.Equal(125m, rate.GetProperty("money").GetProperty("amount").GetDecimal());
+    }
+
+    [Fact]
+    public async Task ExistingPropertyWithNoMatches_ReturnsEmptyPage()
+    {
+        var property = new Property("Test Hotel");
+        await SaveAsync(CreateReservation(CreateRoomType(property), CreateGuest(), 5, 6));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(property.Id, DateRange));
+
+        await AssertPageAsync(response, 1, 50, false);
+    }
+
+    [Fact]
+    public async Task UnknownProperty_ReturnsNotFound()
+    {
+        var id = Guid.CreateVersion7();
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(id, DateRange));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal($"Property {id} was not found.", body.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task Pagination_BreaksSortTiesByIdAndReportsNextPage()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var guest = CreateGuest();
+        var first = CreateReservation(roomType, guest);
+        var second = CreateReservation(roomType, guest);
+        var third = CreateReservation(roomType, guest);
+        var ids = new[] { first.Id, second.Id, third.Id }.Order().ToArray();
+        var reservations = new[] { first, second, third }.OrderByDescending(r => r.Id).ToArray();
+        await SaveAsync(reservations);
+
+        using var client = CreateClient();
+        using var page1 = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&page=1&pageSize=2"));
+        using var page2 = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&page=2&pageSize=2"));
+        using var page3 = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&page=3&pageSize=2"));
+
+        await AssertPageAsync(page1, 1, 2, true, ids[0], ids[1]);
+        await AssertPageAsync(page2, 2, 2, false, ids[2]);
+        await AssertPageAsync(page3, 3, 2, false);
+    }
+
+    [Fact]
+    public async Task GuestName_MatchesFirstOrLastName()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var firstNameMatch = CreateReservation(roomType, CreateGuest("Joanna", "Smith"), 12, 13);
+        var lastNameMatch = CreateReservation(roomType, CreateGuest("John", "Hanna"), 13, 14);
+        await SaveAsync(firstNameMatch, lastNameMatch,
+            CreateReservation(roomType, CreateGuest("John", "Smith")));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&guestName=anna"));
+
+        await AssertPageAsync(response, 1, 50, false, firstNameMatch.Id, lastNameMatch.Id);
+    }
+
+    [Fact]
+    public async Task MembershipId_MatchesOnlyRequestedMembership()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var matchingGuest = CreateGuest();
+        var otherMember = CreateGuest();
+        var membership = new Membership(MembershipTier.Gold, matchingGuest);
+        var otherMembership = new Membership(MembershipTier.Gold, otherMember);
+        var matching = CreateReservation(roomType, matchingGuest);
+        await SaveAsync(membership, otherMembership, matching,
+            CreateReservation(roomType, otherMember),
+            CreateReservation(roomType, CreateGuest()));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(
+            RequestPath(property.Id, $"{DateRange}&membershipId={membership.Id}"));
+
+        await AssertPageAsync(response, 1, 50, false, matching.Id);
+    }
+
+    [Fact]
+    public async Task Statuses_BindsRepeatedParametersAndMatchesEitherStatus()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var guest = CreateGuest();
+        var upcoming = CreateReservation(roomType, guest, 12, 13);
+        var cancelled = CreateReservation(roomType, guest, 13, 14, ReservationStatus.Cancelled);
+        await SaveAsync(upcoming, cancelled,
+            CreateReservation(roomType, guest, status: ReservationStatus.InHouse));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(
+            RequestPath(property.Id, $"{DateRange}&statuses=Upcoming&statuses=Cancelled"));
+
+        await AssertPageAsync(response, 1, 50, false, upcoming.Id, cancelled.Id);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuestNameSort_UsesLastThenFirstName(bool descending)
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var zoeAdams = CreateReservation(roomType, CreateGuest("Zoe", "Adams"), 12, 13);
+        var amyBrown = CreateReservation(roomType, CreateGuest("Amy", "Brown"), 13, 14);
+        var benBrown = CreateReservation(roomType, CreateGuest("Ben", "Brown"), 14, 15);
+        await SaveAsync(benBrown, zoeAdams, amyBrown);
+        Guid[] expected = descending
+            ? [benBrown.Id, amyBrown.Id, zoeAdams.Id]
+            : [zoeAdams.Id, amyBrown.Id, benBrown.Id];
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(
+            RequestPath(property.Id, $"{DateRange}&orderBy=GuestName&descending={descending}"));
+
+        await AssertPageAsync(response, 1, 50, false, expected);
+    }
+
+    [Fact]
+    public async Task DateOutSort_CanBeDescending()
+    {
+        var property = new Property("Test Hotel");
+        var roomType = CreateRoomType(property);
+        var guest = CreateGuest();
+        var earlyCheckout = CreateReservation(roomType, guest, 13, 14);
+        var lateCheckout = CreateReservation(roomType, guest, 12, 16);
+        await SaveAsync(earlyCheckout, lateCheckout);
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(
+            RequestPath(property.Id, $"{DateRange}&orderBy=DateOut&descending=true"));
+
+        await AssertPageAsync(response, 1, 50, false, lateCheckout.Id, earlyCheckout.Id);
+    }
+
+    [Theory]
+    [InlineData("startDate=2026-12-20&endDate=2026-12-10", "EndDate")]
+    [InlineData(DateRange + "&page=0", "Page")]
+    [InlineData(DateRange + "&pageSize=0", "PageSize")]
+    [InlineData(DateRange + "&pageSize=101", "PageSize")]
+    [InlineData(DateRange + "&page=2147483647&pageSize=2", "Page")]
+    public async Task InvalidQuery_ReturnsValidationProblem(string query, string field)
+    {
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(Guid.CreateVersion7(), query));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty(field).EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("endDate=2026-12-20")]
+    [InlineData("startDate=2026-12-10")]
+    [InlineData("startDate=invalid&endDate=2026-12-20")]
+    [InlineData("startDate=2026-12-10&endDate=invalid")]
+    public async Task MissingOrMalformedDate_ReturnsBadRequest(string query)
+    {
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(Guid.CreateVersion7(), query));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private static string RequestPath(Guid propertyId, string query) =>
+        $"/properties/{propertyId}/reservations?{query}";
+
+    private HttpClient CreateClient() =>
+        fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+    private async Task SaveAsync(params object[] entities)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        db.AddRange(entities);
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<JsonElement> AssertPageAsync(
+        HttpResponseMessage response, int page, int pageSize, bool hasNextPage, params Guid[] ids)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(ids,
+            body.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ToArray());
+        Assert.Equal(page, body.GetProperty("page").GetInt32());
+        Assert.Equal(pageSize, body.GetProperty("pageSize").GetInt32());
+        Assert.Equal(hasNextPage, body.GetProperty("hasNextPage").GetBoolean());
+        return body;
+    }
+
+    private static RoomType CreateRoomType(Property property) =>
+        new(property, "King", "One king bed", 2);
+
+    private static Guest CreateGuest(string firstName = "Jane", string lastName = "Doe") =>
+        new(new Name(firstName, lastName),
+            new ContactInfo(null, null, new EmailAddress($"{Guid.NewGuid():N}@example.com")));
+
+    private static Reservation CreateReservation(
+        RoomType roomType, Guest guest, int checkInDay = 12, int checkOutDay = 13,
+        ReservationStatus status = ReservationStatus.Upcoming)
+    {
+        var dateIn = new DateOnly(2026, 12, checkInDay);
+        var dateOut = new DateOnly(2026, 12, checkOutDay);
+        var rates = Enumerable.Range(0, checkOutDay - checkInDay).Select(day => new Rate
+        {
+            Date = dateIn.AddDays(day),
+            Money = new Money { Amount = 125m, Currency = "USD" }
+        }).ToArray();
+
+        return new Reservation(guest, roomType, dateIn, dateOut, rates, status);
+    }
+}
