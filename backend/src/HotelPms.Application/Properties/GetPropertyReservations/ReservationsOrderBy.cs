@@ -5,6 +5,5 @@ public enum ReservationsOrderBy {
     DateOut,
     Status,
     GuestName,
-    RoomNumber,
     RoomType,
 }
