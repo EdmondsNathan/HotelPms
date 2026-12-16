@@ -3,7 +3,7 @@ import { api } from "../client";
 import { requestWithData, type RequestWithDataError } from "../request-with-data";
 import type { components, paths } from "../schema.generated";
 
-type PropertyReservationsQuery = paths['/properties/{id}/reservations']['get']['parameters']['query']
+export type PropertyReservationsQuery = paths['/properties/{id}/reservations']['get']['parameters']['query']
 
 type PropertyReservationsResponse = components['schemas']['PropertyReservationsResponse']
 
