@@ -1,13 +1,20 @@
-import PropertyDetails from './features/properties/property-details';
-import ReservationDetails from './features/reservations/reservation-details';
+import PropertyReservationResults from './features/properties/property-reservation-results'
 
-const demoReservationId = '10000000-0000-4000-8000-000000000004'
 const demoPropertyId = '10000000-0000-4000-8000-000000000001'
+const query = {
+  StartDate: '2026-12-01',
+  EndDate: '2026-12-31',
+  // GuestName: 'Doe',
+  // MembershipId: ,
+  // Statuses: [0],
+  // OrderBy: 2,
+  // Descending: true,
+  // Page: 1,
+  // PageSize: 50,
+}
 
 export default function App() {
   return (
-    <main>
-      <PropertyDetails propertyId = { demoPropertyId }  />
-    </main>
+    <PropertyReservationResults propertyId = { demoPropertyId } query = { query } />
   )
 }
