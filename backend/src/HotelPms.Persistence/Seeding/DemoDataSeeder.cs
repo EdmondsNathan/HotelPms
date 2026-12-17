@@ -22,7 +22,10 @@ public static class DemoDataSeeder
             ON CONFLICT ("Id") DO NOTHING;
 
             INSERT INTO "Guests" ("Id", "Name_FirstName", "Name_LastName", "ContactInfo_EmailAddress")
-            VALUES ('10000000-0000-4000-8000-000000000003', 'Jane', 'Doe', 'jane.doe@example.com')
+            VALUES ('10000000-0000-4000-8000-000000000003', 'Jane', 'Doe', 'jane.doe@example.com'),
+                   ('10000000-0000-4000-8000-000000000006', 'Alex', 'Doe', 'alex.doe@example.com'),
+                   ('10000000-0000-4000-8000-000000000007', 'Maya', 'Patel', 'maya.patel@example.com'),
+                   ('10000000-0000-4000-8000-000000000008', 'Sofia', 'Rivera', 'sofia.rivera@example.com')
             ON CONFLICT ("Id") DO NOTHING;
 
             INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "HousekeepingStatus")
@@ -37,12 +40,26 @@ public static class DemoDataSeeder
                 VALUES ('10000000-0000-4000-8000-000000000004',
                         '10000000-0000-4000-8000-000000000003',
                         '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-12', DATE '2026-12-13', 0)
+                        DATE '2026-12-12', DATE '2026-12-13', 0),
+                       ('10000000-0000-4000-8000-000000000009',
+                        '10000000-0000-4000-8000-000000000006',
+                        '10000000-0000-4000-8000-000000000002',
+                        DATE '2026-12-10', DATE '2026-12-14', 2),
+                       ('10000000-0000-4000-8000-000000000010',
+                        '10000000-0000-4000-8000-000000000007',
+                        '10000000-0000-4000-8000-000000000002',
+                        DATE '2026-12-19', DATE '2026-12-21', 0),
+                       ('10000000-0000-4000-8000-000000000011',
+                        '10000000-0000-4000-8000-000000000008',
+                        '10000000-0000-4000-8000-000000000002',
+                        DATE '2026-12-27', DATE '2026-12-30', 3)
                 ON CONFLICT ("Id") DO NOTHING
-                RETURNING "Id", "DateIn"
+                RETURNING "Id", "DateIn", "DateOut"
             )
             INSERT INTO "ReservationRates" ("ReservationId", "Date", "Money_Amount", "Money_Currency")
-            SELECT "Id", "DateIn", 50.00, 'USD' FROM seeded_reservation;
+            SELECT "Id", "DateIn" + night_offset, 50.00, 'USD'
+            FROM seeded_reservation
+            CROSS JOIN LATERAL generate_series(0, "DateOut" - "DateIn" - 1) AS nights(night_offset);
             """);
 
         await transaction.CommitAsync();
