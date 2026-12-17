@@ -9,8 +9,8 @@ const query = {
   // Statuses: [0],
   // OrderBy: 2,
   // Descending: true,
-  // Page: 1,
-  // PageSize: 50,
+  Page: 1,
+  PageSize: 2,
 }
 
 export default function App() {
