@@ -5,7 +5,7 @@ import type { components, paths } from "../schema.generated";
 
 export type PropertyReservationsQuery = paths['/properties/{id}/reservations']['get']['parameters']['query']
 
-type PropertyReservationsResponse = components['schemas']['PropertyReservationsResponse']
+export type PropertyReservationsResponse = components['schemas']['PropertyReservationsResponse']
 
 export type GetPropertyReservationsError = RequestWithDataError
 
