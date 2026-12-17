@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { GetPropertyReservations, type PropertyReservationsQuery, type PropertyReservationsResponse } from "../../api/properties/get-property-reservations";
+import {
+  GetPropertyReservations,
+  type GetPropertyReservationsResult,
+  type PropertyReservationsQuery,
+} from "../../api/properties/get-property-reservations";
 import ReservationTable from "../reservations/reservation-table";
 
 type PropertyReservationResultsProps = {
@@ -10,30 +14,68 @@ type PropertyReservationResultsProps = {
 export default function PropertyReservationResults(
   { propertyId, query }: PropertyReservationResultsProps
 ) {
-  const [reservations, setReservations] = useState<PropertyReservationsResponse | null>(null)
+  return (
+    <PaginatedReservationResults
+      key={JSON.stringify([propertyId, query])}
+      propertyId={propertyId}
+      query={query}
+    />
+  )
+}
+
+function PaginatedReservationResults(
+  { propertyId, query }: PropertyReservationResultsProps
+) {
+  const [page, setPage] = useState(query.Page ?? 1)
+  const [result, setResult] = useState<GetPropertyReservationsResult | null>(null)
 
   useEffect(() => {
     let ignore = false
 
     async function loadQuery() {
-      setReservations(null)
+      const result = await GetPropertyReservations(propertyId, { ...query, Page: page })
 
-      const result = await GetPropertyReservations(propertyId, query)
-
-      if (!ignore && result.ok) {
-        setReservations(result.value)
+      if (!ignore) {
+        setResult(result)
       }
     }
 
     void loadQuery()
 
     return () => { ignore = true }
-  }, [propertyId, query])
+  }, [propertyId, query, page])
+
+  function changePage(nextPage: number) {
+    setResult(null)
+    setPage(nextPage)
+  }
+
+  const reservations = result?.ok ? result.value : null
+  const currentPage = Number(reservations?.page ?? page)
 
   return (
     <main>
       <h1>Reservations</h1>
+      {result === null && <p role="status">Loading reservations…</p>}
+      {result?.ok === false && <p role="alert">Could not load reservations.</p>}
       {reservations && <ReservationTable reservations={reservations.items} />}
+      <nav aria-label="Reservation pages">
+        <button
+          type="button"
+          disabled={result === null || !(currentPage > 1)}
+          onClick={() => changePage(currentPage - 1)}
+        >
+          Previous
+        </button>
+        <span>Page {reservations?.page ?? page}</span>
+        <button
+          type="button"
+          disabled={!reservations?.hasNextPage}
+          onClick={() => changePage(currentPage + 1)}
+        >
+          Next
+        </button>
+      </nav>
     </main>
   )
 }
