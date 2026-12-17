@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { GetPropertyReservations, type PropertyReservationsQuery, type PropertyReservationsResponse } from "../../api/properties/get-property-reservations";
-import { getReservationStatusLabel } from "../reservations/reservation-status";
+import ReservationTable from "../reservations/reservation-table";
 
 type PropertyReservationResultsProps = {
   propertyId: string
@@ -33,26 +33,7 @@ export default function PropertyReservationResults(
   return (
     <main>
       <h1>Reservations</h1>
-      { reservations && 
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Arrival</th>
-              <th scope="col">Departure</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reservations.items.map((reservation) => (
-              <tr key={reservation.id}>
-                <td>{reservation.dateIn}</td>
-                <td>{reservation.dateOut}</td>
-                <td>{getReservationStatusLabel(reservation.reservationStatus)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      }
+      {reservations && <ReservationTable reservations={reservations.items} />}
     </main>
   )
 }
