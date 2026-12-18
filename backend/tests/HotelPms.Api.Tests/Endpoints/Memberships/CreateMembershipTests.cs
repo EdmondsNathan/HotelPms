@@ -21,7 +21,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     {
         var guestId = await CreateGuestAsync();
         using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync($"/guests/{guestId}/memberships", new
+        using var response = await client.PostAsJsonAsync($"/guests/{guestId}/membership", new
         {
             membershipTier
         });
@@ -45,7 +45,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     {
         var guestId = Guid.CreateVersion7();
         using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync($"/guests/{guestId}/memberships", new
+        using var response = await client.PostAsJsonAsync($"/guests/{guestId}/membership", new
         {
             membershipTier = MembershipTier.Gold
         });
@@ -58,13 +58,13 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     {
         var guestId = await CreateGuestAsync();
         using var client = CreateClient();
-        using var first = await client.PostAsJsonAsync($"/guests/{guestId}/memberships", new
+        using var first = await client.PostAsJsonAsync($"/guests/{guestId}/membership", new
         {
             membershipTier = MembershipTier.Silver
         });
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        using var second = await client.PostAsJsonAsync($"/guests/{guestId}/memberships", new
+        using var second = await client.PostAsJsonAsync($"/guests/{guestId}/membership", new
         {
             membershipTier = MembershipTier.Gold
         });
@@ -81,7 +81,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     {
         var guestId = await CreateGuestAsync();
         using var client = CreateClient();
-        var route = $"/guests/{guestId}/memberships";
+        var route = $"/guests/{guestId}/membership";
 
         var responses = await Task.WhenAll(
             client.PostAsJsonAsync(route, new { membershipTier = MembershipTier.Silver }),
@@ -101,7 +101,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     public async Task EmptyGuestId_ReturnsBadRequest()
     {
         using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync($"/guests/{Guid.Empty}/memberships", new
+        using var response = await client.PostAsJsonAsync($"/guests/{Guid.Empty}/membership", new
         {
             membershipTier = MembershipTier.Gold
         });
@@ -117,7 +117,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     public async Task InvalidMembershipTier_ReturnsBadRequest(int membershipTier)
     {
         using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync($"/guests/{Guid.CreateVersion7()}/memberships", new
+        using var response = await client.PostAsJsonAsync($"/guests/{Guid.CreateVersion7()}/membership", new
         {
             membershipTier
         });
@@ -131,7 +131,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
     public async Task MissingMembershipTier_ReturnsBadRequest()
     {
         using var client = CreateClient();
-        using var response = await client.PostAsJsonAsync($"/guests/{Guid.CreateVersion7()}/memberships", new { });
+        using var response = await client.PostAsJsonAsync($"/guests/{Guid.CreateVersion7()}/membership", new { });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

@@ -13,7 +13,7 @@ public static class MembershipEndpoints
     {
         var memberships = app.MapGroup("/memberships");
 
-        app.MapPost("/guests/{id}/memberships", async Task<Results<
+        app.MapPost("/guests/{id}/membership", async Task<Results<
             Created<CreateMembershipResponse>,
             ValidationProblem,
             NotFound<MembershipErrorResponse>,
