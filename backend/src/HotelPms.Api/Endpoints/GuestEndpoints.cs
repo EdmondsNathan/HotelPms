@@ -1,4 +1,6 @@
+using HotelPms.Application.Guests;
 using HotelPms.Application.Guests.GetGuest;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HotelPms.Api.Endpoints;
 
@@ -27,4 +29,5 @@ public static class GuestEndpoints
             };
         });
     }
+    private sealed record GuestErrorResponse(string Message);
 }
