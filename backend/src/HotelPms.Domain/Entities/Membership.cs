@@ -22,18 +22,25 @@ public class Membership
         // Validation
         ArgumentNullException.ThrowIfNull(guest);
 
-        if (!Enum.IsDefined(membershipTier))
-        {
-            throw new ArgumentOutOfRangeException(nameof(membershipTier));
-        }
+        UpdateTier(membershipTier);
 
         // Construction
         Id = Guid.CreateVersion7();
-        MembershipTier = membershipTier;
         GuestId = guest.Id;
         Guest = guest;
     }
 
     // Ef Core Constructor
     private Membership() { }
+
+    // Methods
+    public void UpdateTier(MembershipTier membershipTier)
+    {
+        if (!Enum.IsDefined(membershipTier))
+        {
+            throw new ArgumentOutOfRangeException(nameof(membershipTier));
+        }
+
+        MembershipTier = membershipTier;
+    }
 }
