@@ -1,3 +1,5 @@
+using HotelPms.Application.Guests.GetGuest;
+
 namespace HotelPms.Api.Endpoints;
 
 public static class GuestEndpoints
