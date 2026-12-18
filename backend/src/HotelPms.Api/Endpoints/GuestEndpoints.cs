@@ -1,4 +1,5 @@
 using HotelPms.Application.Guests;
+using HotelPms.Application.Guests.CreateGuest;
 using HotelPms.Application.Guests.GetGuest;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -9,6 +10,24 @@ public static class GuestEndpoints
     public static void MapGuestEndpoints(this IEndpointRouteBuilder app)
     {
         var guests = app.MapGroup("/guests");
+
+        guests.MapPost("", async Task<Results<
+            Created<CreateGuestResponse>,
+            ValidationProblem>> (
+            CreateGuestCommand command,
+            CreateGuestHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(command, cancellationToken);
+            return result switch
+            {
+                Guid id => TypedResults.Created($"/guests/{id}", new CreateGuestResponse(id)),
+                GuestValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                GuestNotFound => throw new InvalidOperationException("Creating a guest cannot return not found."),
+                GuestConflict => throw new InvalidOperationException("Creating a guest cannot return a conflict.")
+            };
+        });
 
         guests.MapGet("{id}", async Task<Results<
             Ok<GuestResponse>,
@@ -29,5 +48,8 @@ public static class GuestEndpoints
             };
         });
     }
+
+    private sealed record CreateGuestResponse(Guid Id);
+
     private sealed record GuestErrorResponse(string Message);
 }
