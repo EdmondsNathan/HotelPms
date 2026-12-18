@@ -1,6 +1,7 @@
 using HotelPms.Application.Guests;
 using HotelPms.Application.Guests.CreateGuest;
 using HotelPms.Application.Guests.GetGuest;
+using HotelPms.Application.Guests.UpdateGuest;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HotelPms.Api.Endpoints;
@@ -45,6 +46,27 @@ public static class GuestEndpoints
                     validation.Errors.ToDictionary()),
                 GuestNotFound missing => TypedResults.NotFound(new GuestErrorResponse(missing.Message)),
                 GuestConflict => throw new InvalidOperationException("Getting a guest cannot return a conflict.")
+            };
+        });
+
+        guests.MapPatch("{id}", async Task<Results<
+            Ok<GuestResponse>,
+            ValidationProblem,
+            NotFound<GuestErrorResponse>,
+            Conflict<GuestErrorResponse>>> (
+            Guid id,
+            UpdateGuestChanges changes,
+            UpdateGuestHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(id, changes, cancellationToken);
+            return result switch
+            {
+                GuestResponse guest => TypedResults.Ok(guest),
+                GuestValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                GuestNotFound missing => TypedResults.NotFound(new GuestErrorResponse(missing.Message)),
+                GuestConflict conflict => TypedResults.Conflict(new GuestErrorResponse(conflict.Message))
             };
         });
     }
