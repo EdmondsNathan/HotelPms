@@ -54,5 +54,6 @@ if (app.Configuration.GetValue("HttpsRedirection:Enabled", true))
 // API
 app.MapReservationEndpoints();
 app.MapPropertyEndpoints();
+app.MapGuestEndpoints();
 
 app.Run();
