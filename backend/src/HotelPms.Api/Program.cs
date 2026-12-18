@@ -56,5 +56,6 @@ app.MapReservationEndpoints();
 app.MapPropertyEndpoints();
 app.MapGuestEndpoints();
 app.MapMembershipEndpoints();
+app.MapRoomTypeEndpoints();
 
 app.Run();
