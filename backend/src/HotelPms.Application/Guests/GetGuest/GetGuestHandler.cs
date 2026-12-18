@@ -20,7 +20,7 @@ public class GetGuestHandler(
             return new GuestValidationError(validation);
         }
 
-        var guest = await _dbContext.Properties.FindAsync(
+        var guest = await _dbContext.Guests.FindAsync(
             [query.Id],
             cancellationToken);
         if (guest is null)
