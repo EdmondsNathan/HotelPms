@@ -33,4 +33,14 @@ public class Guest
 
     // Ef Core Constructor
     private Guest() { }
+
+    // Methods
+    public void UpdateDetails(Name name, ContactInfo contactInfo)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(contactInfo);
+
+        Name = name;
+        ContactInfo = contactInfo;
+    }
 }
