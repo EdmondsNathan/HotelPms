@@ -5,6 +5,7 @@ using HotelPms.Application.Guests.UpdateGuest;
 using HotelPms.Application.Memberships.CreateMembership;
 using HotelPms.Application.Memberships.GetGuestMembership;
 using HotelPms.Application.Memberships.GetMembership;
+using HotelPms.Application.Memberships.UpdateMembership;
 using HotelPms.Application.Properties.GetProperty;
 using HotelPms.Application.Properties.GetPropertyReservations;
 using HotelPms.Application.Reservations;
@@ -79,6 +80,11 @@ public static class DependencyInjection
             IValidator<GetGuestMembershipQuery>,
             GetGuestMembershipQueryValidator>();
         services.AddScoped<GetGuestMembershipHandler>();
+
+        services.AddScoped<
+            IValidator<UpdateMembershipChanges>,
+            UpdateMembershipChangesValidator>();
+        services.AddScoped<UpdateMembershipHandler>();
 
         return services;
     }
