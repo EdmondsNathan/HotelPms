@@ -1,6 +1,7 @@
 using FluentValidation;
 using HotelPms.Application.Guests.CreateGuest;
 using HotelPms.Application.Guests.GetGuest;
+using HotelPms.Application.Guests.UpdateGuest;
 using HotelPms.Application.Properties.GetProperty;
 using HotelPms.Application.Properties.GetPropertyReservations;
 using HotelPms.Application.Reservations;
@@ -54,6 +55,11 @@ public static class DependencyInjection
             IValidator<GetGuestQuery>,
             GetGuestQueryValidator>();
         services.AddScoped<GetGuestHandler>();
+
+        services.AddScoped<
+            IValidator<UpdateGuestChanges>,
+            UpdateGuestChangesValidator>();
+        services.AddScoped<UpdateGuestHandler>();
 
         return services;
     }
