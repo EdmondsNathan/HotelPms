@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace HotelPms.Domain.ValueObjects;
@@ -17,6 +18,7 @@ public record Address
     public required string Country { get; init; }
 
     // Constructors
+    [SetsRequiredMembers]
     public Address(string line1, string? line2, string city, string? region, string? postalCode, string country)
     {
         // Validation
