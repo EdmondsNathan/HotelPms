@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace HotelPms.Application.Common.Inputs;
+namespace HotelPms.Application.Common.Inputs.Address;
 
 public record AddressInput
 {

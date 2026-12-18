@@ -1,4 +1,6 @@
-namespace HotelPms.Application.Common.Inputs;
+using HotelPms.Application.Common.Inputs.Address;
+
+namespace HotelPms.Application.Common.Inputs.ContactInfo;
 
 public record ContactInfoInput
 {

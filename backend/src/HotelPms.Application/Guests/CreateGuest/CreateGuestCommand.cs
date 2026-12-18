@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using HotelPms.Application.Common.Inputs;
+using HotelPms.Application.Common.Inputs.ContactInfo;
 
 namespace HotelPms.Application.Guests.CreateGuest;
 
