@@ -1,4 +1,5 @@
 using HotelPms.Application.Memberships;
+using HotelPms.Application.Memberships.CreateMembership;
 using HotelPms.Application.Memberships.GetGuestMembership;
 using HotelPms.Application.Memberships.GetMembership;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,6 +11,27 @@ public static class MembershipEndpoints
     public static void MapMembershipEndpoints(this IEndpointRouteBuilder app)
     {
         var memberships = app.MapGroup("/memberships");
+
+        app.MapPost("/guests/{id}/memberships", async Task<Results<
+            Created<CreateMembershipResponse>,
+            ValidationProblem,
+            NotFound<MembershipErrorResponse>,
+            Conflict<MembershipErrorResponse>>> (
+            Guid id,
+            CreateMembershipCommand command,
+            CreateMembershipHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(id, command, cancellationToken);
+            return result switch
+            {
+                Guid membershipId => TypedResults.Created($"/memberships/{membershipId}", new CreateMembershipResponse(membershipId)),
+                MembershipValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
+                MembershipConflict conflict => TypedResults.Conflict(new MembershipErrorResponse(conflict.Message))
+            };
+        });
 
         memberships.MapGet("{id}", async Task<Results<
             Ok<MembershipResponse>,
@@ -25,7 +47,8 @@ public static class MembershipEndpoints
                 MembershipResponse membership => TypedResults.Ok(membership),
                 MembershipValidationError validation => TypedResults.ValidationProblem(
                     validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message))
+                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
+                MembershipConflict => throw new InvalidOperationException("Getting a membership cannot return a conflict.")
             };
         });
 
@@ -43,10 +66,13 @@ public static class MembershipEndpoints
                 MembershipResponse membership => TypedResults.Ok(membership),
                 MembershipValidationError validation => TypedResults.ValidationProblem(
                     validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message))
+                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
+                MembershipConflict => throw new InvalidOperationException("Getting a guest membership cannot return a conflict.")
             };
         });
     }
+
+    private sealed record CreateMembershipResponse(Guid Id);
 
     private sealed record MembershipErrorResponse(string Message);
 }
