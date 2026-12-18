@@ -1,3 +1,4 @@
+using HotelPms.Domain.Enums;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,8 +11,8 @@ public static class DemoDataSeeder
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         // Keep these IDs in sync with the sample in HotelPms.Api.http.
-        await db.Database.ExecuteSqlRawAsync(
-            """
+        await db.Database.ExecuteSqlAsync(
+            $"""
             INSERT INTO "Properties" ("Id", "Name")
             VALUES ('10000000-0000-4000-8000-000000000001', 'Demo Hotel')
             ON CONFLICT ("Id") DO NOTHING;
@@ -31,7 +32,7 @@ public static class DemoDataSeeder
             INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "HousekeepingStatus")
             VALUES ('10000000-0000-4000-8000-000000000005',
                     '10000000-0000-4000-8000-000000000001',
-                    '10000000-0000-4000-8000-000000000002', 0)
+                    '10000000-0000-4000-8000-000000000002', {(int)HousekeepingStatus.Dirty})
             ON CONFLICT ("Id") DO NOTHING;
 
             WITH seeded_reservation AS (
@@ -40,19 +41,19 @@ public static class DemoDataSeeder
                 VALUES ('10000000-0000-4000-8000-000000000004',
                         '10000000-0000-4000-8000-000000000003',
                         '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-12', DATE '2026-12-13', 0),
+                        DATE '2026-12-12', DATE '2026-12-13', {(int)ReservationStatus.Upcoming}),
                        ('10000000-0000-4000-8000-000000000009',
                         '10000000-0000-4000-8000-000000000006',
                         '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-10', DATE '2026-12-14', 2),
+                        DATE '2026-12-10', DATE '2026-12-14', {(int)ReservationStatus.CheckedOut}),
                        ('10000000-0000-4000-8000-000000000010',
                         '10000000-0000-4000-8000-000000000007',
                         '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-19', DATE '2026-12-21', 0),
+                        DATE '2026-12-19', DATE '2026-12-21', {(int)ReservationStatus.Upcoming}),
                        ('10000000-0000-4000-8000-000000000011',
                         '10000000-0000-4000-8000-000000000008',
                         '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-27', DATE '2026-12-30', 3)
+                        DATE '2026-12-27', DATE '2026-12-30', {(int)ReservationStatus.Cancelled})
                 ON CONFLICT ("Id") DO NOTHING
                 RETURNING "Id", "DateIn", "DateOut"
             )

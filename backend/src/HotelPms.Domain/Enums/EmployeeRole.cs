@@ -2,7 +2,7 @@ namespace HotelPms.Domain.Enums;
 
 public enum EmployeeRole
 {
-    Manager,
-    Housekeeper,
-    Desk,
+    Manager = 10,
+    Housekeeper = 20,
+    Desk = 30,
 }
