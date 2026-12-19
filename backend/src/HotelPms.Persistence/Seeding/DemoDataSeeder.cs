@@ -29,10 +29,10 @@ public static class DemoDataSeeder
                    ('10000000-0000-4000-8000-000000000008', 'Sofia', 'Rivera', 'sofia.rivera@example.com')
             ON CONFLICT ("Id") DO NOTHING;
 
-            INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "HousekeepingStatus")
+            INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "RoomNumber", "HousekeepingStatus")
             VALUES ('10000000-0000-4000-8000-000000000005',
                     '10000000-0000-4000-8000-000000000001',
-                    '10000000-0000-4000-8000-000000000002', {(int)HousekeepingStatus.Dirty})
+                    '10000000-0000-4000-8000-000000000002', '101', {(int)HousekeepingStatus.Dirty})
             ON CONFLICT ("Id") DO NOTHING;
 
             WITH seeded_reservation AS (
