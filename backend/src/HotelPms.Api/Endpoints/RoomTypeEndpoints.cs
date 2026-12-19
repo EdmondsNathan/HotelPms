@@ -1,5 +1,6 @@
 using HotelPms.Application.RoomTypes;
 using HotelPms.Application.RoomTypes.CreateRoomType;
+using HotelPms.Application.RoomTypes.GetPropertyRoomTypes;
 using HotelPms.Application.RoomTypes.GetRoomType;
 using HotelPms.Application.RoomTypes.UpdateRoomType;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -70,6 +71,26 @@ public static class RoomTypeEndpoints
                 RoomTypeConflict => throw new InvalidOperationException("Updating a room type cannot return a conflict.")
             };
         });
+
+        app.MapGet("/properties/{id}/room-types", async Task<Results<
+            Ok<RoomTypeResponse[]>,
+            ValidationProblem,
+            NotFound<RoomTypeErrorResponse>>> (
+            Guid id,
+            GetPropertyRoomTypesHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(new GetPropertyRoomTypesQuery(id), cancellationToken);
+            return result switch
+            {
+                RoomTypeResponse[] propertyRoomTypes => TypedResults.Ok(propertyRoomTypes),
+                RoomTypeValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                RoomTypeNotFound missing => TypedResults.NotFound(new RoomTypeErrorResponse(missing.Message)),
+                RoomTypeConflict => throw new InvalidOperationException("Getting property room types cannot return a conflict.")
+            };
+        });
+    }
 
     private sealed record CreateRoomTypeResponse(Guid Id);
 
