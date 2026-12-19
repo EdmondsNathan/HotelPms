@@ -12,6 +12,11 @@ using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
+using HotelPms.Application.Rooms.CreateRoom;
+using HotelPms.Application.Rooms.GetPropertyRooms;
+using HotelPms.Application.Rooms.GetRoom;
+using HotelPms.Application.Rooms.GetRoomTypeRooms;
+using HotelPms.Application.Rooms.UpdateRoom;
 using HotelPms.Application.RoomTypes.CreateRoomType;
 using HotelPms.Application.RoomTypes.GetPropertyRoomTypes;
 using HotelPms.Application.RoomTypes.GetRoomType;
@@ -110,6 +115,32 @@ public static class DependencyInjection
             IValidator<UpdateRoomTypeChanges>,
             UpdateRoomTypeChangesValidator>();
         services.AddScoped<UpdateRoomTypeHandler>();
+
+        // Rooms
+        services.AddScoped<
+            IValidator<CreateRoomCommand>,
+            CreateRoomCommandValidator>();
+        services.AddScoped<CreateRoomHandler>();
+
+        services.AddScoped<
+            IValidator<GetRoomQuery>,
+            GetRoomQueryValidator>();
+        services.AddScoped<GetRoomHandler>();
+
+        services.AddScoped<
+            IValidator<GetRoomTypeRoomsQuery>,
+            GetRoomTypeRoomsQueryValidator>();
+        services.AddScoped<GetRoomTypeRoomsHandler>();
+
+        services.AddScoped<
+            IValidator<GetPropertyRoomsQuery>,
+            GetPropertyRoomsQueryValidator>();
+        services.AddScoped<GetPropertyRoomsHandler>();
+
+        services.AddScoped<
+            IValidator<UpdateRoomChanges>,
+            UpdateRoomChangesValidator>();
+        services.AddScoped<UpdateRoomHandler>();
 
         return services;
     }
