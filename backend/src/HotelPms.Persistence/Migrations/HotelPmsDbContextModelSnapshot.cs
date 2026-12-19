@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207235327_RemoveReservationPropertyId";
+    public override string LastMigrationId => "20261219074938_AddRoomNumber";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -243,14 +243,20 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("PropertyId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("RoomNumber")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
                 b.Property<Guid>("RoomTypeId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
 
-                b.HasIndex("PropertyId");
-
                 b.HasIndex("RoomTypeId");
+
+                b.HasIndex("PropertyId", "RoomNumber")
+                    .IsUnique();
 
                 b.ToTable("Rooms");
             });
