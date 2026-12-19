@@ -14,6 +14,7 @@ using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
 using HotelPms.Application.RoomTypes.CreateRoomType;
 using HotelPms.Application.RoomTypes.GetRoomType;
+using HotelPms.Application.RoomTypes.UpdateRoomType;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPms.Application;
@@ -98,6 +99,11 @@ public static class DependencyInjection
             IValidator<GetRoomTypeQuery>,
             GetRoomTypeQueryValidator>();
         services.AddScoped<GetRoomTypeHandler>();
+
+        services.AddScoped<
+            IValidator<UpdateRoomTypeChanges>,
+            UpdateRoomTypeChangesValidator>();
+        services.AddScoped<UpdateRoomTypeHandler>();
 
         return services;
     }
