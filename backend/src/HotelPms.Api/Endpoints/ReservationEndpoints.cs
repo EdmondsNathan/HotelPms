@@ -1,6 +1,6 @@
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
-using HotelPms.Application.Reservations.GetPropertyReservations;
+using HotelPms.Application.Reservations.SearchPropertyReservations;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
 using HotelPms.Domain.Enums;
@@ -80,8 +80,8 @@ public static class ReservationEndpoints
             ValidationProblem,
             NotFound<ReservationErrorResponse>>> (
             Guid id,
-            [AsParameters] GetPropertyReservationsParameters parameters,
-            GetPropertyReservationsHandler handler,
+            [AsParameters] SearchPropertyReservationsParameters parameters,
+            SearchPropertyReservationsHandler handler,
             CancellationToken cancellationToken) =>
         {
             var query = QueryFromParameters(id, parameters);
@@ -105,7 +105,7 @@ public static class ReservationEndpoints
 
     private sealed record ReservationErrorResponse(string Message);
 
-    private sealed record GetPropertyReservationsParameters(
+    private sealed record SearchPropertyReservationsParameters(
         [FromQuery] DateOnly StartDate,
         [FromQuery] DateOnly EndDate,
         [FromQuery] string? GuestName = null,
@@ -116,9 +116,9 @@ public static class ReservationEndpoints
         [FromQuery] int Page = 1,
         [FromQuery] int PageSize = 50);
 
-    private static GetPropertyReservationsQuery QueryFromParameters(
+    private static SearchPropertyReservationsQuery QueryFromParameters(
         Guid id,
-        GetPropertyReservationsParameters parameters) => new(
+        SearchPropertyReservationsParameters parameters) => new(
             id,
             parameters.StartDate,
             parameters.EndDate,

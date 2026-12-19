@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  GetPropertyReservations,
-  type GetPropertyReservationsResult,
+  SearchPropertyReservations,
+  type SearchPropertyReservationsResult,
   type PropertyReservationsQuery,
-} from "../../api/properties/get-property-reservations";
+} from "../../api/properties/search-property-reservations";
 import ReservationTable from "../reservations/reservation-table";
 
 type PropertyReservationResultsProps = {
@@ -27,13 +27,13 @@ function PaginatedReservationResults(
   { propertyId, query }: PropertyReservationResultsProps
 ) {
   const [page, setPage] = useState(query.Page ?? 1)
-  const [result, setResult] = useState<GetPropertyReservationsResult | null>(null)
+  const [result, setResult] = useState<SearchPropertyReservationsResult | null>(null)
 
   useEffect(() => {
     let ignore = false
 
     async function loadQuery() {
-      const result = await GetPropertyReservations(propertyId, { ...query, Page: page })
+      const result = await SearchPropertyReservations(propertyId, { ...query, Page: page })
 
       if (!ignore) {
         setResult(result)

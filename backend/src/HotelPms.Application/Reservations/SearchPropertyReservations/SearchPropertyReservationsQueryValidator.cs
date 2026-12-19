@@ -1,11 +1,11 @@
 using FluentValidation;
 
-namespace HotelPms.Application.Reservations.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
-public class GetPropertyReservationsQueryValidator
-    : AbstractValidator<GetPropertyReservationsQuery>
+public class SearchPropertyReservationsQueryValidator
+    : AbstractValidator<SearchPropertyReservationsQuery>
 {
-    public GetPropertyReservationsQueryValidator()
+    public SearchPropertyReservationsQueryValidator()
     {
         RuleFor(x => x.Id)
             .NotEmpty()

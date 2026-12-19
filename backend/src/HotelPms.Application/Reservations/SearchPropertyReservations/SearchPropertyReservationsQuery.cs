@@ -1,8 +1,8 @@
 using HotelPms.Domain.Enums;
 
-namespace HotelPms.Application.Reservations.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
-public record GetPropertyReservationsQuery(
+public record SearchPropertyReservationsQuery(
     Guid Id,
     // Required Filters
     DateOnly StartDate,

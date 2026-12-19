@@ -4,17 +4,17 @@ using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
-namespace HotelPms.Application.Reservations.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
-public class GetPropertyReservationsHandler(
+public class SearchPropertyReservationsHandler(
     HotelPmsDbContext dbContext,
-    IValidator<GetPropertyReservationsQuery> validator)
+    IValidator<SearchPropertyReservationsQuery> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
-    private readonly IValidator<GetPropertyReservationsQuery> _validator = validator;
+    private readonly IValidator<SearchPropertyReservationsQuery> _validator = validator;
 
     public async Task<ReservationResult<PropertyReservationsResponse>> HandleAsync(
-        GetPropertyReservationsQuery query,
+        SearchPropertyReservationsQuery query,
         CancellationToken cancellationToken = default)
     {
         // Validation
@@ -68,7 +68,7 @@ public class GetPropertyReservationsHandler(
             hasNextPage);
     }
 
-    private static IQueryable<Reservation> ApplyFilters(IQueryable<Reservation> reservations, GetPropertyReservationsQuery query)
+    private static IQueryable<Reservation> ApplyFilters(IQueryable<Reservation> reservations, SearchPropertyReservationsQuery query)
     {
         // Required Filters
         reservations = reservations.Where(r =>
@@ -100,7 +100,7 @@ public class GetPropertyReservationsHandler(
 
     private static IOrderedQueryable<Reservation> ApplySorting(
         IQueryable<Reservation> reservations,
-        GetPropertyReservationsQuery query)
+        SearchPropertyReservationsQuery query)
     {
         return (query.OrderBy switch
         {

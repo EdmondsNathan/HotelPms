@@ -7,14 +7,14 @@ export type PropertyReservationsQuery = paths['/properties/{id}/reservations']['
 
 export type PropertyReservationsResponse = components['schemas']['PropertyReservationsResponse']
 
-export type GetPropertyReservationsError = RequestWithDataError
+export type SearchPropertyReservationsError = RequestWithDataError
 
-export type GetPropertyReservationsResult = Result<PropertyReservationsResponse, GetPropertyReservationsError>
+export type SearchPropertyReservationsResult = Result<PropertyReservationsResponse, SearchPropertyReservationsError>
 
-export function GetPropertyReservations(
+export function SearchPropertyReservations(
   id: string,
   query: PropertyReservationsQuery
-): Promise<GetPropertyReservationsResult> {
+): Promise<SearchPropertyReservationsResult> {
   return requestWithData(() =>
     api.GET('/properties/{id}/reservations', {
       params: { path: { id }, query },

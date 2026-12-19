@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HotelPms.Api.Tests.Endpoints.Reservations;
 
 [Collection("PostgreSQL integration tests")]
-public class GetPropertyReservationsTests(PostgresTestFixture fixture)
+public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 {
     private const string DateRange = "startDate=2026-12-10&endDate=2026-12-20";
 
