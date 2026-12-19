@@ -7,7 +7,7 @@ using HotelPms.Persistence.Context;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace HotelPms.Api.Tests.Endpoints.Properties;
+namespace HotelPms.Api.Tests.Endpoints.Reservations;
 
 [Collection("PostgreSQL integration tests")]
 public class GetPropertyReservationsTests(PostgresTestFixture fixture)

@@ -1,4 +1,4 @@
-namespace HotelPms.Application.Properties.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.GetPropertyReservations;
 
 public enum ReservationsOrderBy {
     DateIn,

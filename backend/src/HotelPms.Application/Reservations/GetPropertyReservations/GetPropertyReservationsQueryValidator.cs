@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace HotelPms.Application.Properties.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.GetPropertyReservations;
 
 public class GetPropertyReservationsQueryValidator
     : AbstractValidator<GetPropertyReservationsQuery>

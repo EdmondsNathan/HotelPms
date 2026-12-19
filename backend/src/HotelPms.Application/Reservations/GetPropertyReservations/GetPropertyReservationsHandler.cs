@@ -1,11 +1,10 @@
 using System.Linq.Expressions;
 using FluentValidation;
-using HotelPms.Application.Reservations;
 using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
-namespace HotelPms.Application.Properties.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.GetPropertyReservations;
 
 public class GetPropertyReservationsHandler(
     HotelPmsDbContext dbContext,
@@ -14,7 +13,7 @@ public class GetPropertyReservationsHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetPropertyReservationsQuery> _validator = validator;
 
-    public async Task<PropertyResult<PropertyReservationsResponse>> HandleAsync(
+    public async Task<ReservationResult<PropertyReservationsResponse>> HandleAsync(
         GetPropertyReservationsQuery query,
         CancellationToken cancellationToken = default)
     {
@@ -22,7 +21,7 @@ public class GetPropertyReservationsHandler(
         var validation = await _validator.ValidateAsync(query, cancellationToken);
         if (!validation.IsValid)
         {
-            return new PropertyValidationError(validation);
+            return new ReservationValidationError(validation);
         }
 
         // Create Queryable
@@ -59,7 +58,7 @@ public class GetPropertyReservationsHandler(
                 p => p.Id == query.Id,
                 cancellationToken))
         {
-            return new PropertyNotFound($"Property {query.Id} was not found.");
+            return new ReservationNotFound($"Property {query.Id} was not found.");
         }
 
         return new PropertyReservationsResponse(

@@ -7,9 +7,9 @@ using HotelPms.Application.Memberships.GetGuestMembership;
 using HotelPms.Application.Memberships.GetMembership;
 using HotelPms.Application.Memberships.UpdateMembership;
 using HotelPms.Application.Properties.GetProperty;
-using HotelPms.Application.Properties.GetPropertyReservations;
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
+using HotelPms.Application.Reservations.GetPropertyReservations;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
 using HotelPms.Application.Rooms.CreateRoom;
@@ -41,6 +41,11 @@ public static class DependencyInjection
         services.AddScoped<GetReservationHandler>();
 
         services.AddScoped<
+            IValidator<GetPropertyReservationsQuery>,
+            GetPropertyReservationsQueryValidator>();
+        services.AddScoped<GetPropertyReservationsHandler>();
+
+        services.AddScoped<
             IValidator<UpdateReservationChanges>,
             UpdateReservationChangesValidator>();
         services.AddScoped<UpdateReservationHandler>();
@@ -52,11 +57,6 @@ public static class DependencyInjection
             IValidator<GetPropertyQuery>,
             GetPropertyQueryValidator>();
         services.AddScoped<GetPropertyHandler>();
-
-        services.AddScoped<
-            IValidator<GetPropertyReservationsQuery>,
-            GetPropertyReservationsQueryValidator>();
-        services.AddScoped<GetPropertyReservationsHandler>();
 
         // Guests
         services.AddScoped<

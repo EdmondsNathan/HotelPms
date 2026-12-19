@@ -1,6 +1,6 @@
 using HotelPms.Domain.Enums;
 
-namespace HotelPms.Application.Properties.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.GetPropertyReservations;
 
 public record GetPropertyReservationsQuery(
     Guid Id,

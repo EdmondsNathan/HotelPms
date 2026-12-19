@@ -1,6 +1,4 @@
-using HotelPms.Application.Reservations;
-
-namespace HotelPms.Application.Properties.GetPropertyReservations;
+namespace HotelPms.Application.Reservations.GetPropertyReservations;
 
 public sealed record PropertyReservationsResponse(
     IReadOnlyList<ReservationResponse> Items,

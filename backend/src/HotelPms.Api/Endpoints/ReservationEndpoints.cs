@@ -1,8 +1,11 @@
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
+using HotelPms.Application.Reservations.GetPropertyReservations;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
+using HotelPms.Domain.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HotelPms.Api.Endpoints;
 
@@ -71,9 +74,59 @@ public static class ReservationEndpoints
                 ReservationConflict conflict => TypedResults.Conflict(new ReservationErrorResponse(conflict.Message))
             };
         });
+
+        app.MapGet("/properties/{id}/reservations", async Task<Results<
+            Ok<PropertyReservationsResponse>,
+            ValidationProblem,
+            NotFound<ReservationErrorResponse>>> (
+            Guid id,
+            [AsParameters] GetPropertyReservationsParameters parameters,
+            GetPropertyReservationsHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var query = QueryFromParameters(id, parameters);
+
+            var result = await handler.HandleAsync(
+                query,
+                cancellationToken);
+            return result switch
+            {
+                PropertyReservationsResponse propertyReservations => TypedResults.Ok(propertyReservations),
+                ReservationValidationError validation => TypedResults.ValidationProblem(
+                    validation.Errors.ToDictionary()),
+                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
+                ReservationConflict => throw new InvalidOperationException(
+                    "Getting property reservations cannot return a conflict.")
+            };
+        });
     }
 
     private sealed record CreateReservationResponse(Guid Id);
 
     private sealed record ReservationErrorResponse(string Message);
+
+    private sealed record GetPropertyReservationsParameters(
+        [FromQuery] DateOnly StartDate,
+        [FromQuery] DateOnly EndDate,
+        [FromQuery] string? GuestName = null,
+        [FromQuery] Guid? MembershipId = null,
+        [FromQuery] ReservationStatus[]? Statuses = null,
+        [FromQuery] ReservationsOrderBy OrderBy = ReservationsOrderBy.DateIn,
+        [FromQuery] bool Descending = false,
+        [FromQuery] int Page = 1,
+        [FromQuery] int PageSize = 50);
+
+    private static GetPropertyReservationsQuery QueryFromParameters(
+        Guid id,
+        GetPropertyReservationsParameters parameters) => new(
+            id,
+            parameters.StartDate,
+            parameters.EndDate,
+            GuestName: parameters.GuestName,
+            MembershipId: parameters.MembershipId,
+            Statuses: parameters.Statuses,
+            OrderBy: parameters.OrderBy,
+            Descending: parameters.Descending,
+            Page: parameters.Page,
+            PageSize: parameters.PageSize);
 }
