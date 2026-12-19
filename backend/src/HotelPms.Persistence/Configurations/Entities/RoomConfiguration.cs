@@ -15,6 +15,8 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(r => r.Id).ValueGeneratedNever();
 
         // Scalar Properties
+        builder.Property(r => r.RoomNumber).HasMaxLength(Room.MaxRoomNumberLength);
+        builder.HasIndex(r => new { r.PropertyId, r.RoomNumber }).IsUnique();
         builder.Property(r => r.HousekeepingStatus);
 
         // Relationships

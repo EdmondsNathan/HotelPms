@@ -4,10 +4,14 @@ namespace HotelPms.Domain.Entities;
 
 public class Room
 {
+    // Constants
+    public const int MaxRoomNumberLength = 20;
+
     // Identity
     public Guid Id { get; private set; }
 
     // Scalar Properties
+    public string RoomNumber { get; private set; } = null!;
     public HousekeepingStatus HousekeepingStatus { get; private set; }
 
     // Relationships
@@ -19,10 +23,14 @@ public class Room
 
     // Constructors
     public Room(
+        string roomNumber,
         HousekeepingStatus housekeepingStatus,
         RoomType roomType, Property property)
     {
         // Validation
+        ArgumentException.ThrowIfNullOrWhiteSpace(roomNumber);
+        roomNumber = roomNumber.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(roomNumber.Length, MaxRoomNumberLength, nameof(roomNumber));
         ArgumentNullException.ThrowIfNull(roomType);
         ArgumentNullException.ThrowIfNull(property);
 
@@ -38,6 +46,7 @@ public class Room
 
         // Construction
         Id = Guid.CreateVersion7();
+        RoomNumber = roomNumber;
         HousekeepingStatus = housekeepingStatus;
         RoomType = roomType;
         RoomTypeId = roomType.Id;
