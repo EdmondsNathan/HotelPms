@@ -263,7 +263,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
     {
         var property = new Property("Test Hotel");
         var roomType = new RoomType(property, "King", "One king bed", 2);
-        var room = new Room(HousekeepingStatus.Clean, roomType, property);
+        var room = new Room("101", HousekeepingStatus.Clean, roomType, property);
         var reservation = new Reservation(CreateGuest(), roomType, DateIn, DateOut, CreateRates(), status, room);
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -282,7 +282,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
             db.Attach(property);
         }
 
-        db.Rooms.Add(new Room(HousekeepingStatus.Clean, roomType, property));
+        db.Rooms.Add(new Room("102", HousekeepingStatus.Clean, roomType, property));
         await db.SaveChangesAsync();
         return roomType;
     }

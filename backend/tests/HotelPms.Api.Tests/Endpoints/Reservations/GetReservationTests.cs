@@ -20,7 +20,7 @@ public class GetReservationTests(PostgresTestFixture fixture)
             new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
         var property = new Property("Test Hotel");
         var roomType = new RoomType(property, "King", "One king bed", 2);
-        var room = new Room(HousekeepingStatus.Clean, roomType, property);
+        var room = new Room("101", HousekeepingStatus.Clean, roomType, property);
         var dateIn = new DateOnly(2026, 12, 3);
         var dateOut = dateIn.AddDays(1);
         var rate = new Rate

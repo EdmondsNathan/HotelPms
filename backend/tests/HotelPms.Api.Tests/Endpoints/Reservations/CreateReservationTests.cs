@@ -168,7 +168,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-        db.AddRange(guest, property, roomType, new Room(HousekeepingStatus.Clean, roomType, property));
+        db.AddRange(guest, property, roomType, new Room("101", HousekeepingStatus.Clean, roomType, property));
         await db.SaveChangesAsync();
 
         return (guest.Id, roomType.Id);
