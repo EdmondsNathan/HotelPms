@@ -27,12 +27,7 @@ public class RoomType
     {
         // Validation
         ArgumentNullException.ThrowIfNull(property);
-        ArgumentException.ThrowIfNullOrEmpty(name);
-        ArgumentException.ThrowIfNullOrEmpty(description);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOccupancy);
-
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, MaxNameLength, nameof(name));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(description.Length, MaxDescriptionLength, nameof(description));
+        UpdateDetails(name, description, maxOccupancy);
 
         // Construction
         // Primary Key
@@ -41,13 +36,23 @@ public class RoomType
         // Relationships
         Property = property;
         PropertyId = property.Id;
-
-        // Value Objects
-        Name = name;
-        Description = description;
-        MaxOccupancy = maxOccupancy;
     }
 
     // Ef Core Constructor
     private RoomType() { }
+
+    // Methods
+    public void UpdateDetails(string name, string description, int maxOccupancy)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(description);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOccupancy);
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, MaxNameLength, nameof(name));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(description.Length, MaxDescriptionLength, nameof(description));
+
+        Name = name;
+        Description = description;
+        MaxOccupancy = maxOccupancy;
+    }
 }
