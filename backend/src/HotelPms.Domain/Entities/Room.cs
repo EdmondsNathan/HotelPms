@@ -28,9 +28,7 @@ public class Room
         RoomType roomType, Property property)
     {
         // Validation
-        ArgumentException.ThrowIfNullOrWhiteSpace(roomNumber);
-        roomNumber = roomNumber.Trim();
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(roomNumber.Length, MaxRoomNumberLength, nameof(roomNumber));
+        UpdateDetails(roomNumber, housekeepingStatus);
         ArgumentNullException.ThrowIfNull(roomType);
         ArgumentNullException.ThrowIfNull(property);
 
@@ -39,15 +37,8 @@ public class Room
             throw new ArgumentException("RoomType must belong to property.", nameof(roomType));
         }
 
-        if (!Enum.IsDefined(housekeepingStatus))
-        {
-            throw new ArgumentOutOfRangeException(nameof(housekeepingStatus));
-        }
-
         // Construction
         Id = Guid.CreateVersion7();
-        RoomNumber = roomNumber;
-        HousekeepingStatus = housekeepingStatus;
         RoomType = roomType;
         RoomTypeId = roomType.Id;
         Property = property;
@@ -56,4 +47,20 @@ public class Room
 
     // Ef Core Constructor
     private Room() { }
+
+    // Methods
+    public void UpdateDetails(string roomNumber, HousekeepingStatus housekeepingStatus)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(roomNumber);
+        roomNumber = roomNumber.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(roomNumber.Length, MaxRoomNumberLength, nameof(roomNumber));
+
+        if (!Enum.IsDefined(housekeepingStatus))
+        {
+            throw new ArgumentOutOfRangeException(nameof(housekeepingStatus));
+        }
+
+        RoomNumber = roomNumber;
+        HousekeepingStatus = housekeepingStatus;
+    }
 }
