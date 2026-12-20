@@ -1,20 +1,29 @@
-import PropertyReservationResults from './features/properties/property-reservation-results'
+import { useEffect, useState } from 'react'
+import MainMenu from './features/main-menu/main-menu';
+import { getProperty } from './api/properties/get-property'
 
 const demoPropertyId = '10000000-0000-4000-8000-000000000001'
-const query = {
-  StartDate: '2026-12-01',
-  EndDate: '2026-12-31',
-  // GuestName: 'Doe',
-  // MembershipId: ,
-  // Statuses: [0],
-  // OrderBy: 2,
-  // Descending: true,
-  Page: 1,
-  PageSize: 2,
-}
 
 export default function App() {
+  const [propertyName, setPropertyName] = useState('Loading property…')
+
+  useEffect(() => {
+    let ignore = false
+
+    async function loadProperty() {
+      const result = await getProperty(demoPropertyId)
+
+      if (!ignore) {
+        setPropertyName(result.ok ? result.value.name : 'Property unavailable')
+      }
+    }
+
+    void loadProperty()
+
+    return () => { ignore = true }
+  }, [])
+
   return (
-    <PropertyReservationResults propertyId = { demoPropertyId } query = { query } />
+    <MainMenu propertyName={propertyName} />
   )
 }
