@@ -1,0 +1,112 @@
+.menu-workspace {
+  --menu-border: 1px solid #2c405a;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.menu-header {
+  border-bottom: var(--menu-border);
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.menu-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.menu-container {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.menu-container section {
+  flex: 0 1 19rem;
+  min-width: 0;
+  max-width: 100%;
+  border: var(--menu-border);
+  border-radius: 0.375rem;
+  background-color: #131f32;
+  overflow: hidden;
+}
+
+.menu-container section:last-child {
+  border-color: #527da6;
+}
+
+.menu-container h2 {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-bottom: var(--menu-border);
+  color: #b5c6db;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.menu-container section:last-child h2 {
+  color: #92c9f7;
+}
+
+.menu-container ol {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+}
+
+.menu-container button {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: #dce6f3;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-number {
+  flex: 0 0 1.4rem;
+  color: #849cb9;
+}
+
+.menu-chevron {
+  margin-left: auto;
+  color: #849cb9;
+}
+
+.menu-container button:hover {
+  background-color: #20334d;
+  border-color: #3d5878;
+}
+
+.menu-container button.selected {
+  background-color: #243e5c;
+  color: #e5f1ff;
+  border-color: #426388;
+}
+
+.menu-container section:last-child button.selected {
+  background-color: #9cccf4;
+  color: #101d2f;
+  border-color: #9cccf4;
+}
+
+.menu-container section:last-child button.selected .menu-number,
+.menu-container section:last-child button.selected .menu-chevron {
+  color: inherit;
+}
+
+.menu-container button:focus-visible {
+  outline: 2px solid #d6ebff;
+  outline-offset: -3px;
+}
