@@ -51,18 +51,45 @@ const mainMenu: Menu = {
 export default function MainMenu({ propertyName }: { propertyName: string }) {
   const [openMenus, setOpenMenus] = useState<OpenMenu[]>([{ menu: mainMenu, selection: 0 }])
 
+  function selectItem(menuIndex: number, itemIndex: number) {
+    const openMenu = openMenus[menuIndex]
+    const item = openMenu?.menu.items[itemIndex]
+
+    if (!openMenu || !item) return
+
+    const next = [
+      ...openMenus.slice(0, menuIndex),
+      { ...openMenu, selection: itemIndex },
+    ]
+
+    if (typeof item.destination === 'string') {
+      setOpenMenus(next)
+      openScreen(item.destination)
+    } else {
+      openSubmenu(next, item.destination)
+    }
+  }
+
+  function openSubmenu(menus: OpenMenu[], submenu: Menu) {
+    setOpenMenus([...menus, { menu: submenu, selection: 0 }])
+  }
+
+  function openScreen(_screen: Screen) {
+    // TODO: Open the selected screen.
+  }
+
   return (
     <main className="menu-workspace">
       <header className="menu-header">
         <h1>{propertyName}</h1>
       </header>
       <div className="menu-container">
-        {openMenus.map(menu => renderMenu(menu))}
+        {openMenus.map((openMenu, menuIndex) => renderMenu(openMenu, menuIndex))}
       </div>
     </main>
   )
 
-  function renderMenu(openMenu: OpenMenu) {
+  function renderMenu(openMenu: OpenMenu, menuIndex: number) {
     const menu = openMenu.menu
     const selection = openMenu.selection
     return (
@@ -71,7 +98,11 @@ export default function MainMenu({ propertyName }: { propertyName: string }) {
         <ol>
           {menu.items.map((item, index) => (
             <li key={index}>
-              <button type="button" className={index === selection ? 'selected' : undefined}>
+              <button
+                type="button"
+                className={index === selection ? 'selected' : undefined}
+                onClick={() => selectItem(menuIndex, index)}
+              >
                 <span className="menu-number">{index + 1}.</span>
                 <span>{item.label}</span>
                 {typeof item.destination !== 'string' && (
