@@ -1,7 +1,8 @@
-import type { RefObject } from 'react'
+import type { ReactElement, RefObject } from 'react'
 import type { Screen } from '../main-menu/main-menu'
 import PropertyReservationResults from '../properties/property-reservation-results'
 
+// Workspace Types
 export type ActiveScreen = {
   screen: Screen
   label: string
@@ -22,17 +23,35 @@ const demoQuery = {
 }
 
 export default function Workspace({ activeScreen, propertyId, workspaceRef }: WorkspaceProps) {
+  // Workspace Layout
   return (
     <main className="workspace" ref={workspaceRef} tabIndex={-1} aria-label={activeScreen.label}>
       <h2>{activeScreen.label}</h2>
-      {activeScreen.screen === 'reservations/search' ? (
-        <>
-          <p>Demo date range: December 1–31, 2026</p>
-          <PropertyReservationResults propertyId={propertyId} query={demoQuery} />
-        </>
-      ) : (
-        <p>This screen is under development.</p>
-      )}
+      {renderScreen(activeScreen.screen)}
     </main>
   )
+
+  // Render Selected Screen
+  function renderScreen(screen: Screen): ReactElement {
+    switch (screen) {
+      // Reservation Search
+      case 'reservations/search':
+        return (
+          <>
+            <p>Demo date range: December 1–31, 2026</p>
+            <PropertyReservationResults propertyId={propertyId} query={demoQuery} />
+          </>
+        )
+
+      // Render Placeholders
+      case 'reservations/checkins':
+      case 'reservations/checkouts':
+      case 'reservations/inhouse':
+      case 'rooms/all':
+      case 'rooms/dirty':
+      case 'rooms/clean':
+      case 'rooms/out-of-order':
+        return <p>This screen is under development.</p>
+    }
+  }
 }
