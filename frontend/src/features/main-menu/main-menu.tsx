@@ -4,10 +4,10 @@ import { useLayoutEffect, useState, type KeyboardEvent, type RefObject } from 'r
 // Menu Types
 type Menu = {
   heading: string
-  items: MenuItem[]
+  buttons: Button[]
 }
 
-type MenuItem = {
+type Button = {
   label: string
   destination: Menu | Screen
 }
@@ -24,7 +24,7 @@ export type Screen =
 // Menu Definitions
 const reservationsMenu: Menu = {
   heading: 'Reservations',
-  items: [
+  buttons: [
     { label: 'Check Ins', destination: 'reservations/checkins' },
     { label: 'Checkouts', destination: 'reservations/checkouts' },
     { label: 'In House', destination: 'reservations/inhouse' },
@@ -34,7 +34,7 @@ const reservationsMenu: Menu = {
 
 const roomsMenu: Menu = {
   heading: 'Rooms',
-  items: [
+  buttons: [
     { label: 'All', destination: 'rooms/all' },
     { label: 'Dirty', destination: 'rooms/dirty' },
     { label: 'Clean', destination: 'rooms/clean' },
@@ -44,7 +44,7 @@ const roomsMenu: Menu = {
 
 const mainMenu: Menu = {
   heading: 'Main Menu',
-  items: [
+  buttons: [
     { label: 'Reservations', destination: reservationsMenu },
     { label: 'Rooms', destination: roomsMenu },
   ]
@@ -79,11 +79,11 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
       case 'ArrowUp':
       case 'ArrowDown': {
         event.preventDefault()
-        const itemCount = activeMenu.menu.items.length
-        if (itemCount === 0) return
+        const buttonCount = activeMenu.menu.buttons.length
+        if (buttonCount === 0) return
 
         const direction = event.key === 'ArrowUp' ? -1 : 1
-        const selection = (activeMenu.selection + direction + itemCount) % itemCount
+        const selection = (activeMenu.selection + direction + buttonCount) % buttonCount
 
         setOpenMenus([...openMenus.slice(0, menuIndex), { ...activeMenu, selection }])
         break
@@ -92,7 +92,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
       case 'ArrowRight':
       case 'Enter':
         event.preventDefault()
-        if (!event.repeat) selectItem(menuIndex, activeMenu.selection)
+        if (!event.repeat) selectButton(menuIndex, activeMenu.selection)
         break
 
       // Return to Parent
@@ -105,34 +105,34 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
       // Number Shortcuts
       default:
         if (/^[1-9]$/.test(event.key)) {
-          const itemIndex = Number(event.key) - 1
+          const buttonIndex = Number(event.key) - 1
           event.preventDefault()
-          if (!event.repeat) selectItem(menuIndex, itemIndex)
+          if (!event.repeat) selectButton(menuIndex, buttonIndex)
         }
     }
   }
 
-  function selectItem(menuIndex: number, itemIndex: number) {
-    // Resolve Item
+  function selectButton(menuIndex: number, buttonIndex: number) {
+    // Resolve Button
     const openMenu = openMenus[menuIndex]
-    const item = openMenu?.menu.items[itemIndex]
+    const button = openMenu?.menu.buttons[buttonIndex]
 
-    if (!openMenu || !item) return
+    if (!openMenu || !button) return
 
     // Update Menu Stack
     const next = [
       ...openMenus.slice(0, menuIndex),
-      { ...openMenu, selection: itemIndex },
+      { ...openMenu, selection: buttonIndex },
     ]
 
     // Open Destination
-    if (typeof item.destination === 'string') {
+    if (typeof button.destination === 'string') {
       // Hide all but main menu and highlight first button
       setOpenMenus(next.slice(0, 1))
 
-      onSelectScreen(item.destination, item.label)
+      onSelectScreen(button.destination, button.label)
     } else {
-      openSubmenu(next, item.destination)
+      openSubmenu(next, button.destination)
     }
   }
 
@@ -154,18 +154,18 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
       <section key={menu.heading}>
         <h2>{menu.heading}</h2>
         <ol>
-          {menu.items.map((item, index) => (
+          {menu.buttons.map((button, index) => (
             <li key={index}>
               <button
                 type="button"
                 className={index === selection ? 'selected' : undefined}
                 ref={menuIndex === openMenus.length - 1 && index === selection ? activeButton : undefined}
                 tabIndex={menuIndex === openMenus.length - 1 && index === selection ? 0 : -1}
-                onClick={() => selectItem(menuIndex, index)}
+                onClick={() => selectButton(menuIndex, index)}
               >
                 <span className="menu-number">{index + 1}.</span>
-                <span>{item.label}</span>
-                {typeof item.destination !== 'string' && (
+                <span>{button.label}</span>
+                {typeof button.destination !== 'string' && (
                   <span className="menu-chevron" aria-hidden="true">›</span>
                 )}
               </button>
