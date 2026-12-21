@@ -32,5 +32,4 @@
 
 ## Design Notes
 
-- [Domain model](notes/domain.md)
 - [Frontend interaction design](frontend/docs/interaction-design.md)
