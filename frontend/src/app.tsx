@@ -14,11 +14,33 @@ export default function App() {
   // Focus References
   const activeButton = useRef<HTMLButtonElement>(null)
   const workspace = useRef<HTMLElement>(null)
+  const lastFocused = useRef<HTMLElement | null>(null)
 
   // Focus Workspace
   useLayoutEffect(() => {
-    if (activeScreen) workspace.current?.focus()
+    if (activeScreen) {
+      workspace.current?.focus()
+      lastFocused.current = workspace.current
+    }
   }, [activeScreen])
+
+  // Preserve Keyboard Context After Background Clicks
+  function preserveKeyboardContext(event: React.MouseEvent<HTMLDivElement>) {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest('a, button, input, select, textarea, [contenteditable="true"], [tabindex]:not([tabindex="-1"])')) return
+
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement) {
+      lastFocused.current = focused
+    }
+
+    const restoreTarget = lastFocused.current?.isConnected &&
+      !(lastFocused.current instanceof HTMLButtonElement && lastFocused.current.disabled)
+      ? lastFocused.current
+      : (activeScreen ? workspace.current : activeButton.current)
+    restoreTarget?.focus({ preventScroll: true })
+  }
 
   // Global Escape Handling
   useEffect(() => {
@@ -60,7 +82,9 @@ export default function App() {
 
   // Application Layout
   return (
-    <div className="app-shell">
+    <div className="app-shell" onClick={preserveKeyboardContext} onFocusCapture={(event) => {
+      if (event.target instanceof HTMLElement) lastFocused.current = event.target
+    }}>
       <header className="app-header">
         <h1>{propertyName}</h1>
       </header>

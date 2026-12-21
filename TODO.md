@@ -9,7 +9,6 @@
 
 ## To Do
 
-- [ ] Clicking on menus should put keyboard focus in that window
 - [ ] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 - [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 - [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
@@ -19,7 +18,7 @@
 
 ## In Progress
 
-- [ ] Preserve keyboard control after background clicks.
+- [ ] Clicking on menus should put keyboard focus in that window
 
 ## Review
 
@@ -28,6 +27,7 @@
 - [x] Build numbered, cascading menus with keyboard and mouse navigation.
 - [x] Add the persistent property header and workspace layout.
 - [x] Refactor workspace screen rendering into a switch statement.
+- [x] Preserve keyboard control after background clicks.
 
 ## Design Notes
 
