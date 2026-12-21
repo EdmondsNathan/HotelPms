@@ -9,18 +9,17 @@
 
 ## To Do
 
-- [ ] Preserve keyboard control after background clicks.
-- [ ] Add the bottom status bar with context-sensitive keyboard shortcuts.
-- [ ] Build the advanced reservation search form with its own query state.
-- [ ] Add keyboard row selection, pagination, and record navigation to reservation results.
-- [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
+- [ ] Clicking on menus should put keyboard focus in that window
+- [ ] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 - [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 - [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
-- [ ] Clicking on menus should put keyboard focus in that window
+- [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
+- [ ] Add keyboard row selection, pagination, and record navigation to reservation results.
+- [ ] Build the advanced reservation search form with its own query state.
 
 ## In Progress
 
-- [ ] Finish persistent workspace navigation and screen implementations.
+- [ ] Preserve keyboard control after background clicks.
 
 ## Review
 
