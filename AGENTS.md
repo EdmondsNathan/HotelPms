@@ -7,3 +7,10 @@
 - Make routine, reversible implementation decisions independently within the agreed design.
 - Explain unfamiliar concepts when asked and help the user understand how the implementation works.
 - Keep implementation summaries concise while identifying significant changes and their rationale.
+
+## Model delegation
+
+- Use Sol for architectural decisions, feature planning, complex debugging, and consequential code reviews.
+- Delegate well-defined implementation tasks to Luna.
+- Provide delegated agents with relevant context, implementation requirements, and acceptance criteria.
+- Escalate unresolved design decisions and complex implementation problems to Sol.
