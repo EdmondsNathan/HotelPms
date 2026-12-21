@@ -12,5 +12,7 @@
 
 - Use Sol for architectural decisions, feature planning, complex debugging, and consequential code reviews.
 - Delegate well-defined implementation tasks to Luna.
+- Delegate when it meaningfully improves cost, speed, or quality.
+- Handle trivial changes directly when delegation would introduce unnecessary overhead.
 - Provide delegated agents with relevant context, implementation requirements, and acceptance criteria.
 - Escalate unresolved design decisions and complex implementation problems to Sol.
