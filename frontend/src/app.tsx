@@ -1,12 +1,42 @@
-import { useEffect, useState } from 'react'
-import MainMenu from './features/main-menu/main-menu';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
+import Workspace, { type ActiveScreen } from './features/workspace/workspace'
+import './app.css'
 
 const demoPropertyId = '10000000-0000-4000-8000-000000000001'
 
 export default function App() {
+  // State
   const [propertyName, setPropertyName] = useState('Loading property…')
+  const [activeScreen, setActiveScreen] = useState<ActiveScreen | null>(null)
 
+  // Focus References
+  const activeButton = useRef<HTMLButtonElement>(null)
+  const workspace = useRef<HTMLElement>(null)
+
+  // Focus Workspace
+  useLayoutEffect(() => {
+    if (activeScreen) workspace.current?.focus()
+  }, [activeScreen])
+
+  // Global Escape Handling
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+
+      if (event.key === 'Escape' && activeButton.current) {
+        event.preventDefault()
+        activeButton.current.focus()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Load Property
   useEffect(() => {
     let ignore = false
 
@@ -23,7 +53,23 @@ export default function App() {
     return () => { ignore = true }
   }, [])
 
+  // Screen Selection
+  function selectScreen(screen: Screen, label: string) {
+    setActiveScreen({ screen, label })
+  }
+
+  // Application Layout
   return (
-    <MainMenu propertyName={propertyName} />
+    <div className="app-shell">
+      <header className="app-header">
+        <h1>{propertyName}</h1>
+      </header>
+      <div className="app-layout">
+        <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
+        {activeScreen && (
+          <Workspace activeScreen={activeScreen} propertyId={demoPropertyId} workspaceRef={workspace} />
+        )}
+      </div>
+    </div>
   )
 }
