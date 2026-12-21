@@ -24,6 +24,16 @@ export default function App() {
     }
   }, [activeScreen])
 
+  // Keep Focus on Background Press
+  function handleBackgroundMouseDown(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0) return
+
+    const target = event.target
+    if (target instanceof Element && target.matches('.app-shell, .app-header, .app-layout, .menu-container, .workspace')) {
+      event.preventDefault()
+    }
+  }
+
   // Preserve Keyboard Context After Background Clicks
   function preserveKeyboardContext(event: React.MouseEvent<HTMLDivElement>) {
     const target = event.target
@@ -82,7 +92,7 @@ export default function App() {
 
   // Application Layout
   return (
-    <div className="app-shell" onClick={preserveKeyboardContext} onFocusCapture={(event) => {
+    <div className="app-shell" onMouseDown={handleBackgroundMouseDown} onClick={preserveKeyboardContext} onFocusCapture={(event) => {
       if (event.target instanceof HTMLElement) lastFocused.current = event.target
     }}>
       <header className="app-header">
