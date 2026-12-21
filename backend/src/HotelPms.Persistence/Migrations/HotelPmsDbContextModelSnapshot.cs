@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219074938_AddRoomNumber";
+    public override string LastMigrationId => "20261221202100_AddPropertyBusinessDate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -187,6 +187,9 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
+
+                b.Property<DateOnly>("BusinessDate")
+                    .HasColumnType("date");
 
                 b.Property<string>("Name")
                     .IsRequired()
