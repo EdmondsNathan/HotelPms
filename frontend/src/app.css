@@ -1,0 +1,42 @@
+.app-shell {
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.app-header {
+  border-bottom: 1px solid #2c405a;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.app-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.workspace {
+  flex: 1 1 20rem;
+  min-width: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid #2c405a;
+  border-radius: 0.375rem;
+  background-color: #131f32;
+}
+
+.workspace h2 {
+  margin-top: 0;
+  font-size: 1rem;
+}
+
+.workspace:focus {
+  outline: 1px solid #92c9f7;
+}
