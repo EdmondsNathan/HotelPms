@@ -1,23 +1,9 @@
-.menu-workspace {
-  --menu-border: 1px solid #2c405a;
-  padding: clamp(1rem, 4vw, 3rem);
-}
-
-.menu-header {
-  border-bottom: var(--menu-border);
-  padding-bottom: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.menu-header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
 .menu-container {
+  --menu-border: 1px solid #2c405a;
   display: flex;
+  flex: 0 1 auto;
+  width: max-content;
+  max-width: 100%;
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -25,6 +11,7 @@
 
 .menu-container section {
   flex: 0 1 19rem;
+  width: 19rem;
   min-width: 0;
   max-width: 100%;
   border: var(--menu-border);
@@ -95,14 +82,14 @@
   border-color: #426388;
 }
 
-.menu-container section:last-child button.selected {
+.menu-container:focus-within section:last-child button.selected {
   background-color: #9cccf4;
   color: #101d2f;
   border-color: #9cccf4;
 }
 
-.menu-container section:last-child button.selected .menu-number,
-.menu-container section:last-child button.selected .menu-chevron {
+.menu-container:focus-within section:last-child button.selected .menu-number,
+.menu-container:focus-within section:last-child button.selected .menu-chevron {
   color: inherit;
 }
 
