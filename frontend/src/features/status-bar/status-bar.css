@@ -1,0 +1,38 @@
+.status-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 1rem;
+  padding-inline: var(--app-padding);
+  border-top: 1px solid #58718f;
+  background: #1b2b42;
+}
+
+.status-bar-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  list-style: none;
+}
+
+.status-bar-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #d5e2f0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.status-bar-hint kbd {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid #7899bc;
+  border-radius: 0.2rem;
+  background: #253d59;
+  color: #f0f7ff;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
