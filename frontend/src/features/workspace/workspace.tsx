@@ -1,6 +1,7 @@
 import type { ReactElement, RefObject } from 'react'
 import type { Screen } from '../main-menu/main-menu'
 import PropertyReservationResults from '../properties/property-reservation-results'
+import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 
 // Workspace Types
 export type ActiveScreen = {
@@ -22,7 +23,13 @@ const demoQuery = {
   PageSize: 2,
 }
 
+const workspaceShortcuts: ShortcutHint[] = [
+  { keys: 'Esc', label: 'Main menu' },
+]
+
 export default function Workspace({ activeScreen, propertyId, workspaceRef }: WorkspaceProps) {
+  useShortcuts(workspaceRef, workspaceShortcuts)
+
   // Workspace Layout
   return (
     <main className="workspace" ref={workspaceRef} tabIndex={-1} aria-label={activeScreen.label}>

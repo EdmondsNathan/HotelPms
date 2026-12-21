@@ -1,5 +1,6 @@
 import './main-menu.css'
-import { useLayoutEffect, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 
 // Menu Types
 type Menu = {
@@ -58,6 +59,21 @@ type MainMenuProps = {
 export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps) {
   // Navigation State
   const [openMenus, setOpenMenus] = useState<OpenMenu[]>([{ menu: mainMenu, selection: 0 }])
+
+  // Report Menu Shortcuts
+  const menuRef = useRef<HTMLElement>(null)
+  const buttonCount = Math.min(openMenus.at(-1)?.menu.buttons.length ?? 0, 9)
+  const hasParent = openMenus.length > 1
+  const shortcuts = useMemo(() => {
+    const hints: ShortcutHint[] = [
+      { keys: buttonCount === 1 ? '1' : `1–${buttonCount}`, label: 'Select' },
+      { keys: '↑ / ↓', label: 'Navigate' },
+      { keys: 'Enter / →', label: 'Open' },
+    ]
+    if (hasParent) hints.push({ keys: 'Esc / ←', label: 'Back' })
+    return hints
+  }, [buttonCount, hasParent])
+  useShortcuts(menuRef, shortcuts)
 
   // Synchronize Focus
   useLayoutEffect(() => {
@@ -159,7 +175,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
 
   // Menu Layout
   return (
-    <nav className="menu-container" aria-label="Main menu" onKeyDown={handleKeyDown}>
+    <nav ref={menuRef} className="menu-container" aria-label="Main menu" onKeyDown={handleKeyDown}>
       {openMenus.map((openMenu, menuIndex) => renderMenu(openMenu, menuIndex))}
     </nav>
   )
