@@ -147,7 +147,7 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
 
     private async Task<Property> SeedPropertyAsync()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
         db.Properties.Add(property);

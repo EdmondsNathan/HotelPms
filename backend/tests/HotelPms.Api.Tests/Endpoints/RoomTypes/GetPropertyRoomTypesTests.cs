@@ -13,8 +13,8 @@ public class GetPropertyRoomTypesTests(PostgresTestFixture fixture)
     [Fact]
     public async Task ReturnsOnlyRequestedPropertyRoomTypes_OrderedByNameThenId()
     {
-        var property = new Property("Test Hotel");
-        var otherProperty = new Property("Other Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var otherProperty = new Property("Other Hotel", new DateOnly(2026, 12, 19));
         var suite = new RoomType(property, "Suite", "Suite", 4);
         var king = new RoomType(property, "King", "First king room type", 2);
         var anotherKing = new RoomType(property, "King", "Second king room type", 3);
@@ -51,7 +51,7 @@ public class GetPropertyRoomTypesTests(PostgresTestFixture fixture)
     [Fact]
     public async Task ExistingPropertyWithoutRoomTypes_ReturnsEmptyCollection()
     {
-        var property = new Property("Empty Hotel");
+        var property = new Property("Empty Hotel", new DateOnly(2026, 12, 19));
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
