@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
 import Workspace, { type ActiveScreen } from './features/workspace/workspace'
+import StatusBar from './features/status-bar/status-bar'
+import { useShortcutFocus } from './features/status-bar/shortcut-context'
 import './app.css'
 
 const demoPropertyId = '10000000-0000-4000-8000-000000000001'
@@ -15,6 +17,7 @@ export default function App() {
   const activeButton = useRef<HTMLButtonElement>(null)
   const workspace = useRef<HTMLElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
+  const setShortcutFocus = useShortcutFocus()
 
   // Focus Workspace
   useLayoutEffect(() => {
@@ -29,7 +32,7 @@ export default function App() {
     if (event.defaultPrevented || event.button !== 0) return
 
     const target = event.target
-    if (target instanceof Element && target.matches('.app-shell, .app-header, .app-layout, .menu-container, .workspace')) {
+    if (target instanceof Element && (target.matches('.app-shell, .app-header, .app-layout, .menu-container, .workspace') || target.closest('.status-bar'))) {
       event.preventDefault()
     }
   }
@@ -93,7 +96,10 @@ export default function App() {
   // Application Layout
   return (
     <div className="app-shell" onMouseDown={handleBackgroundMouseDown} onClick={preserveKeyboardContext} onFocusCapture={(event) => {
-      if (event.target instanceof HTMLElement) lastFocused.current = event.target
+      if (event.target instanceof HTMLElement) {
+        lastFocused.current = event.target
+        setShortcutFocus(event.target)
+      }
     }}>
       <header className="app-header">
         <h1>{propertyName}</h1>
@@ -104,6 +110,7 @@ export default function App() {
           <Workspace activeScreen={activeScreen} propertyId={demoPropertyId} workspaceRef={workspace} />
         )}
       </div>
+      <StatusBar />
     </div>
   )
 }
