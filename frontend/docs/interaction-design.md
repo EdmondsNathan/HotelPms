@@ -40,6 +40,16 @@ After a destination screen opens, all submenus collapse. Escape from the screen 
 - Scope single-key shortcuts to their relevant component. Preserve ordinary typing, text editing, browser shortcuts, and input-method composition when editing fields. Avoid repeated activation from a held number or Enter key.
 - Clicking a non-interactive background must preserve the last active component's keyboard context, including menu or workspace selection. Subsequent shortcuts should work without an extra click or Escape press. Intentional interaction with another component transfers the active context normally.
 
+## Status bar
+
+- Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change. Shortcut implementations are complete when their behavior and displayed hints agree.
+- The component that owns the keyboard interaction must declare its hints using `useShortcuts(ref, shortcuts)` from [`shortcut-context.ts`](../src/features/status-bar/shortcut-context.ts). Attach the ref to the element containing the relevant focusable controls.
+- Derive the hints from the same interaction state that governs keyboard handling. Update them when the available actions or their meanings change, including changes between browsing, searching, editing, and dialogs.
+- The closest registered region containing keyboard focus determines the entire set of displayed hints. Include any parent or application-wide shortcuts that still apply in that region, such as Escape with the appropriate action label.
+- Advertise implemented shortcuts that are available in the current context. Use concise action labels and group equivalent keys, such as `↑ / ↓` for navigation.
+- Keep the status bar visible across the full application width, align its content with the application padding, and preserve keyboard focus when it is clicked.
+- When verifying keyboard changes, check the displayed hints during focus transfers, state transitions, and return to the previous context.
+
 ## Escape and workflow navigation
 
 Escape is the universal back key. The most local interaction gets the first opportunity to handle it. The following order describes the intended behavior as features are added.
@@ -75,4 +85,4 @@ The following are working proposals for discussion. They describe intended conve
 
 ## Implementation status
 
-The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, and fallback Escape focus recovery exist in the frontend. Advanced Search currently opens a demonstration reservation result screen. Other workspace screens and their local keyboard controls are still in development. Background focus recovery for numbers and arrows is pending.
+The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and fallback Escape focus recovery exist in the frontend. Advanced Search currently opens a demonstration reservation result screen. Other workspace screens and their local keyboard controls are still in development. Background focus recovery for numbers and arrows is pending.

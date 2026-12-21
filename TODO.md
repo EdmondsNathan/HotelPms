@@ -2,10 +2,10 @@
 
 ## Backlog
 
-- [ ] Implement night audit to mark remaining arrivals for the business date as no-shows and advance the property's business date when the audit completes.
+- [ ] Build room screens for all rooms, dirty rooms, clean rooms, and out-of-order rooms.
 - [ ] Display the business date and operational metrics in the top property header, including arrivals, departures, and available rooms.
 - [ ] Implement check-in, checkout, and room assignment workflows.
-- [ ] Build room screens for all rooms, dirty rooms, clean rooms, and out-of-order rooms.
+- [ ] Implement night audit to mark remaining arrivals for the business date as no-shows and advance the property's business date when the audit completes.
 
 ## To Do
 
@@ -17,7 +17,6 @@
 
 ## In Progress
 
-- [ ] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 
 ## Review
 
@@ -28,6 +27,7 @@
 - [x] Refactor workspace screen rendering into a switch statement.
 - [x] Preserve keyboard control after background clicks.
 - [x] Clicking on menus should put keyboard focus in that window
+- [x] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 
 ## Design Notes
 
