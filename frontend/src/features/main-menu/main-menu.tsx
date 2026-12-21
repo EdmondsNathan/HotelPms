@@ -64,6 +64,15 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
     activeButton.current?.focus()
   }, [activeButton, openMenus])
 
+  // Activate Menu Window
+  function activateMenu(menuIndex: number) {
+    if (menuIndex === openMenus.length - 1) {
+      activeButton.current?.focus({ preventScroll: true })
+      return
+    }
+    setOpenMenus(openMenus.slice(0, menuIndex + 1))
+  }
+
   // Keyboard Navigation
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
@@ -140,6 +149,14 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
     setOpenMenus([...menus, { menu: submenu, selection: 0 }])
   }
 
+  // Handle Menu Background Click
+  function handleMenuMouseDown(event: React.MouseEvent<HTMLElement>, menuIndex: number) {
+    const target = event.target
+    if (event.button !== 0 || !(target instanceof Element) || target.closest('button')) return
+    event.preventDefault()
+    activateMenu(menuIndex)
+  }
+
   // Menu Layout
   return (
     <nav className="menu-container" aria-label="Main menu" onKeyDown={handleKeyDown}>
@@ -151,7 +168,10 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
     const menu = openMenu.menu
     const selection = openMenu.selection
     return (
-      <section key={menu.heading}>
+      <section
+        key={menu.heading}
+        onMouseDown={(event) => handleMenuMouseDown(event, menuIndex)}
+      >
         <h2>{menu.heading}</h2>
         <ol>
           {menu.buttons.map((button, index) => (
