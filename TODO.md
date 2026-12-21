@@ -9,7 +9,6 @@
 
 ## To Do
 
-- [ ] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 - [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 - [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
 - [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
@@ -18,7 +17,7 @@
 
 ## In Progress
 
-- [ ] Clicking on menus should put keyboard focus in that window
+- [ ] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
 
 ## Review
 
@@ -28,6 +27,7 @@
 - [x] Add the persistent property header and workspace layout.
 - [x] Refactor workspace screen rendering into a switch statement.
 - [x] Preserve keyboard control after background clicks.
+- [x] Clicking on menus should put keyboard focus in that window
 
 ## Design Notes
 
