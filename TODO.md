@@ -16,6 +16,7 @@
 - [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
 - [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 - [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
+- [ ] Clicking on menus should put keyboard focus in that window
 
 ## In Progress
 
