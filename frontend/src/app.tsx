@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
+import type { PropertyResponse } from './api/properties/property-response'
 import Workspace, { type ActiveScreen } from './features/workspace/workspace'
 import StatusBar from './features/status-bar/status-bar'
 import { useShortcutFocus } from './features/status-bar/shortcut-context'
@@ -10,7 +11,8 @@ const demoPropertyId = '10000000-0000-4000-8000-000000000001'
 
 export default function App() {
   // State
-  const [propertyName, setPropertyName] = useState('Loading property…')
+  const [property, setProperty] = useState<PropertyResponse | null>(null)
+  const [propertyLoadError, setPropertyLoadError] = useState(false)
   const [activeScreen, setActiveScreen] = useState<ActiveScreen | null>(null)
 
   // Focus References
@@ -79,7 +81,8 @@ export default function App() {
       const result = await getProperty(demoPropertyId)
 
       if (!ignore) {
-        setPropertyName(result.ok ? result.value.name : 'Property unavailable')
+        setProperty(result.ok ? result.value : null)
+        setPropertyLoadError(!result.ok)
       }
     }
 
@@ -102,7 +105,7 @@ export default function App() {
       }
     }}>
       <header className="app-header">
-        <h1>{propertyName}</h1>
+        <h1>{property?.name ?? (propertyLoadError ? 'Property unavailable' : 'Loading property…')}</h1>
       </header>
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
