@@ -8,11 +8,11 @@
 - Explain unfamiliar concepts when asked and help the user understand how the implementation works.
 - Keep implementation summaries concise while identifying significant changes and their rationale.
 
-## Model delegation
+## Model selection and delegation
 
-- Use Sol for architectural decisions, feature planning, complex debugging, and consequential code reviews.
-- Delegate well-defined implementation tasks to Luna.
-- Delegate when it meaningfully improves cost, speed, or quality.
-- Handle trivial changes directly when delegation would introduce unnecessary overhead.
-- Provide delegated agents with relevant context, implementation requirements, and acceptance criteria.
-- Escalate unresolved design decisions and complex implementation problems to Sol.
+- Prioritize minimizing token costs while maintaining correctness.
+- Prefer Luna for routine implementation, exploration, documentation, testing, and refactoring.
+- Use Sol for consequential design decisions, complex debugging, and difficult implementation problems.
+- Delegate only when expected token savings justify the coordination overhead.
+- Avoid redundant exploration, reviews, and verification.
+- Give delegated agents concise context and acceptance criteria.
