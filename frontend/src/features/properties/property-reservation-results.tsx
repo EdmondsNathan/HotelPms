@@ -26,9 +26,11 @@ export default function PropertyReservationResults(
 function PaginatedReservationResults(
   { propertyId, query }: PropertyReservationResultsProps
 ) {
+  // Pagination State
   const [page, setPage] = useState(query.Page ?? 1)
   const [result, setResult] = useState<SearchPropertyReservationsResult | null>(null)
 
+  // Load Reservations
   useEffect(() => {
     let ignore = false
 
@@ -50,12 +52,14 @@ function PaginatedReservationResults(
     setPage(nextPage)
   }
 
+  // Page Data
   const reservations = result?.ok ? result.value : null
   const currentPage = Number(reservations?.page ?? page)
 
+  // Results and Pagination
   return (
-    <main>
-      <h1>Reservations</h1>
+    <section>
+      <h3>Reservation results</h3>
       {result === null && <p role="status">Loading reservations…</p>}
       {result?.ok === false && <p role="alert">Could not load reservations.</p>}
       {reservations && <ReservationTable reservations={reservations.items} />}
@@ -76,7 +80,7 @@ function PaginatedReservationResults(
           Next
         </button>
       </nav>
-    </main>
+    </section>
   )
 }
 
