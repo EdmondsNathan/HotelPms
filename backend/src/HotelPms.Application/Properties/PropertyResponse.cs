@@ -9,11 +9,13 @@ public record PropertyResponse
 
     // Scalar Properties
     public required string Name { get; init; } = null!;
+    public required DateOnly BusinessDate { get; init; }
 
     // Constructors
     internal static PropertyResponse FromProperty(Property property) => new()
     {
         Id = property.Id,
-        Name = property.Name
+        Name = property.Name,
+        BusinessDate = property.BusinessDate
     };
 }
