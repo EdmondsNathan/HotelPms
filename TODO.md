@@ -9,7 +9,6 @@
 
 ## To Do
 
-- [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 - [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
 - [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
 - [ ] Add keyboard row selection, pagination, and record navigation to reservation results.
@@ -17,6 +16,7 @@
 
 ## In Progress
 
+- [ ] Add a property business date and expose it through the property API. Use it as "today" for operational queries.
 
 ## Review
 
@@ -28,6 +28,7 @@
 - [x] Preserve keyboard control after background clicks.
 - [x] Clicking on menus should put keyboard focus in that window
 - [x] Add the bottom status bar with context-sensitive keyboard shortcuts. This should be derived from info passed by screens
+- [x] Add vim hjkl aliases for arrow key navigation. Do not include in shortcut hints as most users will not care for this feature(But I will! This is for me)
 
 ## Design Notes
 

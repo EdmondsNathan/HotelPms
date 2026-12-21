@@ -1,6 +1,7 @@
 import './main-menu.css'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
+import { normalizeNavigationKey } from '../../normalize-navigation-key'
 
 // Menu Types
 type Menu = {
@@ -92,6 +93,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
   // Keyboard Navigation
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    const key = normalizeNavigationKey(event.key)
 
     // Active Menu
     const menuIndex = openMenus.length - 1
@@ -99,7 +101,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
 
     if (!activeMenu) return
 
-    switch (event.key) {
+    switch (key) {
       // Move Selection
       case 'ArrowUp':
       case 'ArrowDown': {
@@ -107,7 +109,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
         const buttonCount = activeMenu.menu.buttons.length
         if (buttonCount === 0) return
 
-        const direction = event.key === 'ArrowUp' ? -1 : 1
+        const direction = key === 'ArrowUp' ? -1 : 1
         const selection = (activeMenu.selection + direction + buttonCount) % buttonCount
 
         setOpenMenus([...openMenus.slice(0, menuIndex), { ...activeMenu, selection }])

@@ -38,11 +38,12 @@ After a destination screen opens, all submenus collapse. Escape from the screen 
 - Handle keyboard events at the component that owns the interaction. When a component consumes an event, call `preventDefault()`. A fallback handler for the same event should respect `event.defaultPrevented`.
 - Synchronize DOM focus with the active selection. Keep focus indicators visible and restore focus deliberately after navigation, especially when a focused element is removed.
 - Scope single-key shortcuts to their relevant component. Preserve ordinary typing, text editing, browser shortcuts, and input-method composition when editing fields. Avoid repeated activation from a held number or Enter key.
+- In components with arrow-key navigation, use `normalizeNavigationKey` to support plain lowercase `h`, `j`, `k`, and `l` as aliases for `Left`, `Down`, `Up`, and `Right` respectively. Apply the aliases within the component's navigation context, preserving ordinary typing and modified shortcuts.
 - Clicking a non-interactive background must preserve the last active component's keyboard context, including menu or workspace selection. Subsequent shortcuts should work without an extra click or Escape press. Intentional interaction with another component transfers the active context normally.
 
 ## Status bar
 
-- Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change. Shortcut implementations are complete when their behavior and displayed hints agree.
+- Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change, except for Vim arrow-key aliases (`h`, `j`, `k`, `l`), which use the existing arrow-key hints. Shortcut implementations are complete when their behavior and displayed hints agree.
 - The component that owns the keyboard interaction must declare its hints using `useShortcuts(ref, shortcuts)` from [`shortcut-context.ts`](../src/features/status-bar/shortcut-context.ts). Attach the ref to the element containing the relevant focusable controls.
 - Derive the hints from the same interaction state that governs keyboard handling. Update them when the available actions or their meanings change, including changes between browsing, searching, editing, and dialogs.
 - The closest registered region containing keyboard focus determines the entire set of displayed hints. Include any parent or application-wide shortcuts that still apply in that region, such as Escape with the appropriate action label.
