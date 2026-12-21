@@ -13,12 +13,15 @@ export default function ReservationDetails(
   const [draftDateOut, setDraftDateOut] = useState<string | null>(null)
 
   async function loadReservation() {
+    // Reset State
     setReservation(null)
     setOutput('Loading…')
     setDraftDateOut(null)
 
+    // Load Reservation
     const result = await getReservation(reservationId)
 
+    // Handle Result
     if (result.ok) {
       setReservation(result.value)
       setOutput('')
@@ -28,16 +31,19 @@ export default function ReservationDetails(
   }
 
   async function saveDateOut() {
+    // Validation
     if (!draftDateOut) {
       return
     }
 
+    // Update Reservation
     const result = await updateReservation(
       reservationId, {
         dateOut: draftDateOut,
       }
     )
 
+    // Handle Result
     if (result.ok) {
       setReservation(result.value)
       setDraftDateOut(null)

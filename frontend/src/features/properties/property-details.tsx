@@ -10,11 +10,14 @@ export default function PropertyDetails(
   const [property, setProperty] = useState<PropertyResponse | null>(null)
 
   async function loadProperty() {
+    // Reset State
     setOutput('')
     setProperty(null)
 
+    // Load Property
     const result = await getProperty(propertyId)
 
+    // Handle Result
     if (result.ok) {
       setOutput('')
       setProperty(result.value)

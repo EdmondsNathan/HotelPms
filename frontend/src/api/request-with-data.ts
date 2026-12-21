@@ -8,6 +8,7 @@ export type RequestWithDataError = ApiErrorOf<
 export async function requestWithData<T>(
   request: () => Promise<{ data?: T; response: Response }>,
 ): Promise<Result<T, RequestWithDataError>> {
+  // Perform Request
   let result: { data?: T; response: Response }
 
   try {
@@ -16,6 +17,7 @@ export async function requestWithData<T>(
     return Err({ kind: ErrorKind.RequestFailed, cause })
   }
 
+  // Validate Response
   const { data, response } = result
 
   if (!response.ok) {
@@ -26,5 +28,6 @@ export async function requestWithData<T>(
     return Err({ kind: ErrorKind.EmptyResponse })
   }
 
+  // Return Data
   return Ok(data)
 }
