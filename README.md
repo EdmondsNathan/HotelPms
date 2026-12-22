@@ -1,6 +1,6 @@
 # Hotel Property Management System
 
-A hotel property management system in development for front-desk staff and property managers. The React demo lets staff load a seeded reservation and change its departure date. The ASP.NET Core API supports creating, retrieving, and updating reservations with EF Core and PostgreSQL.
+A hotel property management system in development for front-desk staff and property managers. The React demo provides keyboard-first navigation and a paginated reservation results screen. The ASP.NET Core API supports creating, retrieving, and updating reservations with EF Core and PostgreSQL.
 
 The API uses PostgreSQL row locks to protect nightly room availability. When two requests compete for the last available room on the same dates, an integration test verifies that one succeeds while the other receives `409 Conflict`.
 
@@ -19,9 +19,9 @@ The API uses PostgreSQL row locks to protect nightly room availability. When two
 docker compose up --build -d
 ```
 
-2. Open <http://localhost:5173> and click **Load demo reservation**.
-3. Click **Edit**, change the departure date, and click **Save**. You can select a departure date before the arrival date, but the API rejects the update and leaves the saved reservation unchanged.
-4. Click **Load demo reservation** again to verify that the saved departure date appears.
+2. Open <http://localhost:5173>. The application displays the property's name at the top, a main menu on the left, a workspace for selected screens, and keyboard shortcut hints in the bottom status bar.
+3. Navigate the menus with the mouse, numbered shortcuts, or arrow keys and Enter. Press Escape to return from the workspace to the main menu.
+4. Open **Reservations → Advanced Search** (press `1`, then `4` from the main menu) to view seeded reservations for December 2026. Use **Previous** and **Next** to browse the results. The other menu screens are currently under development.
 
 #### Stopping the Application
 
