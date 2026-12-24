@@ -17,31 +17,31 @@ public class SearchPropertyReservationsHandler(
         SearchPropertyReservationsQuery query,
         CancellationToken cancellationToken = default)
     {
-        // Validation
+        // Validate Search Query
         var validation = await _validator.ValidateAsync(query, cancellationToken);
         if (!validation.IsValid)
         {
             return new ReservationValidationError(validation);
         }
 
-        // Create Queryable
+        // Scope Query to Property
         var reservations = _dbContext.Reservations
             .AsNoTracking()
             .Where(r => r.RoomType.PropertyId == query.Id);
 
-        // Filtering
+        // Apply Filters
         reservations = ApplyFilters(reservations, query);
 
-        // Sorting
+        // Apply Sorting
         reservations = ApplySorting(reservations, query);
 
-        // Pagination
+        // Select Page Window
         var offset = (query.Page - 1) * query.PageSize;
         reservations = reservations
             .Skip(offset)
             .Take(query.PageSize + 1);
 
-        // Perform Query
+        // Fetch Page and Detect Next Page
         var items = await reservations
             .Select(r => ReservationResponse.FromReservation(r))
             .ToListAsync(cancellationToken);
@@ -52,7 +52,7 @@ public class SearchPropertyReservationsHandler(
             items.RemoveAt(query.PageSize);
         }
 
-        // Does Property Exist? (Only awaits if we got 0 results)
+        // Check Property When Results Are Empty
         if (items.Count == 0
             && !await _dbContext.Properties.AnyAsync(
                 p => p.Id == query.Id,
@@ -70,11 +70,11 @@ public class SearchPropertyReservationsHandler(
 
     private static IQueryable<Reservation> ApplyFilters(IQueryable<Reservation> reservations, SearchPropertyReservationsQuery query)
     {
-        // Required Filters
+        // Filter by Stay Dates
         reservations = reservations.Where(r =>
             r.DateIn <= query.EndDate && r.DateOut >= query.StartDate);
 
-        // Optional Filters
+        // Apply Optional Filters
         if (query.GuestName is { } guestName)
         {
             reservations = reservations.Where(r =>

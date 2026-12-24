@@ -20,6 +20,7 @@ public class UpdateReservationHandler(
         UpdateReservationChanges changes,
         CancellationToken cancellationToken)
     {
+        // Validate Update Request
         var validation = await _validator.ValidateAsync(changes, cancellationToken);
         if (reservationId == Guid.Empty)
         {
@@ -32,6 +33,7 @@ public class UpdateReservationHandler(
             return new ReservationValidationError(validation);
         }
 
+        // Lock and Load Reservation
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(
             IsolationLevel.ReadCommitted,
             cancellationToken);
@@ -61,6 +63,7 @@ public class UpdateReservationHandler(
                 $"Reservation status must be upcoming to update.");
         }
 
+        // Resolve and Validate Stay Dates
         var dateIn = changes.DateIn ?? reservation.DateIn;
         var dateOut = changes.DateOut ?? reservation.DateOut;
         if (dateOut < dateIn)
@@ -73,6 +76,7 @@ public class UpdateReservationHandler(
             ]));
         }
 
+        // Lock and Validate Room Type
         var roomTypeId = changes.RoomTypeId ?? reservation.RoomTypeId;
 
         var roomType = await availability.GetRoomTypeForUpdateAsync(
@@ -110,10 +114,12 @@ public class UpdateReservationHandler(
             }
         }
 
+        // Update Stay When Dates or Room Type Change
         if (dateIn != reservation.DateIn
             || dateOut != reservation.DateOut
             || roomTypeId != reservation.RoomTypeId)
         {
+            // Check Availability
             if (!await availability.IsRoomTypeAvailableAsync(
                 roomTypeId, dateIn, dateOut, cancellationToken,
                 excludedReservationId: reservation.Id))
@@ -122,6 +128,7 @@ public class UpdateReservationHandler(
                     "The room type is unavailable for the requested dates");
             }
 
+            // Preserve Existing Rates for the Same Room Type
             var rates = ReservationRates.Generate(dateIn, dateOut);
             if (roomTypeId == reservation.RoomTypeId)
             {

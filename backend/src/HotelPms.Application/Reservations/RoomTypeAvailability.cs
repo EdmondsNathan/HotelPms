@@ -29,6 +29,7 @@ public sealed class RoomTypeAvailability(HotelPmsDbContext dbContext)
         CancellationToken cancellationToken,
         Guid? excludedReservationId = null)
     {
+        // Count Rooms in Room Type
         var roomCount = await dbContext.Rooms.CountAsync(
             room => room.RoomTypeId == roomTypeId,
             cancellationToken);
@@ -38,6 +39,7 @@ public sealed class RoomTypeAvailability(HotelPmsDbContext dbContext)
             return false;
         }
 
+        // Check Capacity by Occupied Date
         var lastOccupiedDate = dateIn == dateOut
             ? dateIn
             : dateOut.AddDays(-1);
