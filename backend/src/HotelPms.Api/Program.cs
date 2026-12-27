@@ -1,7 +1,6 @@
-using System.Text.Json.Serialization;
+using HotelPms.Api.Configuration;
 using HotelPms.Api.Endpoints;
 using HotelPms.Application;
-using HotelPms.Application.Reservations.SearchPropertyReservations;
 using HotelPms.Persistence.Context;
 using HotelPms.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddOpenApi();
-builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.Converters.Add(
-        new JsonStringEnumConverter<ReservationsDateFilter>());
-});
+builder.Services.ConfigureApiJsonOptions();
 
 builder.Services.AddDbContext<HotelPmsDbContext>(
     options =>
