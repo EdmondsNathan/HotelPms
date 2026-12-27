@@ -10,11 +10,12 @@
 
 ## To Do
 
-- [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
 - [ ] Add keyboard row selection, pagination, and record navigation to reservation results.
 - [ ] Build the advanced reservation search form with its own query state.
 
 ## In Progress
+
+- [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
 
 ## Review
 
