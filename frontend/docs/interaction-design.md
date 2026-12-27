@@ -67,23 +67,41 @@ Escape is the universal back key. The most local interaction gets the first oppo
 - Use Up/Down to move between rows in interactive lists and tables, stopping at the first and last rows. Tables often have ordered or paginated data, so stopping at the boundaries preserves the user's position. Short menus retain wrapping behavior.
 - Use `Ctrl+Enter` as the application-wide shortcut for submitting the active form, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
 
+## Reservation results
+
+Check-ins, Checkouts, and In House share a paginated results list. The filter searches by guest name or exact room number within the current screen. Applying a filter resets to page one. A new page highlights its first reservation and an empty page has no highlighted row.
+
+| Context | Keys | Behavior |
+| --- | --- | --- |
+| Results | Up/Down or `k`/`j` | Move the highlight one row and stop at the ends. |
+| Results | Home/End | Highlight the first or last row on the current page. |
+| Results | `n`/`p` or Page Down/Page Up | Change page when available and keep results focus. |
+| Results | `r` | Refresh the current page and keep the filter and highlighted reservation when possible. |
+| Results | `/` | Focus the filter and select the current text. |
+| Results | `c` | Clear the filter, return to page one, and keep focus in the list. |
+| Filter | Enter | Return to the results and highlight the first match when available. |
+| Filter | Escape | Return to the results with the current filter text. |
+| Results | Escape | Return to the main menu and keep the current results on screen. |
+
+The list is one tab stop. Click a row to highlight it and focus the list. Previous, Next, and Refresh also work as ordinary buttons. Clear filter empties the field, returns to page one, and focuses the field.
+
 ## Proposed controls for future screens
 
 The following are working proposals for discussion. They describe intended conventions for features that have yet to be implemented or finalized.
 
 | Context | Proposed controls |
 | --- | --- |
-| Reservation, room, and guest lists | Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
+| Reservation results | Enter opens the highlighted record. |
+| Room and guest lists | Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
 | Forms | Tab/Shift+Tab navigate controls, Space toggles checkboxes, Escape exits editing or requests confirmation when changes are unsaved. |
 | Modal dialogs | Tab/Shift+Tab navigate within the dialog, Enter activates the focused control, Escape dismisses where appropriate. |
 
 ## Open decisions
 
 - The implementation of background focus recovery, including whether to restore the last focused control immediately or remember the active region until the next keypress.
-- How to restore row selection across explicit page changes.
 - What plain Enter should do inside form fields when Ctrl+Enter submits the form.
 - The exact metrics and refresh behavior of the property overview.
 
 ## Implementation status
 
-The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and fallback Escape focus recovery exist in the frontend. Advanced Search currently opens a demonstration reservation result screen. Other workspace screens and their local keyboard controls are still in development. Background focus recovery for numbers and arrows is pending.
+The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and fallback Escape focus recovery exist in the frontend. Check-ins, Checkouts, and In House support filtering, row selection, and pagination. Advanced Search, record opening, and room screens are still in development. Background focus recovery for numbers and arrows is pending.

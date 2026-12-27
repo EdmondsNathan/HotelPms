@@ -24,8 +24,9 @@ export default function App() {
   // Focus Workspace
   useLayoutEffect(() => {
     if (activeScreen) {
-      workspace.current?.focus()
-      lastFocused.current = workspace.current
+      const entry = workspace.current?.querySelector<HTMLElement>('[data-workspace-entry]') ?? workspace.current
+      entry?.focus()
+      lastFocused.current = entry
     }
   }, [activeScreen])
 
