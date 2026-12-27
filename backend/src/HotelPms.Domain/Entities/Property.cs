@@ -10,9 +10,10 @@ public class Property
 
     // Scalar Properties
     public string Name { get; private set; } = null!;
+    public DateOnly BusinessDate { get; private set; }
 
     // Constructors
-    public Property(string name)
+    public Property(string name, DateOnly businessDate)
     {
         // Validation
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -21,6 +22,7 @@ public class Property
         // Construction
         Id = Guid.CreateVersion7();
         Name = name;
+        BusinessDate = businessDate;
     }
 
     // Ef Core Constructor

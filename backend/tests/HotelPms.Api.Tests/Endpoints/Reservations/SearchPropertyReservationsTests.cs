@@ -17,9 +17,9 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task ReturnsOnlyOverlappingReservationsAtRequestedProperty()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
-        var otherRoomType = CreateRoomType(new Property("Other Hotel"));
+        var otherRoomType = CreateRoomType(new Property("Other Hotel", new DateOnly(2026, 12, 19)));
         var guest = CreateGuest();
         var startsOnEnd = CreateReservation(roomType, guest, 20, 22);
         var overlaps = CreateReservation(roomType, guest, 12, 14);
@@ -47,7 +47,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task ExistingPropertyWithNoMatches_ReturnsEmptyPage()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         await SaveAsync(CreateReservation(CreateRoomType(property), CreateGuest(), 5, 6));
 
         using var client = CreateClient();
@@ -71,7 +71,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task Pagination_BreaksSortTiesByIdAndReportsNextPage()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var guest = CreateGuest();
         var first = CreateReservation(roomType, guest);
@@ -94,7 +94,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task GuestName_MatchesFirstOrLastName()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var firstNameMatch = CreateReservation(roomType, CreateGuest("Joanna", "Smith"), 12, 13);
         var lastNameMatch = CreateReservation(roomType, CreateGuest("John", "Hanna"), 13, 14);
@@ -110,7 +110,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task MembershipId_MatchesOnlyRequestedMembership()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var matchingGuest = CreateGuest();
         var otherMember = CreateGuest();
@@ -131,7 +131,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task Statuses_BindsRepeatedParametersAndMatchesEitherStatus()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var guest = CreateGuest();
         var upcoming = CreateReservation(roomType, guest, 12, 13);
@@ -151,7 +151,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [InlineData(true)]
     public async Task GuestNameSort_UsesLastThenFirstName(bool descending)
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var zoeAdams = CreateReservation(roomType, CreateGuest("Zoe", "Adams"), 12, 13);
         var amyBrown = CreateReservation(roomType, CreateGuest("Amy", "Brown"), 13, 14);
@@ -171,7 +171,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     [Fact]
     public async Task DateOutSort_CanBeDescending()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         var roomType = CreateRoomType(property);
         var guest = CreateGuest();
         var earlyCheckout = CreateReservation(roomType, guest, 13, 14);

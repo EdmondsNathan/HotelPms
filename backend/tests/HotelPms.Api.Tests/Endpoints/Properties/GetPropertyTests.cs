@@ -13,7 +13,7 @@ public class GetPropertyTests(PostgresTestFixture fixture)
     [Fact]
     public async Task GetProperty_Successful()
     {
-        var property = new Property("Test Hotel");
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -29,6 +29,27 @@ public class GetPropertyTests(PostgresTestFixture fixture)
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(property.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(property.Name, body.GetProperty("name").GetString());
+        Assert.Equal(property.BusinessDate, body.GetProperty("businessDate").Deserialize<DateOnly>());
+    }
+
+    [Fact]
+    public async Task GetProperty_ReturnsBusinessDateForRequestedProperty()
+    {
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var otherProperty = new Property("Other Hotel", new DateOnly(2026, 12, 20));
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Properties.AddRange(property, otherProperty);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync($"/properties/{otherProperty.Id}");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(otherProperty.BusinessDate, body.GetProperty("businessDate").Deserialize<DateOnly>());
     }
 
     [Fact]

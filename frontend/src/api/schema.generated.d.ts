@@ -1267,6 +1267,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: date */
+            businessDate: string;
         };
         Rate: {
             /** Format: date */

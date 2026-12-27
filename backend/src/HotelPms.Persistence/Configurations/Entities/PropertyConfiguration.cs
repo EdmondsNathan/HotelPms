@@ -16,5 +16,6 @@ public class PropertyConfiguration : IEntityTypeConfiguration<Property>
 
         // Scalar Properties
         builder.Property(p => p.Name).IsRequired().HasMaxLength(Property.MaxNameLength);
+        builder.Property(p => p.BusinessDate).IsRequired().HasColumnType("date");
     }
 }

@@ -60,7 +60,7 @@ public class GetRoomTypeTests(PostgresTestFixture fixture)
 
     private async Task<RoomType> SeedRoomTypeAsync()
     {
-        var roomType = new RoomType(new Property("Test Hotel"), "King", "One king bed", 2);
+        var roomType = new RoomType(new Property("Test Hotel", new DateOnly(2026, 12, 19)), "King", "One king bed", 2);
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
         db.RoomTypes.Add(roomType);
