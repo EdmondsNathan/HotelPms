@@ -43,7 +43,7 @@ public class RoomTests(PostgresTestFixture fixture)
 
     private static Room CreateRoom(string roomNumber)
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
         return new Room(roomNumber, HousekeepingStatus.Clean, roomType, property);
     }

@@ -13,7 +13,7 @@ public class GetPropertyTests(PostgresTestFixture fixture)
     [Fact]
     public async Task GetProperty_Successful()
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -30,13 +30,14 @@ public class GetPropertyTests(PostgresTestFixture fixture)
         Assert.Equal(property.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(property.Name, body.GetProperty("name").GetString());
         Assert.Equal(property.BusinessDate, body.GetProperty("businessDate").Deserialize<DateOnly>());
+        Assert.Equal(property.TimeZoneId, body.GetProperty("timeZoneId").GetString());
     }
 
     [Fact]
-    public async Task GetProperty_ReturnsBusinessDateForRequestedProperty()
+    public async Task GetProperty_ReturnsBusinessDateAndTimeZoneForRequestedProperty()
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
-        var otherProperty = new Property("Other Hotel", new DateOnly(2026, 12, 20));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var otherProperty = new Property("Other Hotel", new DateOnly(2026, 12, 20), "America/Los_Angeles");
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -45,11 +46,15 @@ public class GetPropertyTests(PostgresTestFixture fixture)
         }
 
         using var client = CreateClient();
-        using var response = await client.GetAsync($"/properties/{otherProperty.Id}");
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        foreach (var expected in new[] { property, otherProperty })
+        {
+            using var response = await client.GetAsync($"/properties/{expected.Id}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(otherProperty.BusinessDate, body.GetProperty("businessDate").Deserialize<DateOnly>());
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(expected.BusinessDate, body.GetProperty("businessDate").Deserialize<DateOnly>());
+            Assert.Equal(expected.TimeZoneId, body.GetProperty("timeZoneId").GetString());
+        }
     }
 
     [Fact]
