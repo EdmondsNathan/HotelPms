@@ -18,4 +18,5 @@ public record SearchPropertyReservationsQuery(
     // Pagination
     int Page = 1,
     int PageSize = 50,
-    ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap);
+    ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap,
+    string? SearchText = null);

@@ -202,6 +202,66 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
         await AssertPageAsync(response, 1, 50, false, firstNameMatch.Id, lastNameMatch.Id);
     }
 
+    [Theory]
+    [InlineData(" john ", true)]
+    [InlineData("JOHN SMITH", false)]
+    [InlineData("%_!", false)]
+    [InlineData("  ", true)]
+    public async Task SearchText_MatchesGuestNamesWithoutTreatingWildcardsAsPatterns(
+        string term, bool includesJohnson)
+    {
+        var roomType = CreateRoomType(new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago"));
+        var john = CreateReservation(roomType, CreateGuest("John", "Smith"), 12, 13);
+        var johnson = CreateReservation(roomType, CreateGuest("Sam", "Johnson"), 13, 14);
+        var literal = CreateReservation(roomType, CreateGuest("A%_!B", "Taylor"), 14, 15);
+        await SaveAsync(john, johnson, literal);
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(roomType.PropertyId,
+            $"{DateRange}&searchText={Uri.EscapeDataString(term)}"));
+
+        Guid[] expected = term.Trim() switch
+        {
+            "" => [john.Id, johnson.Id, literal.Id],
+            "%_!" => [literal.Id],
+            _ when includesJohnson => [john.Id, johnson.Id],
+            _ => [john.Id],
+        };
+        await AssertPageAsync(response, 1, 50, false, expected);
+    }
+
+    [Fact]
+    public async Task SearchText_MatchesExactRoomOrGuestWithinTheFilteredPropertyBeforePagination()
+    {
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var roomType = CreateRoomType(property);
+        var otherProperty = new Property("Other Hotel", property.BusinessDate, property.TimeZoneId);
+        var otherRoomType = CreateRoomType(otherProperty);
+        var room = new Room("121", HousekeepingStatus.Clean, roomType, property);
+        var longerRoom = new Room("1210", HousekeepingStatus.Clean, roomType, property);
+        var matchingName = CreateReservation(roomType, CreateGuest("Desk", "121"), 12, 13);
+        var matchingRoom = CreateReservation(roomType, CreateGuest("Avery", "Reed"), 13, 14, room: room);
+        await SaveAsync(
+            CreateReservation(roomType, CreateGuest("Pat", "Lake"), 11, 12, room: longerRoom),
+            matchingName,
+            matchingRoom,
+            CreateReservation(roomType, CreateGuest("Desk", "121"), 14, 15, ReservationStatus.InHouse),
+            CreateReservation(roomType, CreateGuest("Desk", "121"), 22, 23),
+            CreateReservation(otherRoomType, CreateGuest("Desk", "121"), 10, 11));
+
+        using var client = CreateClient();
+        var query = $"{DateRange}&dateFilter=DateIn&statuses=Upcoming&searchText=121&pageSize=1";
+        using var first = await client.GetAsync(RequestPath(property.Id, query));
+        using var second = await client.GetAsync(RequestPath(property.Id, $"{query}&page=2"));
+
+        var firstPage = await AssertPageAsync(first, 1, 1, true, matchingName.Id);
+        var secondPage = await AssertPageAsync(second, 2, 1, false, matchingRoom.Id);
+        Assert.Equal("Desk 121", firstPage.GetProperty("items")[0].GetProperty("guestName").GetString());
+        Assert.Equal(JsonValueKind.Null, firstPage.GetProperty("items")[0].GetProperty("roomNumber").ValueKind);
+        Assert.Equal("Avery Reed", secondPage.GetProperty("items")[0].GetProperty("guestName").GetString());
+        Assert.Equal("121", secondPage.GetProperty("items")[0].GetProperty("roomNumber").GetString());
+    }
+
     [Fact]
     public async Task MembershipId_MatchesOnlyRequestedMembership()
     {
@@ -366,7 +426,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 
     private static Reservation CreateReservation(
         RoomType roomType, Guest guest, int checkInDay = 12, int checkOutDay = 13,
-        ReservationStatus status = ReservationStatus.Upcoming)
+        ReservationStatus status = ReservationStatus.Upcoming, Room? room = null)
     {
         var dateIn = new DateOnly(2026, 12, checkInDay);
         var dateOut = new DateOnly(2026, 12, checkOutDay);
@@ -376,6 +436,6 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             Money = new Money { Amount = 125m, Currency = "USD" }
         }).ToArray();
 
-        return new Reservation(guest, roomType, dateIn, dateOut, rates, status);
+        return new Reservation(guest, roomType, dateIn, dateOut, rates, status, room);
     }
 }

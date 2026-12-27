@@ -1,7 +1,7 @@
 namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
 public sealed record PropertyReservationsResponse(
-    IReadOnlyList<ReservationResponse> Items,
+    IReadOnlyList<PropertyReservationListItem> Items,
     int Page,
     int PageSize,
     bool HasNextPage);

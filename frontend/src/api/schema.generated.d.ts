@@ -24,6 +24,7 @@ export interface paths {
                     Page?: number | string;
                     PageSize?: number | string;
                     DateFilter?: components["schemas"]["ReservationsDateFilter"];
+                    SearchText?: string;
                 };
                 header?: never;
                 path: {
@@ -1258,8 +1259,26 @@ export interface components {
         PropertyErrorResponse: {
             message: string;
         };
+        PropertyReservationListItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            dateIn: string;
+            /** Format: date */
+            dateOut: string;
+            reservationStatus: components["schemas"]["ReservationStatus"];
+            rates: components["schemas"]["Rate"][];
+            /** Format: uuid */
+            guestId: string;
+            /** Format: uuid */
+            roomId: null | string;
+            /** Format: uuid */
+            roomTypeId: string;
+            guestName: string;
+            roomNumber: null | string;
+        };
         PropertyReservationsResponse: {
-            items: components["schemas"]["ReservationResponse"][];
+            items: components["schemas"]["PropertyReservationListItem"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */

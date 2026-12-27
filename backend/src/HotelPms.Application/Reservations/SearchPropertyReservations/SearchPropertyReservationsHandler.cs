@@ -43,7 +43,17 @@ public class SearchPropertyReservationsHandler(
 
         // Fetch Page and Detect Next Page
         var items = await reservations
-            .Select(r => ReservationResponse.FromReservation(r))
+            .Select(r => new PropertyReservationListItem(
+                r.Id,
+                r.DateIn,
+                r.DateOut,
+                r.ReservationStatus,
+                r.Rates,
+                r.GuestId,
+                r.RoomId,
+                r.RoomTypeId,
+                r.Guest.Name.FirstName + " " + r.Guest.Name.LastName,
+                r.Room == null ? null : r.Room.RoomNumber))
             .ToListAsync(cancellationToken);
 
         var hasNextPage = items.Count > query.PageSize;
@@ -83,6 +93,15 @@ public class SearchPropertyReservationsHandler(
         };
 
         // Apply Optional Filters
+        if (query.SearchText?.Trim() is { Length: > 0 } searchText)
+        {
+            var escapedText = searchText.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_");
+            var namePattern = $"%{escapedText}%";
+            reservations = reservations.Where(r =>
+                EF.Functions.ILike(r.Guest.Name.FirstName + " " + r.Guest.Name.LastName, namePattern, "!")
+                || (r.Room != null && r.Room.RoomNumber == searchText));
+        }
+
         if (query.GuestName is { } guestName)
         {
             reservations = reservations.Where(r =>
