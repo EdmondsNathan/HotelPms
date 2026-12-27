@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
 import type { PropertyResponse } from './api/properties/property-response'
@@ -34,7 +34,7 @@ export default function App() {
     if (event.defaultPrevented || event.button !== 0) return
 
     const target = event.target
-    if (target instanceof Element && (target.matches('.app-shell, .app-header, .app-layout, .menu-container, .workspace') || target.closest('.status-bar'))) {
+    if (target instanceof Element && (target.matches('.app-shell, .app-header, .app-layout, .menu-container, .workspace') || target.closest('.property-clock') || target.closest('.status-bar'))) {
       event.preventDefault()
     }
   }
@@ -106,6 +106,7 @@ export default function App() {
     }}>
       <header className="app-header">
         <h1>{property?.name ?? (propertyLoadError ? 'Property unavailable' : 'Loading property…')}</h1>
+        {property && <PropertyClock timeZoneId={property.timeZoneId} />}
       </header>
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
@@ -116,4 +117,21 @@ export default function App() {
       <StatusBar />
     </div>
   )
+}
+
+function PropertyClock({ timeZoneId }: { timeZoneId: string }) {
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000))
+  const formatter = useMemo(() => new Intl.DateTimeFormat(undefined, {
+    timeZone: timeZoneId,
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'shortOffset',
+  }), [timeZoneId])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setMinute(Math.floor(Date.now() / 60000)), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return <time className="property-clock">{formatter.format(minute * 60000)}</time>
 }

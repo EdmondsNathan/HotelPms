@@ -1269,6 +1269,7 @@ export interface components {
             name: string;
             /** Format: date */
             businessDate: string;
+            timeZoneId: string;
         };
         Rate: {
             /** Format: date */

@@ -12,6 +12,11 @@
 }
 
 .app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   border-bottom: 1px solid #2c405a;
   padding-bottom: 1rem;
   margin-bottom: 1.5rem;
