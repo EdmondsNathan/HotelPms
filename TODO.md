@@ -16,12 +16,11 @@
 
 ## In Progress
 
-- [ ] Add a property time-zone setting for displaying local times and determining the UTC offset. Decide whether to store a fixed offset or a named time zone. A named time zone supports daylight saving changes.
-
 ## Review
 
 ## Done
 
+- [x] Store a named IANA time zone per property and display the property-local time and UTC offset in the header.
 - [x] Build numbered, cascading menus with keyboard and mouse navigation.
 - [x] Add the persistent property header and workspace layout.
 - [x] Refactor workspace screen rendering into a switch statement.
