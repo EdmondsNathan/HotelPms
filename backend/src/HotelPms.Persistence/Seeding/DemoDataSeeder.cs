@@ -13,8 +13,8 @@ public static class DemoDataSeeder
         // Keep these IDs in sync with the sample in HotelPms.Api.http.
         await db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "Properties" ("Id", "Name", "BusinessDate")
-            VALUES ('10000000-0000-4000-8000-000000000001', 'Demo Hotel', DATE '2026-12-19')
+            INSERT INTO "Properties" ("Id", "Name", "BusinessDate", "TimeZoneId")
+            VALUES ('10000000-0000-4000-8000-000000000001', 'Demo Hotel', DATE '2026-12-19', 'America/Chicago')
             ON CONFLICT ("Id") DO NOTHING;
 
             INSERT INTO "RoomTypes" ("Id", "PropertyId", "Name", "Description", "MaxOccupancy")

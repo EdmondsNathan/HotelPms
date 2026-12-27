@@ -163,7 +163,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         var guest = new Guest(
             new Name("Jane", "Doe"),
             new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
 
         await using var scope = fixture.Services.CreateAsyncScope();

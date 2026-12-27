@@ -198,7 +198,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
     public async Task RoomTypeDifferentProperty_ValidationError()
     {
         var reservation = await SeedReservationAsync();
-        var roomType = await SeedRoomTypeAsync(new Property("Other Hotel", new DateOnly(2026, 12, 19)));
+        var roomType = await SeedRoomTypeAsync(new Property("Other Hotel", new DateOnly(2026, 12, 19), "America/Chicago"));
         using var client = fixture.CreateClient(ClientOptions);
         using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
             new { roomTypeId = roomType.Id });
@@ -261,7 +261,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
 
     private async Task<Reservation> SeedReservationAsync(ReservationStatus status = ReservationStatus.Upcoming)
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
         var room = new Room("101", HousekeepingStatus.Clean, roomType, property);
         var reservation = new Reservation(CreateGuest(), roomType, DateIn, DateOut, CreateRates(), status, room);

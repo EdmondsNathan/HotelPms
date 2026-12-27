@@ -262,7 +262,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
 
     private async Task<Room> SeedRoomAsync(string roomNumber = "101")
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
         var room = new Room(roomNumber, HousekeepingStatus.Clean, roomType, property);
         await using var scope = fixture.Services.CreateAsyncScope();
@@ -274,7 +274,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
 
     private async Task<(Room, Room)> SeedRoomsAsync()
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19));
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var firstRoomType = new RoomType(property, "King", "One king bed", 2);
         var secondRoomType = new RoomType(property, "Queen", "One queen bed", 2);
         var first = new Room("101", HousekeepingStatus.Clean, firstRoomType, property);

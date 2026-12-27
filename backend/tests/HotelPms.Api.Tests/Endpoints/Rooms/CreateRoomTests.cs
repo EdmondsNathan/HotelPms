@@ -194,7 +194,7 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
     private async Task<RoomType> SeedRoomTypeAsync()
     {
-        var roomType = new RoomType(new Property("Test Hotel", new DateOnly(2026, 12, 19)), "King", "One king bed", 2);
+        var roomType = new RoomType(new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago"), "King", "One king bed", 2);
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
         db.RoomTypes.Add(roomType);
@@ -204,8 +204,8 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
     private async Task<(RoomType, RoomType)> SeedRoomTypesAsync(bool sameProperty)
     {
-        var firstProperty = new Property("Test Hotel", new DateOnly(2026, 12, 19));
-        var secondProperty = sameProperty ? firstProperty : new Property("Other Hotel", new DateOnly(2026, 12, 19));
+        var firstProperty = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var secondProperty = sameProperty ? firstProperty : new Property("Other Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var firstRoomType = new RoomType(firstProperty, "King", "One king bed", 2);
         var secondRoomType = new RoomType(secondProperty, "Queen", "One queen bed", 2);
         await using var scope = fixture.Services.CreateAsyncScope();
