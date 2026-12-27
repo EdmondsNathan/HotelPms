@@ -45,7 +45,7 @@ public class GetPropertyRoomsTests(PostgresTestFixture fixture)
             Assert.Equal(expected[i].PropertyId, results[i].GetProperty("propertyId").GetGuid());
             Assert.Equal(expected[i].RoomTypeId, results[i].GetProperty("roomTypeId").GetGuid());
             Assert.Equal(expected[i].RoomNumber, results[i].GetProperty("roomNumber").GetString());
-            Assert.Equal((int)expected[i].HousekeepingStatus, results[i].GetProperty("housekeepingStatus").GetInt32());
+            Assert.Equal(expected[i].HousekeepingStatus.ToString(), results[i].GetProperty("housekeepingStatus").GetString());
         }
     }
 

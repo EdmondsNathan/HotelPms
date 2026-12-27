@@ -23,7 +23,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
         using var client = CreateClient();
         using var response = await client.PostAsJsonAsync($"/guests/{guestId}/membership", new
         {
-            membershipTier
+            membershipTier = membershipTier.ToString()
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -38,6 +38,17 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
         var membership = await db.Memberships.SingleAsync(membership => membership.Id == id);
         Assert.Equal(guestId, membership.GuestId);
         Assert.Equal(membershipTier, membership.MembershipTier);
+    }
+
+    [Fact]
+    public async Task UnknownMembershipTierName_ReturnsBadRequest()
+    {
+        var guestId = await CreateGuestAsync();
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            $"/guests/{guestId}/membership", new { membershipTier = "Unknown" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

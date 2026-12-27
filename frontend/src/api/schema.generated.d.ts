@@ -1214,7 +1214,8 @@ export interface components {
             /** Format: uuid */
             membershipId: null | string;
         };
-        HousekeepingStatus: number;
+        /** @enum {unknown} */
+        HousekeepingStatus: "Dirty" | "Clean";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1236,7 +1237,8 @@ export interface components {
             /** Format: uuid */
             guestId: string;
         };
-        MembershipTier: number;
+        /** @enum {unknown} */
+        MembershipTier: "Silver" | "Gold" | "Diamond";
         Money: {
             /** Format: double */
             amount: number | string;
@@ -1298,8 +1300,10 @@ export interface components {
         };
         /** @enum {unknown} */
         ReservationsDateFilter: "StayOverlap" | "DateIn" | "DateOut";
-        ReservationsOrderBy: number;
-        ReservationStatus: number;
+        /** @enum {unknown} */
+        ReservationsOrderBy: "DateIn" | "DateOut" | "Status" | "GuestName" | "RoomType";
+        /** @enum {unknown} */
+        ReservationStatus: "Upcoming" | "InHouse" | "CheckedOut" | "Cancelled" | "NoShow";
         RoomErrorResponse: {
             message: string;
         };

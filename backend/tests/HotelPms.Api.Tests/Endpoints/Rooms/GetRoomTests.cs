@@ -24,7 +24,7 @@ public class GetRoomTests(PostgresTestFixture fixture)
         Assert.Equal(room.PropertyId, body.GetProperty("propertyId").GetGuid());
         Assert.Equal(room.RoomTypeId, body.GetProperty("roomTypeId").GetGuid());
         Assert.Equal(room.RoomNumber, body.GetProperty("roomNumber").GetString());
-        Assert.Equal((int)room.HousekeepingStatus, body.GetProperty("housekeepingStatus").GetInt32());
+        Assert.Equal(room.HousekeepingStatus.ToString(), body.GetProperty("housekeepingStatus").GetString());
     }
 
     [Fact]

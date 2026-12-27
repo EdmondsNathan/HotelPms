@@ -223,8 +223,10 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
         await AssertPageAsync(response, 1, 50, false, matching.Id);
     }
 
-    [Fact]
-    public async Task Statuses_BindsRepeatedParametersAndMatchesEitherStatus()
+    [Theory]
+    [InlineData("Upcoming", "Cancelled")]
+    [InlineData("10", "40")]
+    public async Task Statuses_BindsRepeatedParametersAndMatchesEitherStatus(string first, string second)
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -236,9 +238,11 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 
         using var client = CreateClient();
         using var response = await client.GetAsync(
-            RequestPath(property.Id, $"{DateRange}&statuses=Upcoming&statuses=Cancelled"));
+            RequestPath(property.Id, $"{DateRange}&statuses={first}&statuses={second}"));
 
-        await AssertPageAsync(response, 1, 50, false, upcoming.Id, cancelled.Id);
+        var body = await AssertPageAsync(response, 1, 50, false, upcoming.Id, cancelled.Id);
+        Assert.Equal("Upcoming", body.GetProperty("items")[0].GetProperty("reservationStatus").GetString());
+        Assert.Equal("Cancelled", body.GetProperty("items")[1].GetProperty("reservationStatus").GetString());
     }
 
     [Theory]
@@ -263,8 +267,10 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
         await AssertPageAsync(response, 1, 50, false, expected);
     }
 
-    [Fact]
-    public async Task DateOutSort_CanBeDescending()
+    [Theory]
+    [InlineData("DateOut")]
+    [InlineData("1")]
+    public async Task DateOutSort_CanBeDescending(string orderBy)
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -275,7 +281,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 
         using var client = CreateClient();
         using var response = await client.GetAsync(
-            RequestPath(property.Id, $"{DateRange}&orderBy=DateOut&descending=true"));
+            RequestPath(property.Id, $"{DateRange}&orderBy={orderBy}&descending=true"));
 
         await AssertPageAsync(response, 1, 50, false, lateCheckout.Id, earlyCheckout.Id);
     }

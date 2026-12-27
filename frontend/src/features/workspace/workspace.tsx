@@ -3,7 +3,6 @@ import type { PropertyResponse } from '../../api/properties/property-response'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import type { Screen } from '../main-menu/main-menu'
 import PropertyReservationResults from '../properties/property-reservation-results'
-import { reservationStatus } from '../reservations/reservation-status'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 
 // Workspace Types
@@ -20,15 +19,15 @@ type WorkspaceProps = {
 
 const dailyReservationFilters = {
   'reservations/checkins': {
-    Statuses: [reservationStatus.Upcoming],
+    Statuses: ['Upcoming'],
     DateFilter: 'DateIn',
   },
   'reservations/checkouts': {
-    Statuses: [reservationStatus.InHouse],
+    Statuses: ['InHouse'],
     DateFilter: 'DateOut',
   },
   'reservations/inhouse': {
-    Statuses: [reservationStatus.InHouse],
+    Statuses: ['InHouse'],
     DateFilter: 'StayOverlap',
   },
 } satisfies Record<string, Pick<PropertyReservationsQuery, 'Statuses' | 'DateFilter'>>

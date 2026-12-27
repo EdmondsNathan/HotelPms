@@ -49,6 +49,10 @@ Availability is calculated for each occupied date by comparing the number of upc
 
 Creation and updates acquire a PostgreSQL `SELECT ... FOR UPDATE` lock on the requested room type before checking availability and hold it through commit. If two requests try to book the last room for the same dates, the second waits for the first transaction and sees the newly committed reservation before deciding whether it can proceed.
 
+### API Enum Values
+
+The API serializes reservation status, housekeeping status, and membership tier using enum names such as `InHouse`, `Clean`, and `Gold`. OpenAPI also advertises names for the reservation date filter and sort order. Requests can still use the corresponding numeric enum values.
+
 ### Integration Tests
 
 The reservation endpoint tests send HTTP requests to the API against PostgreSQL. They cover creation, retrieval, partial updates, validation errors, and availability conflicts. A concurrency test sends two requests for the last available room and verifies that one returns `201 Created`, the other returns `409 Conflict`, and exactly one reservation is stored. See the [reservation endpoint tests](backend/tests/HotelPms.Api.Tests/Endpoints/Reservations).

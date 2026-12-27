@@ -1,16 +1,15 @@
-export const reservationStatus = {
-  Upcoming: 10,
-  InHouse: 20,
-} as const
+import type { components } from '../../api/schema.generated'
 
-const reservationStatusLabels: Record<number, string> = {
-  [reservationStatus.Upcoming]: 'Upcoming',
-  [reservationStatus.InHouse]: 'In House',
-  30: 'Checked Out',
-  40: 'Cancelled',
-  50: 'No Show',
-}
+type ReservationStatus = components['schemas']['ReservationStatus']
 
-export function getReservationStatusLabel(status: number): string {
+const reservationStatusLabels = {
+  Upcoming: 'Upcoming',
+  InHouse: 'In House',
+  CheckedOut: 'Checked Out',
+  Cancelled: 'Cancelled',
+  NoShow: 'No Show',
+} satisfies Record<ReservationStatus, string>
+
+export function getReservationStatusLabel(status: ReservationStatus): string {
   return reservationStatusLabels[status] ?? 'Unknown'
 }

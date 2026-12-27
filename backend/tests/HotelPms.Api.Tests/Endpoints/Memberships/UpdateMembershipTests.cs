@@ -24,10 +24,21 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
         using var client = CreateClient();
         using var response = await client.PatchAsJsonAsync($"/memberships/{membership.Id}", new
         {
-            membershipTier
+            membershipTier = membershipTier.ToString()
         });
 
         await AssertUpdatedMembershipAsync(response, membership, membershipTier);
+    }
+
+    [Fact]
+    public async Task UnknownMembershipTierName_ReturnsBadRequest()
+    {
+        var membership = await SeedMembershipAsync();
+        using var client = CreateClient();
+        using var response = await client.PatchAsJsonAsync(
+            $"/memberships/{membership.Id}", new { membershipTier = "Unknown" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Theory]
@@ -120,7 +131,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(original.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(original.GuestId, body.GetProperty("guestId").GetGuid());
-        Assert.Equal((int)membershipTier, body.GetProperty("membershipTier").GetInt32());
+        Assert.Equal(membershipTier.ToString(), body.GetProperty("membershipTier").GetString());
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
