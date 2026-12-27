@@ -111,7 +111,7 @@ export default function App() {
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
         {activeScreen && (
-          <Workspace activeScreen={activeScreen} propertyId={demoPropertyId} workspaceRef={workspace} />
+          <Workspace activeScreen={activeScreen} property={property} workspaceRef={workspace} />
         )}
       </div>
       <StatusBar />

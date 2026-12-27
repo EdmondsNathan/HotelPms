@@ -1,4 +1,5 @@
 import type { ReactElement, RefObject } from 'react'
+import type { PropertyResponse } from '../../api/properties/property-response'
 import type { Screen } from '../main-menu/main-menu'
 import PropertyReservationResults from '../properties/property-reservation-results'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
@@ -11,7 +12,7 @@ export type ActiveScreen = {
 
 type WorkspaceProps = {
   activeScreen: ActiveScreen
-  propertyId: string
+  property: PropertyResponse | null
   workspaceRef: RefObject<HTMLElement | null>
 }
 
@@ -27,7 +28,7 @@ const workspaceShortcuts: ShortcutHint[] = [
   { keys: 'Esc', label: 'Main menu' },
 ]
 
-export default function Workspace({ activeScreen, propertyId, workspaceRef }: WorkspaceProps) {
+export default function Workspace({ activeScreen, property, workspaceRef }: WorkspaceProps) {
   useShortcuts(workspaceRef, workspaceShortcuts)
 
   // Workspace Layout
@@ -39,21 +40,16 @@ export default function Workspace({ activeScreen, propertyId, workspaceRef }: Wo
   )
 
   // Render Selected Screen
-  function renderScreen(screen: Screen): ReactElement {
+  function renderScreen(screen: Screen): ReactElement | null {
     switch (screen) {
-      // Reservation Search
-      case 'reservations/search':
-        return (
-          <>
-            <p>Demo date range: December 1–31, 2026</p>
-            <PropertyReservationResults propertyId={propertyId} query={demoQuery} />
-          </>
-        )
-
-      // Render Placeholders
       case 'reservations/checkins':
       case 'reservations/checkouts':
       case 'reservations/inhouse':
+        return property
+          ? <PropertyReservationResults propertyId={property.id} query={demoQuery} />
+          : null
+
+      case 'reservations/search':
       case 'rooms/all':
       case 'rooms/dirty':
       case 'rooms/clean':
