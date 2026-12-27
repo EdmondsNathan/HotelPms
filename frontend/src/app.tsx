@@ -106,7 +106,7 @@ export default function App() {
     }}>
       <header className="app-header">
         <h1>{property?.name ?? (propertyLoadError ? 'Property unavailable' : 'Loading property…')}</h1>
-        {property && <PropertyClock timeZoneId={property.timeZoneId} />}
+        {property && <PropertyClock property={property} />}
       </header>
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
@@ -119,7 +119,10 @@ export default function App() {
   )
 }
 
-function PropertyClock({ timeZoneId }: { timeZoneId: string }) {
+function PropertyClock({ property: { businessDate, timeZoneId } }: {
+  property: Pick<PropertyResponse, 'businessDate' | 'timeZoneId'>
+}) {
+  // Prepare the Property Clock
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000))
   const formatter = useMemo(() => new Intl.DateTimeFormat(undefined, {
     timeZone: timeZoneId,
@@ -128,10 +131,18 @@ function PropertyClock({ timeZoneId }: { timeZoneId: string }) {
     timeZoneName: 'shortOffset',
   }), [timeZoneId])
 
+  // Refresh on Minute Changes
   useEffect(() => {
     const timer = window.setInterval(() => setMinute(Math.floor(Date.now() / 60000)), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
-  return <time className="property-clock">{formatter.format(minute * 60000)}</time>
+  // Show the Business Date and Local Time
+  return (
+    <div className="property-clock">
+      Business date: <time dateTime={businessDate}>{businessDate}</time>
+      {' · '}
+      <time dateTime={new Date(minute * 60000).toISOString()}>{formatter.format(minute * 60000)}</time>
+    </div>
+  )
 }
