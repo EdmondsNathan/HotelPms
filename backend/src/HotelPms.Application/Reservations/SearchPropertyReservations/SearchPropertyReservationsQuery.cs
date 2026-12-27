@@ -2,6 +2,7 @@ using HotelPms.Domain.Enums;
 
 namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
+// Todo: Add optional filters RoomId, RoomTypeId, HasRoomAssigned.
 public record SearchPropertyReservationsQuery(
     Guid Id,
     // Required Filters
@@ -16,4 +17,5 @@ public record SearchPropertyReservationsQuery(
     bool Descending = false,
     // Pagination
     int Page = 1,
-    int PageSize = 50);
+    int PageSize = 50,
+    ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap);

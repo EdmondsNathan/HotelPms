@@ -114,7 +114,8 @@ public static class ReservationEndpoints
         [FromQuery] ReservationsOrderBy OrderBy = ReservationsOrderBy.DateIn,
         [FromQuery] bool Descending = false,
         [FromQuery] int Page = 1,
-        [FromQuery] int PageSize = 50);
+        [FromQuery] int PageSize = 50,
+        [FromQuery] ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap);
 
     private static SearchPropertyReservationsQuery QueryFromParameters(
         Guid id,
@@ -128,5 +129,6 @@ public static class ReservationEndpoints
             OrderBy: parameters.OrderBy,
             Descending: parameters.Descending,
             Page: parameters.Page,
-            PageSize: parameters.PageSize);
+            PageSize: parameters.PageSize,
+            DateFilter: parameters.DateFilter);
 }

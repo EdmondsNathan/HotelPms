@@ -23,6 +23,7 @@ export interface paths {
                     Descending?: boolean;
                     Page?: number | string;
                     PageSize?: number | string;
+                    DateFilter?: components["schemas"]["ReservationsDateFilter"];
                 };
                 header?: never;
                 path: {
@@ -1295,6 +1296,8 @@ export interface components {
             /** Format: uuid */
             roomTypeId: string;
         };
+        /** @enum {unknown} */
+        ReservationsDateFilter: "StayOverlap" | "DateIn" | "DateOut";
         ReservationsOrderBy: number;
         ReservationStatus: number;
         RoomErrorResponse: {

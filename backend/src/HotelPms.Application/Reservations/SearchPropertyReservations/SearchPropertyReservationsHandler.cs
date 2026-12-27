@@ -70,9 +70,17 @@ public class SearchPropertyReservationsHandler(
 
     private static IQueryable<Reservation> ApplyFilters(IQueryable<Reservation> reservations, SearchPropertyReservationsQuery query)
     {
-        // Filter by Stay Dates
-        reservations = reservations.Where(r =>
-            r.DateIn <= query.EndDate && r.DateOut >= query.StartDate);
+        // Filter by Reservation Dates
+        reservations = query.DateFilter switch
+        {
+            ReservationsDateFilter.StayOverlap => reservations.Where(r =>
+                r.DateIn <= query.EndDate && r.DateOut >= query.StartDate),
+            ReservationsDateFilter.DateIn => reservations.Where(r =>
+                r.DateIn >= query.StartDate && r.DateIn <= query.EndDate),
+            ReservationsDateFilter.DateOut => reservations.Where(r =>
+                r.DateOut >= query.StartDate && r.DateOut <= query.EndDate),
+            _ => throw new ArgumentOutOfRangeException(nameof(query.DateFilter)),
+        };
 
         // Apply Optional Filters
         if (query.GuestName is { } guestName)
