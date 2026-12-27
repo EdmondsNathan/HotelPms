@@ -13,6 +13,12 @@ type PropertyReservationResultsProps = {
   query: PropertyReservationsQuery
 }
 
+type PageRequest = {
+  page: number
+  searchText: string
+  recoverEmptyPage?: boolean
+}
+
 const filterShortcuts: ShortcutHint[] = [
   { keys: 'Enter / Esc', label: 'Results' },
 ]
@@ -29,9 +35,9 @@ export default function PropertyReservationResults({ propertyId, query }: Proper
 
 function PaginatedReservationResults({ propertyId, query }: PropertyReservationResultsProps) {
   const [filter, setFilter] = useState(query.SearchText ?? '')
-  const [request, setRequest] = useState({ page: Number(query.Page ?? 1), searchText: filter.trim() })
+  const [request, setRequest] = useState<PageRequest>({ page: Number(query.Page ?? 1), searchText: filter.trim() })
   const [response, setResponse] = useState<{
-    request: typeof request
+    request: PageRequest
     result: SearchPropertyReservationsResult
   } | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -55,12 +61,23 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
   useEffect(() => {
     let ignore = false
 
-    async function loadPage() {
-      const result = await SearchPropertyReservations(propertyId, {
+    function fetchPage(page: number) {
+      return SearchPropertyReservations(propertyId, {
         ...query,
-        Page: request.page,
+        Page: page,
         SearchText: request.searchText,
       })
+    }
+
+    async function loadPage() {
+      let page = request.page
+      let result = await fetchPage(page)
+
+      while (!ignore && request.recoverEmptyPage && page > 1 && result.ok && result.value.items.length === 0) {
+        page -= 1
+        result = await fetchPage(page)
+      }
+
       if (!ignore) setResponse({ request, result })
     }
 
@@ -76,9 +93,10 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
 
   const result = searchText === request.searchText && response?.request === request ? response.result : null
   const page = result?.ok ? result.value : null
+  const currentPage = Number(page?.page ?? request.page)
   const reservations = page?.items ?? []
   const canRefresh = result !== null
-  const canGoPrevious = result !== null && request.page > 1
+  const canGoPrevious = result !== null && currentPage > 1
   const canGoNext = page?.hasNextPage === true
   const hasFilter = filter.length > 0
 
@@ -107,14 +125,14 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
   function changePage(direction: -1 | 1) {
     if (direction === -1 ? !canGoPrevious : !canGoNext) return
     setSelectedId(null)
-    setRequest({ ...request, page: request.page + direction })
+    setRequest({ page: currentPage + direction, searchText: request.searchText })
   }
 
   function refresh() {
     if (!canRefresh) return
     const selected = reservations.find(reservation => reservation.id === selectedId) ?? reservations[0]
     setSelectedId(selected?.id ?? null)
-    setRequest({ ...request })
+    setRequest({ ...request, page: currentPage, recoverEmptyPage: true })
   }
 
   function clearFilter() {
@@ -210,7 +228,7 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
         <button type="button" aria-disabled={!canGoPrevious} onClick={() => changePage(-1)}>
           Previous
         </button>
-        <span aria-live="polite">Page {page?.page ?? request.page}</span>
+        <span aria-live="polite">Page {currentPage}</span>
         <button type="button" aria-disabled={!canGoNext} onClick={() => changePage(1)}>
           Next
         </button>

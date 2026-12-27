@@ -83,7 +83,7 @@ Check-ins, Checkouts, and In House share a paginated results list. The filter se
 | Filter | Escape | Return to the results with the current filter text. |
 | Results | Escape | Return to the main menu and keep the current results on screen. |
 
-The list is one tab stop. Click a row to highlight it and focus the list. Previous, Next, and Refresh also work as ordinary buttons. Clear filter empties the field, returns to page one, and focuses the field.
+The list is one tab stop. Click a row to highlight it and focus the list. Previous, Next, and Refresh also work as ordinary buttons. If a refreshed page is empty, Refresh moves backward to the nearest page with matches or stops at page one. Clear filter empties the field, returns to page one, and focuses the field.
 
 ## Proposed controls for future screens
 
