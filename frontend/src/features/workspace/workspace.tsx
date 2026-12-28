@@ -1,9 +1,10 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, type KeyboardEvent, type ReactElement, type RefObject } from 'react'
 import type { PropertyResponse } from '../../api/properties/property-response'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import type { Screen } from '../main-menu/main-menu'
+import { createHorizontalNavigation } from './horizontal-navigation'
 import PropertyReservationResults from '../properties/property-reservation-results'
-import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
+import { useShortcuts } from '../status-bar/shortcut-context'
 
 // Workspace Types
 export type ActiveScreen = {
@@ -15,6 +16,8 @@ type WorkspaceProps = {
   activeScreen: ActiveScreen
   property: PropertyResponse | null
   workspaceRef: RefObject<HTMLElement | null>
+  entryRef: RefObject<HTMLElement | null>
+  onBack: () => void
 }
 
 const dailyReservationFilters = {
@@ -32,26 +35,29 @@ const dailyReservationFilters = {
   },
 } satisfies Record<string, Pick<PropertyReservationsQuery, 'Statuses' | 'DateFilter'>>
 
-const workspaceShortcuts: ShortcutHint[] = [
-  { keys: 'Esc', label: 'Main menu' },
-]
+export default function Workspace({ activeScreen, property, workspaceRef, entryRef, onBack }: WorkspaceProps) {
+  const navigation = useMemo(() => createHorizontalNavigation({
+    left: { label: 'Main menu', run: onBack },
+  }), [onBack])
+  useShortcuts(workspaceRef, navigation.hints)
 
-export default function Workspace({ activeScreen, property, workspaceRef }: WorkspaceProps) {
-  useShortcuts(workspaceRef, workspaceShortcuts)
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.target instanceof Element && event.target.closest('form, [role="form"]')) return
+    navigation.handleKeyDown(event)
+  }
 
   // Focus the Screen Entry
-  const entryRef = useRef<HTMLElement | null>(null)
   const registerEntry = useCallback((element: HTMLElement | null) => {
     entryRef.current = element
 
     // Transfer focus when the target mounts after the screen opens.
     if (element && document.activeElement === workspaceRef.current) element.focus()
-  }, [workspaceRef])
+  }, [entryRef, workspaceRef])
 
   useLayoutEffect(() => {
     const entry = entryRef.current ?? workspaceRef.current
     entry?.focus()
-  }, [activeScreen, workspaceRef])
+  }, [activeScreen, entryRef, workspaceRef])
 
   const { screen } = activeScreen
   const businessDate = property?.businessDate
@@ -73,7 +79,7 @@ export default function Workspace({ activeScreen, property, workspaceRef }: Work
 
   // Workspace Layout
   return (
-    <main className="workspace" ref={workspaceRef} tabIndex={-1} aria-label={activeScreen.label}>
+    <main className="workspace" ref={workspaceRef} tabIndex={-1} aria-label={activeScreen.label} onKeyDown={handleKeyDown}>
       <h2>{activeScreen.label}</h2>
       {renderScreen(activeScreen.screen)}
     </main>

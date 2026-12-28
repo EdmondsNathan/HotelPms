@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent, type RefCallback } from 'react'
 import type { components } from '../../api/schema.generated'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { isNavigationKeyEvent } from '../workspace/horizontal-navigation'
 import { getReservationStatusLabel } from './reservation-status'
 import './reservation-table.css'
 
@@ -31,8 +32,7 @@ export default function ReservationTable({
   const selectedRowId = selectedReservation ? `${tableId}-${selectedReservation.id}` : undefined
 
   function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (!isNavigationKeyEvent(event)) return
 
     // Move the Row Highlight
     let nextIndex: number
