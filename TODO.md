@@ -10,17 +10,20 @@
 
 ## To Do
 
-- [ ] Add keyboard row selection, pagination, and record navigation to reservation results.
+- [ ] Standardize implementation of business rules. They should probably be extracted out from being tangled in application and domain
+- [ ] Improve the keyboard shortcut status bar. Maybe create sections for universal shortcuts such as escape, be intentional about ordering
 - [ ] Build the advanced reservation search form with its own query state.
 
 ## In Progress
 
-- [ ] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
+- [ ] Add departing reservation status. Decide if this will be an actual status or if it will be calculated by in-house & date out == business date
 
 ## Review
 
 ## Done
 
+- [x] Build reservation screens using shared results and predefined queries for check-ins, checkouts, and in-house guests.
+- [x] Add keyboard row selection, pagination, and record navigation to reservation results.
 - [x] Store a named IANA time zone per property and display the property-local time and UTC offset in the header.
 - [x] Build numbered, cascading menus with keyboard and mouse navigation.
 - [x] Add the persistent property header and workspace layout.
