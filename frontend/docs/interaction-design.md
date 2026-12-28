@@ -57,12 +57,13 @@ Selecting a destination collapses the submenus and opens a fresh workspace scree
 
 Escape switches focus between the menu and workspace. It preserves the current screen, selection, and any draft. The menu resumes at its current selection and the workspace resumes at its last usable control. A dialog or popup can consume Escape to dismiss itself and restore prior focus. Selecting a menu destination is a separate action that starts a fresh workspace and respects the active screen's unsaved-change guard.
 
-Use Left or `h` to go back and Right or `l` to open the current selection. A nested screen handles Left first and restores the focus that opened it. On a top-level workspace screen, Left returns focus to the main menu. Use `createHorizontalNavigation` with the local Back or Open callback and register its hints through `useShortcuts`. A screen can omit either action. Forms and editable controls keep their native cursor and selection behavior. Use the form's visible Cancel action to leave an editor.
+Use Left or `h` to go back and Right or `l` to open the current selection. A nested screen handles Left first and restores the focus that opened it. On a top-level workspace screen, Left returns focus to the main menu. Use `createHorizontalNavigation` with the local Back or Open callback and register its hints through `useShortcuts`. A screen can omit either action. Forms and editable controls keep their native cursor and selection behavior. Use **Cancel** or the form’s advertised cancel shortcut to leave an editor.
 
 ## Tables and forms
 
 - Use Up/Down to move between rows in interactive lists and tables, stopping at the first and last rows. Tables often have ordered or paginated data, so stopping at the boundaries preserves the user's position. Short menus retain wrapping behavior.
 - Use `Ctrl+Enter` as the application-wide shortcut for submitting the active form, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
+- Use `Ctrl+.` to cancel an edit from within the stay form. It uses the same discard confirmation and focus restoration as **Cancel**. Escape switches to the menu with the draft intact.
 
 ## Reservation results
 

@@ -530,3 +530,38 @@ it('tracks the active reservation section when using Tab and clicking section co
   expect(document.activeElement).toBe(within(details).getByRole('heading', { name: 'Guest' }))
   expect(within(details).getByRole('status').textContent).toBe('Guest editing is coming later.')
 })
+
+it('cancels a stay edit from a field with Ctrl+period and confirms a dirty draft', async () => {
+  const user = userEvent.setup()
+  searchReservations.mockResolvedValue(reservationPage(1, [reservation]))
+  vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
+  vi.mocked(getPropertyRoomOptions).mockResolvedValue({ roomTypes: [], rooms: [] })
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+
+  const details = await openCheckInsInApp(user)
+  await user.click(await within(details).findByRole('button', { name: 'Edit stay' }))
+  expect(document.activeElement).toBe(within(details).getByLabelText('Arrival'))
+  const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
+  expect(shortcuts.getByText('Ctrl+.')).toBeTruthy()
+  expect(shortcuts.getByText('Esc')).toBeTruthy()
+  await user.keyboard('{Control>}.{/Control}')
+
+  const editStay = within(details).getByRole('button', { name: 'Edit stay' })
+  expect(document.activeElement).toBe(editStay)
+  expect(confirm).not.toHaveBeenCalled()
+  expect(shortcuts.queryByText('Ctrl+.')).toBeNull()
+
+  await user.click(editStay)
+  const departure = within(details).getByLabelText<HTMLInputElement>('Departure')
+  await user.click(departure)
+  fireEvent.change(departure, { target: { value: '2026-12-15' } })
+  await user.keyboard('{Control>}.{/Control}')
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(document.activeElement).toBe(departure)
+  expect(departure.value).toBe('2026-12-15')
+
+  await user.keyboard('{Control>}.{/Control}')
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(document.activeElement).toBe(within(details).getByRole('button', { name: 'Edit stay' }))
+  expect(updateReservation).not.toHaveBeenCalled()
+})
