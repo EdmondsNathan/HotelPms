@@ -3,6 +3,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
+import App from '../../../src/app'
+import { getProperty } from '../../../src/api/properties/get-property'
 import { ErrorKind } from '../../../src/api/api-error'
 import {
   SearchPropertyReservations,
@@ -18,6 +20,7 @@ import { ShortcutProvider } from '../../../src/features/status-bar/shortcut-prov
 import StatusBar from '../../../src/features/status-bar/status-bar'
 import { Err, Ok } from '../../../src/types/result'
 
+vi.mock('../../../src/api/properties/get-property')
 vi.mock('../../../src/api/properties/search-property-reservations')
 vi.mock('../../../src/api/properties/get-property-room-options')
 vi.mock('../../../src/api/reservations/get-reservation')
@@ -292,4 +295,64 @@ it('keeps an In House room change after a conflict and reloads details and resul
   await user.click(screen.getByRole('button', { name: 'Back to results' }))
   await waitFor(() => expect(searchReservations).toHaveBeenCalledTimes(2))
   expect(document.activeElement).toBe(screen.getByRole('grid'))
+})
+
+async function openCheckInsInApp(user: ReturnType<typeof userEvent.setup>) {
+  vi.mocked(getProperty).mockResolvedValue(Ok({
+    id: propertyId,
+    name: 'Test Hotel',
+    businessDate: '2026-12-12',
+    timeZoneId: 'America/Chicago',
+  }))
+  render(<ShortcutProvider><App /></ShortcutProvider>)
+  await screen.findByRole('heading', { name: 'Test Hotel' })
+  await user.click(screen.getByRole('button', { name: /reservations/i }))
+  await user.click(screen.getByRole('button', { name: /check ins/i }))
+  await user.dblClick(await screen.findByText('Ada Lovelace'))
+  return screen.findByRole('region', { name: 'Reservation details' })
+}
+
+it('reloads Check Ins when selected again from the menu with a reservation open', async () => {
+  const user = userEvent.setup()
+  const nextReservation = { ...reservation, id: 'reservation-2', guestName: 'Grace Hopper' }
+  searchReservations
+    .mockResolvedValueOnce(reservationPage(1, [reservation]))
+    .mockResolvedValueOnce(reservationPage(1, [nextReservation]))
+  vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
+
+  const details = await openCheckInsInApp(user)
+  await within(details).findByRole('heading', { name: 'Ada Lovelace' })
+  await user.click(screen.getByRole('button', { name: /reservations/i }))
+  await user.click(screen.getByRole('button', { name: /check ins/i }))
+
+  const grid = screen.getByRole('grid', { name: 'Reservations' })
+  await within(grid).findByText('Grace Hopper')
+  expect(screen.queryByRole('region', { name: 'Reservation details' })).toBeNull()
+  expect(searchReservations).toHaveBeenCalledTimes(2)
+  expect(document.activeElement).toBe(grid)
+})
+
+it('only reloads Check Ins after staff confirm discarding a dirty stay edit', async () => {
+  const user = userEvent.setup()
+  searchReservations.mockResolvedValue(reservationPage(1, [reservation]))
+  vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
+  vi.mocked(getPropertyRoomOptions).mockResolvedValue({ roomTypes: [], rooms: [] })
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+
+  const details = await openCheckInsInApp(user)
+  await user.click(await within(details).findByRole('button', { name: 'Edit stay' }))
+  const departure = screen.getByLabelText<HTMLInputElement>('Departure')
+  fireEvent.change(departure, { target: { value: '2026-12-15' } })
+
+  await user.click(screen.getByRole('button', { name: /reservations/i }))
+  await user.click(screen.getByRole('button', { name: /check ins/i }))
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(screen.getByLabelText<HTMLInputElement>('Departure').value).toBe('2026-12-15')
+  expect(searchReservations).toHaveBeenCalledTimes(1)
+
+  await user.click(screen.getByRole('button', { name: /check ins/i }))
+  await within(screen.getByRole('grid')).findByText('Ada Lovelace')
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(searchReservations).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('region', { name: 'Reservation details' })).toBeNull()
 })

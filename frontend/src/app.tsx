@@ -14,7 +14,7 @@ export default function App() {
   // State
   const [property, setProperty] = useState<PropertyResponse | null>(null)
   const [propertyLoadError, setPropertyLoadError] = useState(false)
-  const [activeScreen, setActiveScreen] = useState<ActiveScreen | null>(null)
+  const [activeScreen, setActiveScreen] = useState<(ActiveScreen & { selectionId: number }) | null>(null)
 
   // Focus References
   const activeButton = useRef<HTMLButtonElement>(null)
@@ -91,8 +91,9 @@ export default function App() {
 
   // Screen Selection
   function selectScreen(screen: Screen, label: string) {
-    if (canLeaveWorkspace.current?.() === false) return
-    setActiveScreen({ screen, label })
+    if (canLeaveWorkspace.current?.() === false) return false
+    setActiveScreen(previous => ({ screen, label, selectionId: (previous?.selectionId ?? 0) + 1 }))
+    return true
   }
 
   // Application Layout
@@ -111,7 +112,12 @@ export default function App() {
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
         {activeScreen && (
           <WorkspaceLeaveGuard.Provider value={registerLeaveGuard}>
-            <Workspace activeScreen={activeScreen} property={property} workspaceRef={workspace} />
+            <Workspace
+              key={activeScreen.selectionId}
+              activeScreen={activeScreen}
+              property={property}
+              workspaceRef={workspace}
+            />
           </WorkspaceLeaveGuard.Provider>
         )}
       </div>
