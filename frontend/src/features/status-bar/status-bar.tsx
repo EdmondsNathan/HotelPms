@@ -1,8 +1,9 @@
 import './status-bar.css'
-import { useShortcutHints } from './shortcut-context'
+import { useShortcutHints, type ShortcutHint } from './shortcut-context'
 
-export default function StatusBar() {
-  const hints = useShortcutHints()
+export default function StatusBar({ globalHint }: { globalHint?: ShortcutHint | undefined } = {}) {
+  const localHints = useShortcutHints()
+  const hints = globalHint ? [...localHints, globalHint] : localHints
 
   return (
     <footer className="status-bar" aria-label="Keyboard shortcuts">

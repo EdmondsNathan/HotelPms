@@ -8,6 +8,16 @@ import StatusBar from './features/status-bar/status-bar'
 import { useShortcutFocus } from './features/status-bar/shortcut-context'
 import './app.css'
 
+const modalSelector = 'dialog[open], [role="dialog"][aria-modal="true"]'
+const menuToggleHint = { keys: 'Esc', label: 'Main menu' }
+const workspaceToggleHint = { keys: 'Esc', label: 'Resume workspace' }
+
+function focusIfUsable(element: HTMLElement | null, region: HTMLElement | null) {
+  if (!element || !region?.contains(element) || element.closest('[hidden], [inert], :disabled')) return false
+  element.focus({ preventScroll: true })
+  return document.activeElement === element
+}
+
 const demoPropertyId = '10000000-0000-4000-8000-000000000001'
 
 export default function App() {
@@ -16,9 +26,14 @@ export default function App() {
   const [propertyLoadError, setPropertyLoadError] = useState(false)
   const [activeScreen, setActiveScreen] = useState<(ActiveScreen & { selectionId: number }) | null>(null)
 
+  const [focusedRegion, setFocusedRegion] = useState<'menu' | 'workspace' | null>('menu')
+
   // Focus References
   const activeButton = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLElement>(null)
   const workspace = useRef<HTMLElement>(null)
+  const workspaceEntry = useRef<HTMLElement | null>(null)
+  const lastWorkspaceFocus = useRef<HTMLElement | null>(null)
   const canLeaveWorkspace = useRef<(() => boolean) | null>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   const setShortcutFocus = useShortcutFocus()
@@ -55,21 +70,28 @@ export default function App() {
     restoreTarget?.focus({ preventScroll: true })
   }
 
-  // Global Escape Handling
+  // Switch Menu and Workspace Focus
+  const focusMenu = useCallback(() => focusIfUsable(activeButton.current, menu.current), [])
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.repeat) return
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
 
-      if (event.key === 'Escape' && activeButton.current) {
-        event.preventDefault()
-        activeButton.current.focus()
-      }
+      const focused = document.activeElement
+      if (focused instanceof Element && focused.closest(modalSelector)) return
+      const inMenu = menu.current?.contains(focused) || (focused === document.body && focusedRegion === 'menu')
+      const moved = inMenu
+        ? focusIfUsable(lastWorkspaceFocus.current, workspace.current)
+          || focusIfUsable(workspaceEntry.current, workspace.current)
+          || focusIfUsable(workspace.current, workspace.current)
+        : focusMenu()
+      if (moved) event.preventDefault()
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [focusMenu, focusedRegion])
 
   // Load Property
   useEffect(() => {
@@ -102,6 +124,12 @@ export default function App() {
       if (event.target instanceof HTMLElement) {
         lastFocused.current = event.target
         setShortcutFocus(event.target)
+        if (workspace.current?.contains(event.target)) {
+          lastWorkspaceFocus.current = event.target
+          setFocusedRegion(event.target.closest(modalSelector) ? null : 'workspace')
+        } else {
+          setFocusedRegion(menu.current?.contains(event.target) ? 'menu' : null)
+        }
       }
     }}>
       <header className="app-header">
@@ -109,7 +137,7 @@ export default function App() {
         {property && <PropertyClock property={property} />}
       </header>
       <div className="app-layout">
-        <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
+        <MainMenu menuRef={menu} activeButton={activeButton} onSelectScreen={selectScreen} />
         {activeScreen && (
           <WorkspaceLeaveGuard.Provider value={registerLeaveGuard}>
             <Workspace
@@ -117,11 +145,14 @@ export default function App() {
               activeScreen={activeScreen}
               property={property}
               workspaceRef={workspace}
+              entryRef={workspaceEntry}
+              onBack={focusMenu}
             />
           </WorkspaceLeaveGuard.Provider>
         )}
       </div>
-      <StatusBar />
+      <StatusBar globalHint={focusedRegion === 'workspace' ? menuToggleHint
+        : focusedRegion === 'menu' && activeScreen ? workspaceToggleHint : undefined} />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import './main-menu.css'
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
+import { isNavigationKeyEvent } from '../workspace/horizontal-navigation'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
 
 // Menu Types
@@ -53,16 +54,16 @@ const mainMenu: Menu = {
 }
 
 type MainMenuProps = {
+  menuRef: RefObject<HTMLElement | null>
   activeButton: RefObject<HTMLButtonElement | null>
   onSelectScreen: (screen: Screen, label: string) => boolean
 }
 
-export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps) {
+export default function MainMenu({ menuRef, activeButton, onSelectScreen }: MainMenuProps) {
   // Navigation State
   const [openMenus, setOpenMenus] = useState<OpenMenu[]>([{ menu: mainMenu, selection: 0 }])
 
   // Report Menu Shortcuts
-  const menuRef = useRef<HTMLElement>(null)
   const buttonCount = Math.min(openMenus.at(-1)?.menu.buttons.length ?? 0, 9)
   const hasParent = openMenus.length > 1
   const shortcuts = useMemo(() => {
@@ -71,7 +72,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
       { keys: '↑ / ↓', label: 'Navigate' },
       { keys: 'Enter / →', label: 'Open' },
     ]
-    if (hasParent) hints.push({ keys: 'Esc / ←', label: 'Back' })
+    if (hasParent) hints.push({ keys: '←', label: 'Back to parent menu' })
     return hints
   }, [buttonCount, hasParent])
   useShortcuts(menuRef, shortcuts)
@@ -92,7 +93,7 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
 
   // Keyboard Navigation
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    if (!isNavigationKeyEvent(event)) return
     const key = normalizeNavigationKey(event.key)
 
     // Active Menu
@@ -124,9 +125,8 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
 
       // Return to Parent
       case 'ArrowLeft':
-      case 'Escape':
         event.preventDefault()
-        if (menuIndex > 0) setOpenMenus(openMenus.slice(0, -1))
+        if (menuIndex > 0 && !event.repeat) setOpenMenus(openMenus.slice(0, -1))
         break
 
       // Number Shortcuts

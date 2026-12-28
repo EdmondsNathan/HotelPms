@@ -9,10 +9,8 @@ import { emptyShortcuts, useShortcuts } from '../status-bar/shortcut-context'
 
 import { WorkspaceLeaveGuard } from '../workspace/workspace-leave-guard'
 
-const cancelShortcuts = [{ keys: 'Esc', label: 'Cancel edit' }]
 const editorShortcuts = [
   { keys: 'Ctrl+Enter', label: 'Save stay' },
-  ...cancelShortcuts,
 ]
 
 type ReservationStayEditorProps = {
@@ -61,7 +59,7 @@ export default function ReservationStayEditor({
     || typeChanged || roomId !== (reservation.roomId ?? '')
   const roomMissing = needsRoom && !roomId
   const canSave = dirty && !roomMissing && Boolean(dateIn && dateOut && dateOut >= dateIn)
-  useShortcuts(formRef, saving ? emptyShortcuts : canSave ? editorShortcuts : cancelShortcuts)
+  useShortcuts(formRef, !saving && canSave ? editorShortcuts : emptyShortcuts)
 
   useLayoutEffect(() => {
     return registerLeaveGuard?.(() => !savingRef.current && (!dirty || window.confirm('Discard changes to this stay?')))
@@ -89,10 +87,7 @@ export default function ReservationStayEditor({
   function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return
     if (event.altKey || event.metaKey || event.shiftKey) return
-    if (event.key === 'Escape' && !event.ctrlKey) {
-      event.preventDefault()
-      if (!event.repeat) cancel()
-    } else if (event.key === 'Enter' && event.ctrlKey) {
+    if (event.key === 'Enter' && event.ctrlKey) {
       event.preventDefault()
       if (!event.repeat && !saveRef.current?.disabled) event.currentTarget.requestSubmit()
     }

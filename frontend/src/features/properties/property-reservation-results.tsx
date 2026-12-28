@@ -6,6 +6,7 @@ import {
 } from '../../api/properties/search-property-reservations'
 import ReservationDetails from '../reservations/reservation-details'
 import ReservationTable from '../reservations/reservation-table'
+import { createHorizontalNavigation } from '../workspace/horizontal-navigation'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 import './property-reservation-results.css'
 
@@ -22,7 +23,7 @@ type PageRequest = {
 }
 
 const filterShortcuts: ShortcutHint[] = [
-  { keys: 'Enter / Esc', label: 'Results' },
+  { keys: 'Enter', label: 'Results' },
 ]
 
 export default function PropertyReservationResults(props: PropertyReservationResultsProps) {
@@ -55,8 +56,9 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   }, [])
 
   useLayoutEffect(() => {
-    registerWorkspaceEntry(openReservationId ? null : listRef.current)
-    if (!openReservationId && restoreListFocus.current) {
+    if (openReservationId) return
+    registerWorkspaceEntry(listRef.current)
+    if (restoreListFocus.current) {
       listRef.current?.focus()
       restoreListFocus.current = false
     }
@@ -113,19 +115,34 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   const canGoNext = page?.hasNextPage === true
   const hasFilter = filter.length > 0
 
+  const openReservation = useCallback((reservationId: string) => {
+    setSelectedId(reservationId)
+    setOpenReservationId(reservationId)
+  }, [])
+
+  const selectedReservationId = selectedReservation?.id
+  const openSelectedReservation = useCallback(() => {
+    if (selectedReservationId) openReservation(selectedReservationId)
+  }, [openReservation, selectedReservationId])
+
+  const navigation = useMemo(() => createHorizontalNavigation({
+    right: canOpen ? { label: 'Open reservation', run: openSelectedReservation } : undefined,
+    enter: true,
+  }), [canOpen, openSelectedReservation])
+
   const listShortcuts = useMemo<ShortcutHint[]>(() => [
     ...(reservations.length > 1 ? [
       { keys: '↑ / ↓', label: 'Select row' },
       { keys: 'Home / End', label: 'First / last row' },
     ] : []),
-    ...(canOpen ? [{ keys: 'Enter', label: 'Open reservation' }] : []),
+    ...navigation.hints,
     ...(canGoNext ? [{ keys: 'n / PgDn', label: 'Next page' }] : []),
     ...(canGoPrevious ? [{ keys: 'p / PgUp', label: 'Previous page' }] : []),
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
-    { keys: 'Esc', label: 'Main menu' },
-  ], [reservations.length, canOpen, canGoNext, canGoPrevious, canRefresh, hasFilter])
+    { keys: '←', label: 'Main menu' },
+  ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)
 
@@ -136,15 +153,6 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
         listRef.current?.focus({ preventScroll: true })
       }
     },
-  }
-
-  function openReservation(reservationId: string) {
-    setSelectedId(reservationId)
-    setOpenReservationId(reservationId)
-  }
-
-  function openSelectedReservation() {
-    if (selectedReservation) openReservation(selectedReservation.id)
   }
 
   function returnToResults() {
@@ -176,12 +184,9 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   }
 
   function handleListKeyDown(event: KeyboardEvent<HTMLTableElement>) {
+    if (navigation.handleKeyDown(event)) return
+
     switch (event.key) {
-      case 'Enter':
-        if (!canOpen) return
-        event.preventDefault()
-        if (!event.repeat) openSelectedReservation()
-        break
       case '/':
         event.preventDefault()
         filterRef.current?.focus()
@@ -212,13 +217,11 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.repeat) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.key !== 'Enter' && event.key !== 'Escape') return
+    if (event.key !== 'Enter') return
 
     event.preventDefault()
-    if (event.key === 'Enter') {
-      setSelectedId(null)
-      if (searchText !== request.searchText) setRequest({ page: 1, searchText })
-    }
+    setSelectedId(null)
+    if (searchText !== request.searchText) setRequest({ page: 1, searchText })
     listRef.current?.focus()
   }
 
@@ -283,6 +286,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
           key={openReservationId}
           reservationId={openReservationId}
           propertyId={propertyId}
+          registerWorkspaceEntry={registerWorkspaceEntry}
           onBack={returnToResults}
           onSaved={() => { refreshOnReturn.current = true }}
         />
