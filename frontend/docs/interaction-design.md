@@ -8,7 +8,7 @@ The hotel PMS is a keyboard-first desktop application for hotel staff performing
 
 - Show the current property's name in a persistent application header.
 - Keep the main menu visible alongside the active workspace. Display nested menus to the right of their parents and push the workspace to the right as additional columns open. Allow the layout to adapt to narrow screens.
-- Opening a screen collapses its submenus, retains the main menu, and transfers focus to the workspace.
+- Opening a screen collapses its submenus, retains the main menu, and focuses the screen's entry control or the workspace itself.
 - Keep the current screen visible when the user returns to menu navigation or explores another submenu. Replace it when another screen is selected.
 - Use a modern terminal-inspired dark navy theme, locally bundled IBM Plex Mono, thin borders, consistent spacing, and readable contrast.
 - Distinguish the focused selection, retained parent selections, and mouse hover visually.
@@ -35,6 +35,7 @@ After a destination screen opens, all submenus collapse. Escape from the screen 
 
 - Components own their local keyboard behavior. `MainMenu` handles menu navigation, tables handle row navigation, and forms and dialogs handle their respective controls.
 - `App` owns the active screen, shared focus coordination, and fallback Escape handling.
+- `Workspace` focuses the active screen's registered entry control on selection. Each screen chooses that control. If the control mounts later, focus moves to it only while the workspace itself still has focus.
 - Handle keyboard events at the component that owns the interaction. When a component consumes an event, call `preventDefault()`. A fallback handler for the same event should respect `event.defaultPrevented`.
 - Synchronize DOM focus with the active selection. Keep focus indicators visible and restore focus deliberately after navigation, especially when a focused element is removed.
 - Scope single-key shortcuts to their relevant component. Preserve ordinary typing, text editing, browser shortcuts, and input-method composition when editing fields. Avoid repeated activation from a held number or Enter key.

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
 import type { PropertyResponse } from './api/properties/property-response'
@@ -20,15 +20,6 @@ export default function App() {
   const workspace = useRef<HTMLElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   const setShortcutFocus = useShortcutFocus()
-
-  // Focus Workspace
-  useLayoutEffect(() => {
-    if (activeScreen) {
-      const entry = workspace.current?.querySelector<HTMLElement>('[data-workspace-entry]') ?? workspace.current
-      entry?.focus()
-      lastFocused.current = entry
-    }
-  }, [activeScreen])
 
   // Keep Focus on Background Press
   function handleBackgroundMouseDown(event: React.MouseEvent<HTMLDivElement>) {

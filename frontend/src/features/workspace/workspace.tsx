@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement, type RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react'
 import type { PropertyResponse } from '../../api/properties/property-response'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import type { Screen } from '../main-menu/main-menu'
@@ -39,6 +39,20 @@ const workspaceShortcuts: ShortcutHint[] = [
 export default function Workspace({ activeScreen, property, workspaceRef }: WorkspaceProps) {
   useShortcuts(workspaceRef, workspaceShortcuts)
 
+  // Focus the Screen Entry
+  const entryRef = useRef<HTMLElement | null>(null)
+  const registerEntry = useCallback((element: HTMLElement | null) => {
+    entryRef.current = element
+
+    // Transfer focus when the target mounts after the screen opens.
+    if (element && document.activeElement === workspaceRef.current) element.focus()
+  }, [workspaceRef])
+
+  useLayoutEffect(() => {
+    const entry = entryRef.current ?? workspaceRef.current
+    entry?.focus()
+  }, [activeScreen, workspaceRef])
+
   const { screen } = activeScreen
   const businessDate = property?.businessDate
   const reservationQuery = useMemo<PropertyReservationsQuery | null>(() => {
@@ -72,7 +86,11 @@ export default function Workspace({ activeScreen, property, workspaceRef }: Work
       case 'reservations/checkouts':
       case 'reservations/inhouse':
         return property && reservationQuery
-          ? <PropertyReservationResults propertyId={property.id} query={reservationQuery} />
+          ? <PropertyReservationResults
+              propertyId={property.id}
+              query={reservationQuery}
+              registerWorkspaceEntry={registerEntry}
+            />
           : null
 
       case 'reservations/search':

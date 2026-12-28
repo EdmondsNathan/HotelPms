@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   SearchPropertyReservations,
   type SearchPropertyReservationsResult,
@@ -11,6 +11,7 @@ import './property-reservation-results.css'
 type PropertyReservationResultsProps = {
   propertyId: string
   query: PropertyReservationsQuery
+  registerWorkspaceEntry: (element: HTMLElement | null) => void
 }
 
 type PageRequest = {
@@ -23,17 +24,16 @@ const filterShortcuts: ShortcutHint[] = [
   { keys: 'Enter / Esc', label: 'Results' },
 ]
 
-export default function PropertyReservationResults({ propertyId, query }: PropertyReservationResultsProps) {
+export default function PropertyReservationResults(props: PropertyReservationResultsProps) {
   return (
     <PaginatedReservationResults
-      key={JSON.stringify([propertyId, query])}
-      propertyId={propertyId}
-      query={query}
+      key={JSON.stringify([props.propertyId, props.query])}
+      {...props}
     />
   )
 }
 
-function PaginatedReservationResults({ propertyId, query }: PropertyReservationResultsProps) {
+function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry }: PropertyReservationResultsProps) {
   const [filter, setFilter] = useState(query.SearchText ?? '')
   const [request, setRequest] = useState<PageRequest>({ page: Number(query.Page ?? 1), searchText: filter.trim() })
   const [response, setResponse] = useState<{
@@ -45,6 +45,11 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
   const filterRef = useRef<HTMLInputElement>(null)
   const filterId = useId()
   const searchText = filter.trim()
+
+  const attachList = useCallback((element: HTMLTableElement | null) => {
+    listRef.current = element
+    registerWorkspaceEntry(element)
+  }, [registerWorkspaceEntry])
 
   // Apply Search After Typing
   useEffect(() => {
@@ -85,12 +90,6 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
     return () => { ignore = true }
   }, [propertyId, query, request])
 
-  // Enter the List When the Property Arrives
-  useLayoutEffect(() => {
-    const list = listRef.current
-    if (list && list.closest('main') === document.activeElement) list.focus()
-  }, [])
-
   const result = searchText === request.searchText && response?.request === request ? response.result : null
   const page = result?.ok ? result.value : null
   const currentPage = Number(page?.page ?? request.page)
@@ -116,7 +115,12 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
   useShortcuts(filterRef, filterShortcuts)
 
   const reservationActions = {
-    selectReservation: setSelectedId,
+    selectReservation: (reservationId: string) => {
+      setSelectedId(reservationId)
+      if (document.activeElement !== listRef.current) {
+        listRef.current?.focus({ preventScroll: true })
+      }
+    },
     openReservation(_reservationId: string) {
       // Record navigation will be wired here when the details screen is ready.
     },
@@ -213,7 +217,7 @@ function PaginatedReservationResults({ propertyId, query }: PropertyReservationR
       </div>
       <div className="reservation-list">
         <ReservationTable
-          tableRef={listRef}
+          tableRef={attachList}
           reservations={reservations}
           selectedReservationId={selectedId}
           onSelectReservation={reservationActions.selectReservation}

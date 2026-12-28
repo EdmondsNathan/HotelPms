@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent, type RefObject } from 'react'
+import { useId, type KeyboardEvent, type RefCallback } from 'react'
 import type { components } from '../../api/schema.generated'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
 import { getReservationStatusLabel } from './reservation-status'
@@ -7,7 +7,7 @@ import './reservation-table.css'
 type PropertyReservationListItem = components['schemas']['PropertyReservationListItem']
 
 type ReservationTableProps = {
-  tableRef: RefObject<HTMLTableElement | null>
+  tableRef: RefCallback<HTMLTableElement>
   reservations: PropertyReservationListItem[]
   selectedReservationId: string | null
   onSelectReservation: (reservationId: string) => void
@@ -68,7 +68,6 @@ export default function ReservationTable({
       aria-activedescendant={selectedRowId}
       aria-busy={loading}
       tabIndex={0}
-      data-workspace-entry
       ref={tableRef}
       onKeyDown={handleKeyDown}
     >
@@ -87,10 +86,7 @@ export default function ReservationTable({
             key={reservation.id}
             id={`${tableId}-${reservation.id}`}
             aria-selected={reservation.id === selectedReservation?.id}
-            onClick={() => {
-              onSelectReservation(reservation.id)
-              tableRef.current?.focus({ preventScroll: true })
-            }}
+            onClick={() => onSelectReservation(reservation.id)}
           >
             <td>{reservation.guestName}</td>
             <td>{reservation.roomNumber ?? 'Unassigned'}</td>
