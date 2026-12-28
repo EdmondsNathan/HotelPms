@@ -152,17 +152,181 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
         await AssertErrorMessageAsync(response, HttpStatusCode.NotFound, $"Reservation {id} was not found.");
     }
 
-    [Fact]
-    public async Task ReservationNotUpcoming_Conflict()
+    [Theory]
+    [InlineData(ReservationStatus.Upcoming)]
+    [InlineData(ReservationStatus.InHouse)]
+    public async Task ChangeRoomTypeAndAssignMatchingRoom(ReservationStatus status)
     {
-        var reservation = await SeedReservationAsync(ReservationStatus.InHouse);
+        var reservation = await SeedReservationAsync(status);
+        var roomType = await SeedRoomTypeAsync(reservation.RoomType.Property);
+        var room = await FindRoomAsync(roomType.Id);
+
         using var client = fixture.CreateClient(ClientOptions);
         using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
-            new { dateOut = DateOut.AddDays(1) });
+            new { roomTypeId = roomType.Id, roomId = room.Id });
 
-        await AssertErrorMessageAsync(response, HttpStatusCode.Conflict,
-            "Reservation status must be upcoming to update.");
+        var saved = await AssertUpdatedStayAsync(response, reservation.Id, DateIn, DateOut, roomType.Id);
+        Assert.Equal(room.Id, saved.RoomId);
+        Assert.Equal(status, saved.ReservationStatus);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InHouseTypeChangeWithoutMatchingRoom_LeavesStayUnchanged(bool supplyMismatchedRoom)
+    {
+        var reservation = await SeedReservationAsync(ReservationStatus.InHouse);
+        var roomType = await SeedRoomTypeAsync(reservation.RoomType.Property);
+        using var client = fixture.CreateClient(ClientOptions);
+
+        using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
+            new { roomTypeId = roomType.Id, roomId = supplyMismatchedRoom ? reservation.RoomId : null });
+
+        await AssertValidationErrorAsync(response, "RoomId");
         await AssertUnchangedAsync(reservation);
+    }
+
+    [Fact]
+    public async Task ConcurrentRoomMoves_OnlyOneCanClaimRoom()
+    {
+        var reservation = await SeedReservationAsync(ReservationStatus.InHouse);
+        var roomType = reservation.RoomType;
+        var destination = new Room("102", HousekeepingStatus.Clean, roomType, roomType.Property);
+        var secondRoom = new Room("103", HousekeepingStatus.Clean, roomType, roomType.Property);
+        var second = new Reservation(CreateGuest(), roomType, DateIn, DateOut, CreateRates(),
+            ReservationStatus.InHouse, secondRoom);
+
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Attach(roomType);
+            db.Rooms.Add(destination);
+            db.Reservations.Add(second);
+            await db.SaveChangesAsync();
+        }
+
+        using var firstClient = fixture.CreateClient(ClientOptions);
+        using var secondClient = fixture.CreateClient(ClientOptions);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var changes = new { roomId = destination.Id };
+        var responses = await Task.WhenAll(
+            firstClient.PatchAsJsonAsync($"/reservations/{reservation.Id}", changes, timeout.Token),
+            secondClient.PatchAsJsonAsync($"/reservations/{second.Id}", changes, timeout.Token));
+
+        using var firstResponse = responses[0];
+        using var secondResponse = responses[1];
+        var originals = new[] { reservation, second };
+        var winner = Assert.Single(Enumerable.Range(0, 2), index => responses[index].StatusCode == HttpStatusCode.OK);
+        var loser = 1 - winner;
+        await AssertErrorMessageAsync(responses[loser], HttpStatusCode.Conflict,
+            "The room is unavailable for the requested dates.");
+        await AssertUnchangedAsync(originals[loser]);
+        var saved = await LoadReservationAsync(originals[winner].Id);
+        Assert.Equal(destination.Id, saved.RoomId);
+        Assert.Equal(CreateRates().Select(rate => rate.Money.Amount),
+            saved.Rates.OrderBy(rate => rate.Date).Select(rate => rate.Money.Amount));
+    }
+
+    [Theory]
+    [InlineData(ReservationStatus.CheckedOut)]
+    [InlineData(ReservationStatus.Cancelled)]
+    [InlineData(ReservationStatus.NoShow)]
+    public async Task HistoricalDateCorrection_IgnoresActiveInventory(ReservationStatus status)
+    {
+        var reservation = await SeedReservationAsync(status);
+        var booking = new Reservation(CreateGuest(), reservation.RoomType, DateIn, DateOut, CreateRates(),
+            room: reservation.Room);
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Attach(reservation.Room!);
+            db.Reservations.Add(booking);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = fixture.CreateClient(ClientOptions);
+        var shortenedDeparture = DateOut.AddDays(-1);
+        using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
+            new { dateOut = shortenedDeparture });
+
+        var saved = await AssertUpdatedStayAsync(response, reservation.Id, DateIn, shortenedDeparture, reservation.RoomTypeId);
+        Assert.Equal(status, saved.ReservationStatus);
+    }
+
+    [Fact]
+    public async Task InHouseEarlyDeparture_CannotBeBeforeBusinessDate()
+    {
+        var businessDate = DateIn.AddDays(1);
+        var reservation = await SeedReservationAsync(ReservationStatus.InHouse, businessDate);
+        using var client = fixture.CreateClient(ClientOptions);
+        using var prior = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}", new { dateOut = DateIn });
+        await AssertValidationErrorAsync(prior, "DateOut");
+        await AssertUnchangedAsync(reservation);
+
+        using var today = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}", new { dateOut = businessDate });
+        await AssertUpdatedStayAsync(today, reservation.Id, DateIn, businessDate, reservation.RoomTypeId);
+    }
+
+    [Fact]
+    public async Task InHouseTypeChange_IgnoresDestinationOccupancyBeforeBusinessDate()
+    {
+        var businessDate = DateIn.AddDays(1);
+        var reservation = await SeedReservationAsync(ReservationStatus.InHouse, businessDate);
+        var roomType = await SeedRoomTypeAsync(reservation.RoomType.Property);
+        var room = await FindRoomAsync(roomType.Id);
+        var priorStay = new Reservation(CreateGuest(), roomType, DateIn, businessDate, [CreateRates()[0]],
+            ReservationStatus.InHouse, room);
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Attach(roomType);
+            db.Attach(room);
+            db.Reservations.Add(priorStay);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = fixture.CreateClient(ClientOptions);
+        using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
+            new { roomTypeId = roomType.Id, roomId = room.Id });
+
+        var saved = await AssertUpdatedStayAsync(response, reservation.Id, DateIn, DateOut, roomType.Id);
+        Assert.Equal(room.Id, saved.RoomId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DayUseChecksAvailabilityButStayEndingTodayDoesNot(bool dayUse)
+    {
+        var businessDate = DateIn.AddDays(1);
+        var reservation = await SeedReservationAsync(ReservationStatus.InHouse, businessDate);
+        var roomType = await SeedRoomTypeAsync(reservation.RoomType.Property);
+        var room = await FindRoomAsync(roomType.Id);
+        var booking = new Reservation(CreateGuest(), roomType, DateIn, DateOut, CreateRates(), room: room);
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            db.Attach(roomType);
+            db.Attach(room);
+            db.Reservations.Add(booking);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = fixture.CreateClient(ClientOptions);
+        var dateIn = dayUse ? businessDate : DateIn;
+        using var response = await client.PatchAsJsonAsync($"/reservations/{reservation.Id}",
+            new { dateIn, dateOut = businessDate, roomTypeId = roomType.Id, roomId = room.Id });
+
+        if (dayUse)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            await AssertUnchangedAsync(reservation);
+        }
+        else
+        {
+            var saved = await AssertUpdatedStayAsync(response, reservation.Id, dateIn, businessDate, roomType.Id);
+            Assert.Equal(room.Id, saved.RoomId);
+        }
     }
 
     [Theory]
@@ -259,9 +423,10 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
         await AssertValidationErrorAsync(response, "ReservationId");
     }
 
-    private async Task<Reservation> SeedReservationAsync(ReservationStatus status = ReservationStatus.Upcoming)
+    private async Task<Reservation> SeedReservationAsync(
+        ReservationStatus status = ReservationStatus.Upcoming, DateOnly? businessDate = null)
     {
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var property = new Property("Test Hotel", businessDate ?? DateIn, "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
         var room = new Room("101", HousekeepingStatus.Clean, roomType, property);
         var reservation = new Reservation(CreateGuest(), roomType, DateIn, DateOut, CreateRates(), status, room);
@@ -285,6 +450,13 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
         db.Rooms.Add(new Room("102", HousekeepingStatus.Clean, roomType, property));
         await db.SaveChangesAsync();
         return roomType;
+    }
+
+    private async Task<Room> FindRoomAsync(Guid roomTypeId)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        return await db.Rooms.SingleAsync(room => room.RoomTypeId == roomTypeId);
     }
 
     private static Guest CreateGuest() => new(

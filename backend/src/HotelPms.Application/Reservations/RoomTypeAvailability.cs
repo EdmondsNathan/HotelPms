@@ -58,4 +58,19 @@ public sealed class RoomTypeAvailability(HotelPmsDbContext dbContext)
 
         return !fullyBooked;
     }
+
+    public async Task<bool> IsRoomAvailableAsync(
+        Guid roomId, DateOnly firstNight, DateOnly lastNight, Guid excludedReservationId,
+        CancellationToken cancellationToken)
+    {
+        return !await dbContext.Reservations.AnyAsync(reservation =>
+            reservation.RoomId == roomId
+            && reservation.Id != excludedReservationId
+            && (reservation.ReservationStatus == ReservationStatus.Upcoming
+                || reservation.ReservationStatus == ReservationStatus.InHouse)
+            && reservation.DateIn <= lastNight
+            && (reservation.DateOut > firstNight
+                || (reservation.DateIn == reservation.DateOut && reservation.DateOut == firstNight)),
+            cancellationToken);
+    }
 }

@@ -1,7 +1,9 @@
 using System.Data;
 using FluentValidation;
 using FluentValidation.Results;
+using HotelPms.Domain.Entities;
 using HotelPms.Domain.Enums;
+using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -57,12 +59,6 @@ public class UpdateReservationHandler(
             reservation => reservation.Id == reservationId,
             cancellationToken);
 
-        if (reservation.ReservationStatus != ReservationStatus.Upcoming)
-        {
-            return new ReservationConflict(
-                $"Reservation status must be upcoming to update.");
-        }
-
         // Resolve and Validate Stay Dates
         var dateIn = changes.DateIn ?? reservation.DateIn;
         var dateOut = changes.DateOut ?? reservation.DateOut;
@@ -114,39 +110,99 @@ public class UpdateReservationHandler(
             }
         }
 
-        // Update Stay When Dates or Room Type Change
-        if (dateIn != reservation.DateIn
-            || dateOut != reservation.DateOut
-            || roomTypeId != reservation.RoomTypeId)
+        // Resolve Room Assignment
+        var roomTypeChanged = roomTypeId != reservation.RoomTypeId;
+        var inHouse = reservation.ReservationStatus == ReservationStatus.InHouse;
+        var active = inHouse || reservation.ReservationStatus == ReservationStatus.Upcoming;
+        var roomId = changes.RoomId ?? (roomTypeChanged ? null : reservation.RoomId);
+        var room = roomId.HasValue
+            ? await _dbContext.Rooms.FindAsync([roomId.Value], cancellationToken)
+            : null;
+
+        if (roomId.HasValue && (room is null || room.RoomTypeId != roomTypeId || room.PropertyId != roomType.PropertyId))
         {
-            // Check Availability
-            if (!await availability.IsRoomTypeAvailableAsync(
-                roomTypeId, dateIn, dateOut, cancellationToken,
-                excludedReservationId: reservation.Id))
+            return InvalidChange(nameof(changes.RoomId), "Choose a room that matches the reservation's property and room type.");
+        }
+
+        if (room is null && (inHouse || (!active && reservation.RoomId.HasValue)))
+        {
+            return InvalidChange(nameof(changes.RoomId), "Choose a matching room to keep the reservation assigned.");
+        }
+
+        if (room is not null && reservation.RoomId is null
+            && reservation.ReservationStatus is ReservationStatus.Cancelled or ReservationStatus.NoShow)
+        {
+            return InvalidChange(nameof(changes.RoomId), "There is no existing room assignment to correct.");
+        }
+
+        // Check Occupied Dates
+        var datesChanged = dateIn != reservation.DateIn || dateOut != reservation.DateOut;
+        var roomChanged = roomId != reservation.RoomId;
+        if (active)
+        {
+            var businessDate = await _dbContext.Properties
+                .Where(property => property.Id == roomType.PropertyId)
+                .Select(property => property.BusinessDate)
+                .SingleAsync(cancellationToken);
+            if (inHouse && dateOut < businessDate)
             {
-                return new ReservationConflict(
-                    "The room type is unavailable for the requested dates");
+                return InvalidChange(nameof(changes.DateOut), "Departure cannot be before the property's business date for an In House reservation.");
             }
 
-            // Preserve Existing Rates for the Same Room Type
-            var rates = ReservationRates.Generate(dateIn, dateOut);
-            if (roomTypeId == reservation.RoomTypeId)
+            var firstNight = dateIn < businessDate ? businessDate : dateIn;
+            var lastNight = dateIn == dateOut ? dateIn : dateOut.AddDays(-1);
+            if (firstNight <= lastNight)
             {
-                var existingRates = reservation.Rates.ToDictionary(rate => rate.Date);
-                for (var index = 0; index < rates.Count; index++)
+                if ((datesChanged || roomTypeChanged) && !await availability.IsRoomTypeAvailableAsync(
+                    roomTypeId, firstNight, dateOut, cancellationToken, excludedReservationId: reservation.Id))
                 {
-                    if (existingRates.TryGetValue(rates[index].Date, out var existingRate))
-                    {
-                        rates[index] = existingRate;
-                    }
+                    return new ReservationConflict("The room type is unavailable for the requested dates");
+                }
+
+                // The room type lock serializes assignments to its rooms.
+                if (room is not null && (datesChanged || roomChanged || roomTypeChanged)
+                    && !await availability.IsRoomAvailableAsync(room.Id, firstNight, lastNight, reservation.Id, cancellationToken))
+                {
+                    return new ReservationConflict("The room is unavailable for the requested dates.");
                 }
             }
+        }
 
-            reservation.UpdateStay(roomType, dateIn, dateOut, rates);
+        // Save Stay
+        if (datesChanged || roomTypeChanged || roomChanged)
+        {
+            var rates = datesChanged || roomTypeChanged
+                ? GetUpdatedRates(reservation, dateIn, dateOut, roomTypeChanged)
+                : reservation.Rates;
+            reservation.UpdateStay(roomType, room, dateIn, dateOut, rates);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
         return ReservationResponse.FromReservation(reservation);
+    }
+
+    private static ReservationValidationError InvalidChange(string field, string message) =>
+        new(new ValidationResult([new ValidationFailure(field, message)]));
+
+    private static ICollection<Rate> GetUpdatedRates(
+        Reservation reservation, DateOnly dateIn, DateOnly dateOut, bool roomTypeChanged)
+    {
+        var rates = ReservationRates.Generate(dateIn, dateOut);
+        if (roomTypeChanged)
+        {
+            return rates;
+        }
+
+        var existingRates = reservation.Rates.ToDictionary(rate => rate.Date);
+        for (var index = 0; index < rates.Count; index++)
+        {
+            if (existingRates.TryGetValue(rates[index].Date, out var existingRate))
+            {
+                rates[index] = existingRate;
+            }
+        }
+
+        return rates;
     }
 }

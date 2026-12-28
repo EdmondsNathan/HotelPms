@@ -436,6 +436,11 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             Money = new Money { Amount = 125m, Currency = "USD" }
         }).ToArray();
 
+        if (status == ReservationStatus.InHouse && room is null)
+        {
+            room = new Room($"In house {Guid.NewGuid():N}"[..20], HousekeepingStatus.Clean, roomType, roomType.Property);
+        }
+
         return new Reservation(guest, roomType, dateIn, dateOut, rates, status, room);
     }
 }
