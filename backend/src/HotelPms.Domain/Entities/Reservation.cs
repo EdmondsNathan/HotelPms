@@ -41,13 +41,7 @@ public class Reservation
         ArgumentNullException.ThrowIfNull(roomType);
         ArgumentNullException.ThrowIfNull(rates);
 
-        if (room is not null)
-        {
-            if (room.RoomTypeId != roomType.Id)
-            {
-                throw new ArgumentException("Room must be the same type as RoomType.", nameof(room));
-            }
-        }
+        ValidateRoom(reservationStatus, roomType, room);
 
         if (dateOut < dateIn)
         {
@@ -88,12 +82,9 @@ public class Reservation
     private Reservation() { }
 
     // Methods
-    public void UpdateStay(RoomType roomType, DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
+    public void UpdateStay(RoomType roomType, Room? room, DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
     {
-        if (ReservationStatus != ReservationStatus.Upcoming)
-        {
-            throw new InvalidOperationException("Only upcoming reservations can be updated.");
-        }
+        ValidateRoom(ReservationStatus, roomType, room);
 
         if (dateOut < dateIn)
         {
@@ -102,17 +93,26 @@ public class Reservation
 
         ValidateRates(dateIn, dateOut, rates);
 
-        if (roomType.Id != RoomTypeId)
-        {
-            Room = null;
-            RoomId = null;
-        }
-
+        Room = room;
+        RoomId = room?.Id;
         RoomType = roomType;
         RoomTypeId = roomType.Id;
         DateIn = dateIn;
         DateOut = dateOut;
         Rates = [.. rates];
+    }
+
+    private static void ValidateRoom(ReservationStatus status, RoomType roomType, Room? room)
+    {
+        if (status == ReservationStatus.InHouse && room is null)
+        {
+            throw new ArgumentException("In House reservations must have an assigned room.", nameof(room));
+        }
+
+        if (room is not null && (room.RoomTypeId != roomType.Id || room.PropertyId != roomType.PropertyId))
+        {
+            throw new ArgumentException("Room must match the reservation's room type and property.", nameof(room));
+        }
     }
 
     private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)

@@ -11,6 +11,7 @@ type ReservationTableProps = {
   reservations: PropertyReservationListItem[]
   selectedReservationId: string | null
   onSelectReservation: (reservationId: string) => void
+  onOpenReservation: (reservationId: string) => void
   onListKeyDown: (event: KeyboardEvent<HTMLTableElement>) => void
   loading: boolean
 }
@@ -20,6 +21,7 @@ export default function ReservationTable({
   reservations,
   selectedReservationId,
   onSelectReservation,
+  onOpenReservation,
   onListKeyDown,
   loading,
 }: ReservationTableProps) {
@@ -87,6 +89,7 @@ export default function ReservationTable({
             id={`${tableId}-${reservation.id}`}
             aria-selected={reservation.id === selectedReservation?.id}
             onClick={() => onSelectReservation(reservation.id)}
+            onDoubleClick={() => onOpenReservation(reservation.id)}
           >
             <td>{reservation.guestName}</td>
             <td>{reservation.roomNumber ?? 'Unassigned'}</td>

@@ -4,7 +4,7 @@ import { api } from "../client";
 import type { components } from "../schema.generated";
 import type { ReservationResponse } from "./reservation-response";
 
-type UpdateReservationChanges = components['schemas']['UpdateReservationChanges']
+export type UpdateReservationChanges = components['schemas']['UpdateReservationChanges']
 
 export type UpdateReservationError = RequestWithDataError
 

@@ -36,7 +36,7 @@ public static class ReservationEndpoints
         });
 
         reservations.MapGet("{id}", async Task<Results<
-            Ok<ReservationResponse>,
+            Ok<ReservationDetailsResponse>,
             ValidationProblem,
             NotFound<ReservationErrorResponse>>> (
             Guid id,
@@ -46,7 +46,7 @@ public static class ReservationEndpoints
             var result = await handler.HandleAsync(new GetReservationQuery(id), cancellationToken);
             return result switch
             {
-                ReservationResponse reservation => TypedResults.Ok(reservation),
+                ReservationDetailsResponse reservation => TypedResults.Ok(reservation),
                 ReservationValidationError validation => TypedResults.ValidationProblem(
                     validation.Errors.ToDictionary()),
                 ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),

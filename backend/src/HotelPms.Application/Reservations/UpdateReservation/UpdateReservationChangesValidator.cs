@@ -11,6 +11,10 @@ public class UpdateReservationChangesValidator
             .Must(id => id != Guid.Empty)
             .WithMessage("Room Type Id must not be empty GUID.");
 
+        RuleFor(x => x.RoomId)
+            .NotEqual(Guid.Empty)
+            .WithMessage("Room Id must not be empty GUID.");
+
         RuleFor(x => x.DateOut)
             .GreaterThanOrEqualTo(x => x.DateIn)
             .When(x => x.DateIn.HasValue && x.DateOut.HasValue);

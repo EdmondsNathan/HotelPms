@@ -54,7 +54,7 @@ const mainMenu: Menu = {
 
 type MainMenuProps = {
   activeButton: RefObject<HTMLButtonElement | null>
-  onSelectScreen: (screen: Screen, label: string) => void
+  onSelectScreen: (screen: Screen, label: string) => boolean
 }
 
 export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps) {
@@ -154,10 +154,9 @@ export default function MainMenu({ activeButton, onSelectScreen }: MainMenuProps
 
     // Open Destination
     if (typeof button.destination === 'string') {
-      // Hide all but main menu and highlight first button
-      setOpenMenus(next.slice(0, 1))
-
-      onSelectScreen(button.destination, button.label)
+      if (onSelectScreen(button.destination, button.label)) {
+        setOpenMenus(next.slice(0, 1))
+      }
     } else {
       openSubmenu(next, button.destination)
     }

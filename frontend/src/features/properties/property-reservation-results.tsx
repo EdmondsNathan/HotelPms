@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   SearchPropertyReservations,
   type SearchPropertyReservationsResult,
   type PropertyReservationsQuery,
 } from '../../api/properties/search-property-reservations'
+import ReservationDetails from '../reservations/reservation-details'
 import ReservationTable from '../reservations/reservation-table'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 import './property-reservation-results.css'
@@ -41,6 +42,9 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
     result: SearchPropertyReservationsResult
   } | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [openReservationId, setOpenReservationId] = useState<string | null>(null)
+  const refreshOnReturn = useRef(false)
+  const restoreListFocus = useRef(false)
   const listRef = useRef<HTMLTableElement>(null)
   const filterRef = useRef<HTMLInputElement>(null)
   const filterId = useId()
@@ -48,8 +52,16 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
 
   const attachList = useCallback((element: HTMLTableElement | null) => {
     listRef.current = element
-    registerWorkspaceEntry(element)
-  }, [registerWorkspaceEntry])
+  }, [])
+
+  useLayoutEffect(() => {
+    registerWorkspaceEntry(openReservationId ? null : listRef.current)
+    if (!openReservationId && restoreListFocus.current) {
+      listRef.current?.focus()
+      restoreListFocus.current = false
+    }
+    return () => registerWorkspaceEntry(null)
+  }, [openReservationId, registerWorkspaceEntry])
 
   // Apply Search After Typing
   useEffect(() => {
@@ -94,6 +106,8 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   const page = result?.ok ? result.value : null
   const currentPage = Number(page?.page ?? request.page)
   const reservations = page?.items ?? []
+  const selectedReservation = reservations.find(reservation => reservation.id === selectedId) ?? reservations[0]
+  const canOpen = selectedReservation !== undefined
   const canRefresh = result !== null
   const canGoPrevious = result !== null && currentPage > 1
   const canGoNext = page?.hasNextPage === true
@@ -104,13 +118,14 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
       { keys: '↑ / ↓', label: 'Select row' },
       { keys: 'Home / End', label: 'First / last row' },
     ] : []),
+    ...(canOpen ? [{ keys: 'Enter', label: 'Open reservation' }] : []),
     ...(canGoNext ? [{ keys: 'n / PgDn', label: 'Next page' }] : []),
     ...(canGoPrevious ? [{ keys: 'p / PgUp', label: 'Previous page' }] : []),
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
     { keys: 'Esc', label: 'Main menu' },
-  ], [reservations.length, canGoNext, canGoPrevious, canRefresh, hasFilter])
+  ], [reservations.length, canOpen, canGoNext, canGoPrevious, canRefresh, hasFilter])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)
 
@@ -121,9 +136,24 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
         listRef.current?.focus({ preventScroll: true })
       }
     },
-    openReservation(_reservationId: string) {
-      // Record navigation will be wired here when the details screen is ready.
-    },
+  }
+
+  function openReservation(reservationId: string) {
+    setSelectedId(reservationId)
+    setOpenReservationId(reservationId)
+  }
+
+  function openSelectedReservation() {
+    if (selectedReservation) openReservation(selectedReservation.id)
+  }
+
+  function returnToResults() {
+    if (refreshOnReturn.current) {
+      refresh()
+      refreshOnReturn.current = false
+    }
+    restoreListFocus.current = true
+    setOpenReservationId(null)
   }
 
   function changePage(direction: -1 | 1) {
@@ -147,6 +177,11 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
 
   function handleListKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     switch (event.key) {
+      case 'Enter':
+        if (!canOpen) return
+        event.preventDefault()
+        if (!event.repeat) openSelectedReservation()
+        break
       case '/':
         event.preventDefault()
         filterRef.current?.focus()
@@ -188,55 +223,70 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   }
 
   return (
-    <section className="property-reservation-results" aria-label="Reservation results">
-      <div className="reservation-toolbar">
-        <button type="button" aria-disabled={!canRefresh} onClick={refresh}>
-          Refresh
-        </button>
-        <div className="reservation-filter">
-          <label htmlFor={filterId}>Filter by guest name or room number</label>
-          <div className="reservation-filter-controls">
-            <input
-              id={filterId}
-              ref={filterRef}
-              type="text"
-              value={filter}
-              onChange={event => setFilter(event.target.value)}
-              onKeyDown={handleFilterKeyDown}
-            />
-            {hasFilter && (
-              <button type="button" onClick={() => {
-                filterRef.current?.focus()
-                clearFilter()
-              }}>
-                Clear filter
-              </button>
-            )}
+    <div className="property-reservations">
+      <section className="property-reservation-results" aria-label="Reservation results" hidden={openReservationId !== null}>
+        <div className="reservation-toolbar">
+          <button type="button" aria-disabled={!canOpen} onClick={openSelectedReservation}>
+            Open reservation
+          </button>
+          <button type="button" aria-disabled={!canRefresh} onClick={refresh}>
+            Refresh
+          </button>
+          <div className="reservation-filter">
+            <label htmlFor={filterId}>Filter by guest name or room number</label>
+            <div className="reservation-filter-controls">
+              <input
+                id={filterId}
+                ref={filterRef}
+                type="text"
+                value={filter}
+                onChange={event => setFilter(event.target.value)}
+                onKeyDown={handleFilterKeyDown}
+              />
+              {hasFilter && (
+                <button type="button" onClick={() => {
+                  filterRef.current?.focus()
+                  clearFilter()
+                }}>
+                  Clear filter
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="reservation-list">
-        <ReservationTable
-          tableRef={attachList}
-          reservations={reservations}
-          selectedReservationId={selectedId}
-          onSelectReservation={reservationActions.selectReservation}
-          onListKeyDown={handleListKeyDown}
-          loading={result === null}
+        <div className="reservation-list">
+          <ReservationTable
+            tableRef={attachList}
+            reservations={reservations}
+            selectedReservationId={selectedId}
+            onSelectReservation={reservationActions.selectReservation}
+            onOpenReservation={openReservation}
+            onListKeyDown={handleListKeyDown}
+            loading={result === null}
+          />
+          {result === null && <p role="status">Loading reservations…</p>}
+          {result?.ok === false && <p role="alert">Could not load reservations.</p>}
+          {page && reservations.length === 0 && <p role="status">No matching reservations.</p>}
+        </div>
+        <nav className="reservation-pages" aria-label="Reservation pages">
+          <button type="button" aria-disabled={!canGoPrevious} onClick={() => changePage(-1)}>
+            Previous
+          </button>
+          <span aria-live="polite">Page {currentPage}</span>
+          <button type="button" aria-disabled={!canGoNext} onClick={() => changePage(1)}>
+            Next
+          </button>
+        </nav>
+      </section>
+      {openReservationId && (
+        <ReservationDetails
+          key={openReservationId}
+          reservationId={openReservationId}
+          propertyId={propertyId}
+          onBack={returnToResults}
+          onSaved={() => { refreshOnReturn.current = true }}
         />
-        {result === null && <p role="status">Loading reservations…</p>}
-        {result?.ok === false && <p role="alert">Could not load reservations.</p>}
-        {page && reservations.length === 0 && <p role="status">No matching reservations.</p>}
-      </div>
-      <nav className="reservation-pages" aria-label="Reservation pages">
-        <button type="button" aria-disabled={!canGoPrevious} onClick={() => changePage(-1)}>
-          Previous
-        </button>
-        <span aria-live="polite">Page {currentPage}</span>
-        <button type="button" aria-disabled={!canGoNext} onClick={() => changePage(1)}>
-          Next
-        </button>
-      </nav>
-    </section>
+      )}
+    </div>
   )
 }
