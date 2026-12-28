@@ -59,9 +59,14 @@ The reservation endpoint tests send HTTP requests to the API against PostgreSQL.
 
 ## Local Development
 
-### Running the Test Suite
+### Running the Tests
 
-Run the test suite with Docker Compose:
+Run both suites with `just test`. Install the frontend dependencies first with
+`npm --prefix frontend ci`.
+
+### Running the Backend Tests
+
+Run `just test-backend`, or invoke Docker Compose directly:
 
 ```sh
 docker compose run --build --rm test
@@ -73,6 +78,17 @@ You can inspect the test database after the tests finish:
 ```sh
 docker compose exec db psql -U hotelpms -d hotel_pms_test
 ```
+
+### Running the Frontend Tests
+
+Install dependencies with `npm --prefix frontend ci`, then run
+`just test-frontend` to type-check and run the suite. Use
+`npm --prefix frontend run test:watch` during development.
+
+The frontend suite covers standalone logic and React interactions. Reservation
+results tests supply responses at the frontend API function boundary, so they
+run without an API server or database. The backend suite covers the HTTP
+endpoints and PostgreSQL behavior.
 
 ### View the Database
 

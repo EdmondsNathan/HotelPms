@@ -53,8 +53,18 @@ logs-api:
 build-backend:
   dotnet build backend/
 
-test:
-  docker compose run --build --rm test
+test: test-backend test-frontend
+
+test-backend:
+  @echo "Backend tests"
+  @build_output=$(docker compose --progress quiet build test 2>&1) || { printf '%s\n' "$build_output" >&2; exit 1; }
+  @docker compose --progress quiet run --rm test --logger "console;verbosity=quiet"
+
+[working-directory: 'frontend']
+test-frontend:
+  @echo "Frontend tests"
+  @npm --silent run test:typecheck
+  @npm --silent test -- --reporter=minimal
 
 test-psql: _compose-db
   docker compose exec db psql -U hotelpms -d hotel_pms_test
