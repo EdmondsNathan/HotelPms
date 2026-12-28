@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
 import type { PropertyResponse } from './api/properties/property-response'
@@ -20,14 +20,6 @@ export default function App() {
   const workspace = useRef<HTMLElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   const setShortcutFocus = useShortcutFocus()
-
-  // Focus Workspace
-  useLayoutEffect(() => {
-    if (activeScreen) {
-      workspace.current?.focus()
-      lastFocused.current = workspace.current
-    }
-  }, [activeScreen])
 
   // Keep Focus on Background Press
   function handleBackgroundMouseDown(event: React.MouseEvent<HTMLDivElement>) {
@@ -106,12 +98,12 @@ export default function App() {
     }}>
       <header className="app-header">
         <h1>{property?.name ?? (propertyLoadError ? 'Property unavailable' : 'Loading property…')}</h1>
-        {property && <PropertyClock timeZoneId={property.timeZoneId} />}
+        {property && <PropertyClock property={property} />}
       </header>
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
         {activeScreen && (
-          <Workspace activeScreen={activeScreen} propertyId={demoPropertyId} workspaceRef={workspace} />
+          <Workspace activeScreen={activeScreen} property={property} workspaceRef={workspace} />
         )}
       </div>
       <StatusBar />
@@ -119,7 +111,10 @@ export default function App() {
   )
 }
 
-function PropertyClock({ timeZoneId }: { timeZoneId: string }) {
+function PropertyClock({ property: { businessDate, timeZoneId } }: {
+  property: Pick<PropertyResponse, 'businessDate' | 'timeZoneId'>
+}) {
+  // Prepare the Property Clock
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60000))
   const formatter = useMemo(() => new Intl.DateTimeFormat(undefined, {
     timeZone: timeZoneId,
@@ -128,10 +123,18 @@ function PropertyClock({ timeZoneId }: { timeZoneId: string }) {
     timeZoneName: 'shortOffset',
   }), [timeZoneId])
 
+  // Refresh on Minute Changes
   useEffect(() => {
     const timer = window.setInterval(() => setMinute(Math.floor(Date.now() / 60000)), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
-  return <time className="property-clock">{formatter.format(minute * 60000)}</time>
+  // Show the Business Date and Local Time
+  return (
+    <div className="property-clock">
+      Business date: <time dateTime={businessDate}>{businessDate}</time>
+      {' · '}
+      <time dateTime={new Date(minute * 60000).toISOString()}>{formatter.format(minute * 60000)}</time>
+    </div>
+  )
 }

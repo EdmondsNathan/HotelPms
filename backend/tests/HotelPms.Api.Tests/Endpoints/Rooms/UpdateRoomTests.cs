@@ -34,10 +34,22 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
         using var response = await client.PatchAsJsonAsync($"/rooms/{room.Id}", new
         {
             roomNumber = $"  {roomNumber}  ",
-            housekeepingStatus = UpdatedStatus
+            housekeepingStatus = UpdatedStatus.ToString()
         });
 
         await AssertUpdatedRoomAsync(response, room, roomNumber, UpdatedStatus);
+    }
+
+    [Fact]
+    public async Task UnknownHousekeepingStatusName_ReturnsBadRequest()
+    {
+        var room = await SeedRoomAsync();
+        using var client = fixture.CreateClient(ClientOptions);
+        using var response = await client.PatchAsJsonAsync(
+            $"/rooms/{room.Id}", new { housekeepingStatus = "Unknown" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertSavedRoomAsync(room, room.RoomNumber, room.HousekeepingStatus);
     }
 
     [Theory]
@@ -295,7 +307,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
         Assert.Equal(original.PropertyId, body.GetProperty("propertyId").GetGuid());
         Assert.Equal(original.RoomTypeId, body.GetProperty("roomTypeId").GetGuid());
         Assert.Equal(roomNumber, body.GetProperty("roomNumber").GetString());
-        Assert.Equal((int)housekeepingStatus, body.GetProperty("housekeepingStatus").GetInt32());
+        Assert.Equal(housekeepingStatus.ToString(), body.GetProperty("housekeepingStatus").GetString());
 
         await AssertSavedRoomAsync(original, roomNumber, housekeepingStatus);
     }

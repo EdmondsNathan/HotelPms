@@ -23,7 +23,7 @@ public class CreateRoomTests(PostgresTestFixture fixture)
         using var response = await client.PostAsJsonAsync($"/room-types/{roomType.Id}/rooms", new
         {
             roomNumber = $"  {roomNumber}  ",
-            housekeepingStatus
+            housekeepingStatus = housekeepingStatus.ToString()
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -42,6 +42,17 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
         using var getResponse = await client.GetAsync(response.Headers.Location);
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task UnknownHousekeepingStatusName_ReturnsBadRequest()
+    {
+        var roomType = await SeedRoomTypeAsync();
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            $"/room-types/{roomType.Id}/rooms", new { roomNumber = "101", housekeepingStatus = "Unknown" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

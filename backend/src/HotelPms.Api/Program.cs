@@ -1,3 +1,4 @@
+using HotelPms.Api.Configuration;
 using HotelPms.Api.Endpoints;
 using HotelPms.Application;
 using HotelPms.Persistence.Context;
@@ -8,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddOpenApi();
+builder.Services.ConfigureApiJsonOptions();
 
 builder.Services.AddDbContext<HotelPmsDbContext>(
     options =>

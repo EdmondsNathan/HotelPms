@@ -8,58 +8,165 @@ public static class DemoDataSeeder
 {
     public static async Task SeedAsync(HotelPmsDbContext db)
     {
+        const string idPrefix = "10000000-0000-4000-8000-";
+        var propertyId = Guid.Parse(idPrefix + "000000000001");
+        var businessDate = new DateOnly(2026, 12, 19);
+
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        // Keep these IDs in sync with the sample in HotelPms.Api.http.
+        // Repair original demo reservations that still match their seeded values.
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE "Reservations"
+            SET "ReservationStatus" = {(int)ReservationStatus.CheckedOut}
+            WHERE "Id" = ({idPrefix} || '000000000004')::uuid
+              AND "GuestId" = ({idPrefix} || '000000000003')::uuid
+              AND "RoomTypeId" = ({idPrefix} || '000000000002')::uuid
+              AND "RoomId" IS NULL
+              AND "DateIn" = DATE '2026-12-12'
+              AND "DateOut" = DATE '2026-12-13'
+              AND "ReservationStatus" = {(int)ReservationStatus.Upcoming};
+
+            UPDATE "Reservations"
+            SET "ReservationStatus" = {(int)ReservationStatus.Upcoming}
+            WHERE "Id" = ({idPrefix} || '000000000011')::uuid
+              AND "GuestId" = ({idPrefix} || '000000000008')::uuid
+              AND "RoomTypeId" = ({idPrefix} || '000000000002')::uuid
+              AND "RoomId" IS NULL
+              AND "DateIn" = DATE '2026-12-27'
+              AND "DateOut" = DATE '2026-12-30'
+              AND "ReservationStatus" = {(int)ReservationStatus.Cancelled}
+              AND EXISTS (
+                  SELECT 1 FROM "Properties"
+                  WHERE "Id" = {propertyId} AND "BusinessDate" = {businessDate}
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM "RoomTypes"
+                  WHERE "Id" = ({idPrefix} || '000000000014')::uuid
+              );
+            """);
+
+        // Seed Demo Inventory
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO "Properties" ("Id", "Name", "BusinessDate", "TimeZoneId")
-            VALUES ('10000000-0000-4000-8000-000000000001', 'Demo Hotel', DATE '2026-12-19', 'America/Chicago')
+            VALUES ({propertyId}, 'Demo Hotel', {businessDate}, 'America/Chicago')
             ON CONFLICT ("Id") DO NOTHING;
 
             INSERT INTO "RoomTypes" ("Id", "PropertyId", "Name", "Description", "MaxOccupancy")
-            VALUES ('10000000-0000-4000-8000-000000000002',
-                    '10000000-0000-4000-8000-000000000001', 'King', 'One king bed', 2)
-            ON CONFLICT ("Id") DO NOTHING;
-
-            INSERT INTO "Guests" ("Id", "Name_FirstName", "Name_LastName", "ContactInfo_EmailAddress")
-            VALUES ('10000000-0000-4000-8000-000000000003', 'Jane', 'Doe', 'jane.doe@example.com'),
-                   ('10000000-0000-4000-8000-000000000006', 'Alex', 'Doe', 'alex.doe@example.com'),
-                   ('10000000-0000-4000-8000-000000000007', 'Maya', 'Patel', 'maya.patel@example.com'),
-                   ('10000000-0000-4000-8000-000000000008', 'Sofia', 'Rivera', 'sofia.rivera@example.com')
+            SELECT ({idPrefix} || lpad(id::text, 12, '0'))::uuid, {propertyId}, name, description, occupancy
+            FROM (VALUES
+                (2, 'King', 'One king bed', 2),
+                (12, 'Double Queen', 'Two queen beds', 4),
+                (13, 'One-Bedroom Suite', 'One king bed and a separate living room', 3),
+                (14, 'Studio', 'One queen bed and a kitchenette', 2)
+            ) AS room_type(id, name, description, occupancy)
             ON CONFLICT ("Id") DO NOTHING;
 
             INSERT INTO "Rooms" ("Id", "PropertyId", "RoomTypeId", "RoomNumber", "HousekeepingStatus")
-            VALUES ('10000000-0000-4000-8000-000000000005',
-                    '10000000-0000-4000-8000-000000000001',
-                    '10000000-0000-4000-8000-000000000002', '101', {(int)HousekeepingStatus.Dirty})
+            SELECT ({idPrefix} || lpad(id::text, 12, '0'))::uuid, {propertyId},
+                   ({idPrefix} || lpad(type_id::text, 12, '0'))::uuid, room_number, housekeeping
+            FROM (VALUES
+                (5, 2, '101', {(int)HousekeepingStatus.Dirty}),
+                (15, 2, '102', {(int)HousekeepingStatus.Clean}),
+                (16, 2, '103', {(int)HousekeepingStatus.Clean}),
+                (17, 12, '201', {(int)HousekeepingStatus.Clean}),
+                (18, 12, '202', {(int)HousekeepingStatus.Clean}),
+                (19, 12, '203', {(int)HousekeepingStatus.Clean}),
+                (20, 13, '301', {(int)HousekeepingStatus.Clean}),
+                (21, 13, '302', {(int)HousekeepingStatus.Clean}),
+                (22, 14, '401', {(int)HousekeepingStatus.Clean}),
+                (23, 14, '402', {(int)HousekeepingStatus.Clean})
+            ) AS room(id, type_id, room_number, housekeeping)
             ON CONFLICT ("Id") DO NOTHING;
 
-            WITH seeded_reservation AS (
+            INSERT INTO "Guests" ("Id", "Name_FirstName", "Name_LastName", "ContactInfo_EmailAddress")
+            SELECT ({idPrefix} || lpad(id::text, 12, '0'))::uuid, first_name, last_name,
+                   lower(first_name || '.' || last_name || '@example.com')
+            FROM (VALUES
+                (3, 'Jane', 'Doe'),
+                (6, 'Alex', 'Doe'),
+                (7, 'Maya', 'Patel'),
+                (8, 'Sofia', 'Rivera'),
+                (24, 'Noah', 'Kim'),
+                (25, 'Amara', 'Okafor'),
+                (26, 'Liam', 'Chen'),
+                (27, 'Elena', 'Garcia'),
+                (28, 'Avery', 'Wilson'),
+                (29, 'Samira', 'Haddad'),
+                (30, 'Theo', 'Martin'),
+                (31, 'Priya', 'Shah'),
+                (32, 'Jordan', 'Reed'),
+                (33, 'Inez', 'Santos'),
+                (34, 'Miles', 'Brooks'),
+                (35, 'Nina', 'Park'),
+                (36, 'Owen', 'Clark'),
+                (37, 'Leila', 'Wright')
+            ) AS guest(id, first_name, last_name)
+            ON CONFLICT ("Id") DO NOTHING;
+            """);
+
+        // Seed the December 19 Snapshot
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            WITH stays AS (
+                SELECT ({idPrefix} || lpad(id::text, 12, '0'))::uuid AS reservation_id,
+                       ({idPrefix} || lpad(guest_id::text, 12, '0'))::uuid AS guest_id,
+                       ({idPrefix} || lpad(type_id::text, 12, '0'))::uuid AS room_type_id,
+                       ({idPrefix} || lpad(room_id::text, 12, '0'))::uuid AS room_id,
+                       make_date(2026, 12, arrival_day) AS date_in,
+                       make_date(2026, 12, departure_day) AS date_out
+                FROM (VALUES
+                    -- Historical stays
+                    (4,   3,  2, NULL, 12, 13),
+                    (9,   6,  2, NULL, 10, 14),
+                    (38, 24, 12,   17,  5,  8),
+                    (39, 25, 13,   20, 16, 18),
+
+                    -- December 19 departures
+                    (40, 26,  2,    5, 16, 19),
+                    (41, 27, 12,   17, 17, 19),
+                    (42, 28, 13,   21, 18, 19),
+
+                    -- December 19 arrivals still due in
+                    (10,  7,  2, NULL, 19, 21),
+                    (43, 29, 12, NULL, 19, 21),
+                    (44, 30, 13, NULL, 19, 20),
+
+                    -- In house and due out December 20 or later
+                    (45, 31,  2,   15, 19, 20),
+                    (46, 32, 12,   18, 18, 20),
+                    (47, 33, 13,   20, 19, 22),
+                    (48, 34, 14,   22, 18, 22),
+                    (49, 35,  2,   16, 17, 23),
+                    (55, 37, 12,   19, 19, 20),
+
+                    -- December 20 arrivals and later December bookings
+                    (50, 36,  2, NULL, 20, 22),
+                    (51, 37, 12, NULL, 20, 23),
+                    (52, 24, 13, NULL, 20, 24),
+                    (53, 25, 12, NULL, 23, 26),
+                    (11,  8,  2, NULL, 27, 30),
+                    (54, 26, 14, NULL, 29, 31)
+                ) AS stay(id, guest_id, type_id, room_id, arrival_day, departure_day)
+            ), inserted AS (
                 INSERT INTO "Reservations"
-                    ("Id", "GuestId", "RoomTypeId", "DateIn", "DateOut", "ReservationStatus")
-                VALUES ('10000000-0000-4000-8000-000000000004',
-                        '10000000-0000-4000-8000-000000000003',
-                        '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-12', DATE '2026-12-13', {(int)ReservationStatus.Upcoming}),
-                       ('10000000-0000-4000-8000-000000000009',
-                        '10000000-0000-4000-8000-000000000006',
-                        '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-10', DATE '2026-12-14', {(int)ReservationStatus.CheckedOut}),
-                       ('10000000-0000-4000-8000-000000000010',
-                        '10000000-0000-4000-8000-000000000007',
-                        '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-19', DATE '2026-12-21', {(int)ReservationStatus.Upcoming}),
-                       ('10000000-0000-4000-8000-000000000011',
-                        '10000000-0000-4000-8000-000000000008',
-                        '10000000-0000-4000-8000-000000000002',
-                        DATE '2026-12-27', DATE '2026-12-30', {(int)ReservationStatus.Cancelled})
+                    ("Id", "GuestId", "RoomTypeId", "RoomId", "DateIn", "DateOut", "ReservationStatus")
+                SELECT reservation_id, guest_id, room_type_id, room_id, date_in, date_out,
+                       CASE
+                           WHEN date_out < property."BusinessDate" THEN {(int)ReservationStatus.CheckedOut}
+                           WHEN date_in < property."BusinessDate" OR room_id IS NOT NULL THEN {(int)ReservationStatus.InHouse}
+                           ELSE {(int)ReservationStatus.Upcoming}
+                       END
+                FROM stays
+                JOIN "Properties" AS property ON property."Id" = {propertyId}
+                WHERE property."BusinessDate" = {businessDate}
                 ON CONFLICT ("Id") DO NOTHING
                 RETURNING "Id", "DateIn", "DateOut"
             )
             INSERT INTO "ReservationRates" ("ReservationId", "Date", "Money_Amount", "Money_Currency")
             SELECT "Id", "DateIn" + night_offset, 50.00, 'USD'
-            FROM seeded_reservation
+            FROM inserted
             CROSS JOIN LATERAL generate_series(0, "DateOut" - "DateIn" - 1) AS nights(night_offset);
             """);
 

@@ -15,6 +15,8 @@ public class SearchPropertyReservationsQueryValidator
             .GreaterThanOrEqualTo(x => x.StartDate)
             .WithMessage("EndDate must be on or after StartDate.");
 
+        RuleFor(x => x.DateFilter).IsInEnum();
+
         RuleFor(x => x.Page)
             .Cascade(CascadeMode.Stop)
             .GreaterThanOrEqualTo(1)

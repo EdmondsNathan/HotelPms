@@ -33,7 +33,7 @@ public class GetMembershipTests(PostgresTestFixture fixture)
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(membership.Id, body.GetProperty("id").GetGuid());
-        Assert.Equal((int)membership.MembershipTier, body.GetProperty("membershipTier").GetInt32());
+        Assert.Equal(membership.MembershipTier.ToString(), body.GetProperty("membershipTier").GetString());
         Assert.Equal(guest.Id, body.GetProperty("guestId").GetGuid());
     }
 

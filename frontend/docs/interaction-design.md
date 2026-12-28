@@ -8,7 +8,7 @@ The hotel PMS is a keyboard-first desktop application for hotel staff performing
 
 - Show the current property's name in a persistent application header.
 - Keep the main menu visible alongside the active workspace. Display nested menus to the right of their parents and push the workspace to the right as additional columns open. Allow the layout to adapt to narrow screens.
-- Opening a screen collapses its submenus, retains the main menu, and transfers focus to the workspace.
+- Opening a screen collapses its submenus, retains the main menu, and focuses the screen's entry control or the workspace itself.
 - Keep the current screen visible when the user returns to menu navigation or explores another submenu. Replace it when another screen is selected.
 - Use a modern terminal-inspired dark navy theme, locally bundled IBM Plex Mono, thin borders, consistent spacing, and readable contrast.
 - Distinguish the focused selection, retained parent selections, and mouse hover visually.
@@ -35,6 +35,7 @@ After a destination screen opens, all submenus collapse. Escape from the screen 
 
 - Components own their local keyboard behavior. `MainMenu` handles menu navigation, tables handle row navigation, and forms and dialogs handle their respective controls.
 - `App` owns the active screen, shared focus coordination, and fallback Escape handling.
+- `Workspace` focuses the active screen's registered entry control on selection. Each screen chooses that control. If the control mounts later, focus moves to it only while the workspace itself still has focus.
 - Handle keyboard events at the component that owns the interaction. When a component consumes an event, call `preventDefault()`. A fallback handler for the same event should respect `event.defaultPrevented`.
 - Synchronize DOM focus with the active selection. Keep focus indicators visible and restore focus deliberately after navigation, especially when a focused element is removed.
 - Scope single-key shortcuts to their relevant component. Preserve ordinary typing, text editing, browser shortcuts, and input-method composition when editing fields. Avoid repeated activation from a held number or Enter key.
@@ -67,23 +68,41 @@ Escape is the universal back key. The most local interaction gets the first oppo
 - Use Up/Down to move between rows in interactive lists and tables, stopping at the first and last rows. Tables often have ordered or paginated data, so stopping at the boundaries preserves the user's position. Short menus retain wrapping behavior.
 - Use `Ctrl+Enter` as the application-wide shortcut for submitting the active form, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
 
+## Reservation results
+
+Check-ins, Checkouts, and In House share a paginated results list. The filter searches by guest name or exact room number within the current screen. Applying a filter resets to page one. A new page highlights its first reservation and an empty page has no highlighted row.
+
+| Context | Keys | Behavior |
+| --- | --- | --- |
+| Results | Up/Down or `k`/`j` | Move the highlight one row and stop at the ends. |
+| Results | Home/End | Highlight the first or last row on the current page. |
+| Results | `n`/`p` or Page Down/Page Up | Change page when available and keep results focus. |
+| Results | `r` | Refresh the current page and keep the filter and highlighted reservation when possible. |
+| Results | `/` | Focus the filter and select the current text. |
+| Results | `c` | Clear the filter, return to page one, and keep focus in the list. |
+| Filter | Enter | Return to the results and highlight the first match when available. |
+| Filter | Escape | Return to the results with the current filter text. |
+| Results | Escape | Return to the main menu and keep the current results on screen. |
+
+The list is one tab stop. Click a row to highlight it and focus the list. Previous, Next, and Refresh also work as ordinary buttons. If a refreshed page is empty, Refresh moves backward to the nearest page with matches or stops at page one. Clear filter empties the field, returns to page one, and focuses the field.
+
 ## Proposed controls for future screens
 
 The following are working proposals for discussion. They describe intended conventions for features that have yet to be implemented or finalized.
 
 | Context | Proposed controls |
 | --- | --- |
-| Reservation, room, and guest lists | Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
+| Reservation results | Enter opens the highlighted record. |
+| Room and guest lists | Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
 | Forms | Tab/Shift+Tab navigate controls, Space toggles checkboxes, Escape exits editing or requests confirmation when changes are unsaved. |
 | Modal dialogs | Tab/Shift+Tab navigate within the dialog, Enter activates the focused control, Escape dismisses where appropriate. |
 
 ## Open decisions
 
 - The implementation of background focus recovery, including whether to restore the last focused control immediately or remember the active region until the next keypress.
-- How to restore row selection across explicit page changes.
 - What plain Enter should do inside form fields when Ctrl+Enter submits the form.
 - The exact metrics and refresh behavior of the property overview.
 
 ## Implementation status
 
-The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and fallback Escape focus recovery exist in the frontend. Advanced Search currently opens a demonstration reservation result screen. Other workspace screens and their local keyboard controls are still in development. Background focus recovery for numbers and arrows is pending.
+The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and fallback Escape focus recovery exist in the frontend. Check-ins, Checkouts, and In House support filtering, row selection, and pagination. Advanced Search, record opening, and room screens are still in development. Background focus recovery for numbers and arrows is pending.

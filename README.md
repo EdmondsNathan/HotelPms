@@ -49,15 +49,24 @@ Availability is calculated for each occupied date by comparing the number of upc
 
 Creation and updates acquire a PostgreSQL `SELECT ... FOR UPDATE` lock on the requested room type before checking availability and hold it through commit. If two requests try to book the last room for the same dates, the second waits for the first transaction and sees the newly committed reservation before deciding whether it can proceed.
 
+### API Enum Values
+
+The API serializes reservation status, housekeeping status, and membership tier using enum names such as `InHouse`, `Clean`, and `Gold`. OpenAPI also advertises names for the reservation date filter and sort order. Requests can still use the corresponding numeric enum values.
+
 ### Integration Tests
 
 The reservation endpoint tests send HTTP requests to the API against PostgreSQL. They cover creation, retrieval, partial updates, validation errors, and availability conflicts. A concurrency test sends two requests for the last available room and verifies that one returns `201 Created`, the other returns `409 Conflict`, and exactly one reservation is stored. See the [reservation endpoint tests](backend/tests/HotelPms.Api.Tests/Endpoints/Reservations).
 
 ## Local Development
 
-### Running the Test Suite
+### Running the Tests
 
-Run the test suite with Docker Compose:
+Run both suites with `just test`. Install the frontend dependencies first with
+`npm --prefix frontend ci`.
+
+### Running the Backend Tests
+
+Run `just test-backend`, or invoke Docker Compose directly:
 
 ```sh
 docker compose run --build --rm test
@@ -69,6 +78,17 @@ You can inspect the test database after the tests finish:
 ```sh
 docker compose exec db psql -U hotelpms -d hotel_pms_test
 ```
+
+### Running the Frontend Tests
+
+Install dependencies with `npm --prefix frontend ci`, then run
+`just test-frontend` to type-check and run the suite. Use
+`npm --prefix frontend run test:watch` during development.
+
+The frontend suite covers standalone logic and React interactions. Reservation
+results tests supply responses at the frontend API function boundary, so they
+run without an API server or database. The backend suite covers the HTTP
+endpoints and PostgreSQL behavior.
 
 ### View the Database
 

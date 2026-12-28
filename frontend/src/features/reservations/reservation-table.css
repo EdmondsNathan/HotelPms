@@ -1,0 +1,51 @@
+.reservation-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #dce6f3;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.reservation-table th,
+.reservation-table td {
+  padding: 0.65rem 0.8rem;
+}
+
+.reservation-table th {
+  border-bottom: 1px solid #2c405a;
+  background: #101a2b;
+  color: #b5c6db;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.reservation-table td {
+  border-bottom: 1px solid #2c405a;
+}
+
+.reservation-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.reservation-table td:nth-child(n + 2) {
+  white-space: nowrap;
+}
+
+.reservation-table tbody tr:hover {
+  background: #20334d;
+  cursor: pointer;
+}
+
+.reservation-table tr[aria-selected='true'] {
+  background: #243e5c;
+}
+
+.reservation-table:focus {
+  outline: 2px solid #92c9f7;
+  outline-offset: -2px;
+}
+
+.reservation-table:focus tr[aria-selected='true'] {
+  background: #9cccf4;
+  color: #101d2f;
+}
