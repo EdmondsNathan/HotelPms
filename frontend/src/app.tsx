@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MainMenu, { type Screen } from './features/main-menu/main-menu'
 import { getProperty } from './api/properties/get-property'
 import type { PropertyResponse } from './api/properties/property-response'
 import Workspace, { type ActiveScreen } from './features/workspace/workspace'
+import { WorkspaceLeaveGuard } from './features/workspace/workspace-leave-guard'
 import StatusBar from './features/status-bar/status-bar'
 import { useShortcutFocus } from './features/status-bar/shortcut-context'
 import './app.css'
@@ -18,8 +19,13 @@ export default function App() {
   // Focus References
   const activeButton = useRef<HTMLButtonElement>(null)
   const workspace = useRef<HTMLElement>(null)
+  const canLeaveWorkspace = useRef<(() => boolean) | null>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   const setShortcutFocus = useShortcutFocus()
+  const registerLeaveGuard = useCallback((canLeave: () => boolean) => {
+    canLeaveWorkspace.current = canLeave
+    return () => { canLeaveWorkspace.current = null }
+  }, [])
 
   // Keep Focus on Background Press
   function handleBackgroundMouseDown(event: React.MouseEvent<HTMLDivElement>) {
@@ -85,6 +91,7 @@ export default function App() {
 
   // Screen Selection
   function selectScreen(screen: Screen, label: string) {
+    if (canLeaveWorkspace.current?.() === false) return
     setActiveScreen({ screen, label })
   }
 
@@ -103,7 +110,9 @@ export default function App() {
       <div className="app-layout">
         <MainMenu activeButton={activeButton} onSelectScreen={selectScreen} />
         {activeScreen && (
-          <Workspace activeScreen={activeScreen} property={property} workspaceRef={workspace} />
+          <WorkspaceLeaveGuard.Provider value={registerLeaveGuard}>
+            <Workspace activeScreen={activeScreen} property={property} workspaceRef={workspace} />
+          </WorkspaceLeaveGuard.Provider>
         )}
       </div>
       <StatusBar />

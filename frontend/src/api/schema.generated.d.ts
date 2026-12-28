@@ -528,7 +528,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ReservationResponse"];
+                        "application/json": components["schemas"]["ReservationDetailsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -1298,8 +1298,32 @@ export interface components {
             date: string;
             money: components["schemas"]["Money"];
         };
+        ReservationDetailsResponse: {
+            guest: components["schemas"]["ReservationGuestSummary"];
+            roomTypeName: string;
+            roomNumber?: null | string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            dateIn: string;
+            /** Format: date */
+            dateOut: string;
+            reservationStatus: components["schemas"]["ReservationStatus"];
+            rates: components["schemas"]["Rate"][];
+            /** Format: uuid */
+            guestId: string;
+            /** Format: uuid */
+            roomId: null | string;
+            /** Format: uuid */
+            roomTypeId: string;
+        };
         ReservationErrorResponse: {
             message: string;
+        };
+        ReservationGuestSummary: {
+            name: string;
+            phone: null | string;
+            email: null | string;
         };
         ReservationResponse: {
             /** Format: uuid */
@@ -1363,6 +1387,8 @@ export interface components {
             dateOut?: null | string;
             /** Format: uuid */
             roomTypeId?: null | string;
+            /** Format: uuid */
+            roomId?: null | string;
         };
         UpdateRoomChanges: {
             roomNumber?: null | string;
