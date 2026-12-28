@@ -52,6 +52,12 @@ public class GetReservationTests(PostgresTestFixture fixture)
         Assert.Equal(room.Id, body.GetProperty("roomId").GetGuid());
         Assert.Equal(roomType.Id, body.GetProperty("roomTypeId").GetGuid());
 
+        Assert.Equal("King", body.GetProperty("roomTypeName").GetString());
+        Assert.Equal("101", body.GetProperty("roomNumber").GetString());
+        var guestSummary = body.GetProperty("guest");
+        Assert.Equal("Jane Doe", guestSummary.GetProperty("name").GetString());
+        Assert.Equal("jane.doe@example.com", guestSummary.GetProperty("email").GetString());
+
         var returnedRate = Assert.Single(body.GetProperty("rates").EnumerateArray());
         Assert.Equal(rate.Date, returnedRate.GetProperty("date").Deserialize<DateOnly>());
         var money = returnedRate.GetProperty("money");
