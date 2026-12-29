@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import { findGridNeighbor } from '../workspace/grid-neighbor'
@@ -16,14 +16,18 @@ const presets = [
 ] as const
 
 const fieldHints = [
+  { keys: 'b', label: 'Search by' },
+  { keys: 's', label: 'Edit start date' },
+  { keys: 'e', label: 'Edit end date' },
   { keys: 'Ctrl+Enter', label: 'Save dates' },
   { keys: 'Esc', label: 'Cancel edit' },
 ]
+const datePresetHint = { keys: '1–7', label: 'Apply date preset' }
+const selectHints = [datePresetHint, ...fieldHints]
 const presetHints = [
-  { keys: '1–7', label: 'Apply date preset' },
+  datePresetHint,
   { keys: '↑ / ↓ / ← / →', label: 'Select preset' },
   { keys: 'c', label: 'Clear dates' },
-  { keys: '/', label: 'Focus Start' },
   ...fieldHints,
 ]
 
@@ -41,12 +45,15 @@ export default function ReservationSearchDateEditor({
 }: Props) {
   const [range, setRange] = useState<SearchDates>(dates)
   const [fromTomorrow, setFromTomorrow] = useState(upcoming)
-  const [editingControl, setEditingControl] = useState(false)
+  const [focusedControl, setFocusedControl] = useState<'date' | 'select' | null>(null)
   const presetButtons = useRef<Array<HTMLButtonElement | null>>([])
   const clearButton = useRef<HTMLButtonElement>(null)
+  const basisSelect = useRef<HTMLSelectElement>(null)
   const startInput = useRef<HTMLInputElement>(null)
+  const endInput = useRef<HTMLInputElement>(null)
+  const overlapHintId = useId()
 
-  useShortcuts(editorRef, editingControl ? fieldHints : presetHints)
+  useShortcuts(editorRef, focusedControl === 'date' ? fieldHints : focusedControl === 'select' ? selectHints : presetHints)
 
   function updateRange(changes: Partial<SearchDates>) {
     setRange(current => ({ ...current, ...changes }))
@@ -68,29 +75,46 @@ export default function ReservationSearchDateEditor({
     if (event.defaultPrevented || event.nativeEvent.isComposing
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
 
-    if (!isNavigationKeyEvent(event)) return
-    const key = normalizeNavigationKey(event.key)
-
-    if (key === 'c' || key === '/') {
+    if (event.key === 'b') {
       event.preventDefault()
       if (event.repeat) return
-      if (key === 'c') {
-        clearButton.current?.focus()
-        clearDates()
-      } else {
-        startInput.current?.focus()
+      const select = basisSelect.current
+      select?.focus()
+      try {
+        select?.showPicker?.()
+      } catch {
+        // Leave the native selector focused if the browser blocks opening its picker.
       }
       return
     }
 
-    if (/^[1-7]$/.test(key)) {
-      const index = Number(key) - 1
+    const focusTarget = event.key === 's' ? startInput : event.key === 'e' ? endInput : null
+    if (focusTarget) {
+      event.preventDefault()
+      if (!event.repeat) focusTarget.current?.focus()
+      return
+    }
+
+    if (/^[1-7]$/.test(event.key) && !(event.target instanceof HTMLInputElement)) {
+      const index = Number(event.key) - 1
       const preset = presets[index]
       if (!preset) return
       event.preventDefault()
       if (!event.repeat) {
         presetButtons.current[index]?.focus()
         applyPreset(preset)
+      }
+      return
+    }
+
+    if (!isNavigationKeyEvent(event)) return
+    const key = normalizeNavigationKey(event.key)
+
+    if (key === 'c') {
+      event.preventDefault()
+      if (!event.repeat) {
+        clearButton.current?.focus()
+        clearDates()
       }
       return
     }
@@ -129,14 +153,18 @@ export default function ReservationSearchDateEditor({
   return (
     <section className="advanced-search-editor" ref={editorRef} tabIndex={-1} aria-label="Edit dates"
       onKeyDown={handleFormKeyDown} onFocus={event => {
-        setEditingControl(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+        setFocusedControl(event.target instanceof HTMLInputElement ? 'date' : event.target === basisSelect.current ? 'select' : null)
       }}>
       <h3>2. Dates</h3>
-      <label className="advanced-search-date-basis">Date basis
-        <select value={range.DateFilter} onChange={event => updateRange({ DateFilter: event.target.value as SearchDates['DateFilter'] })}>
+      <label className="advanced-search-date-basis">Search by
+        <select ref={basisSelect} aria-describedby={range.DateFilter === 'StayOverlap' ? overlapHintId : undefined}
+          value={range.DateFilter} onChange={event => updateRange({ DateFilter: event.target.value as SearchDates['DateFilter'] })}>
           {Object.entries(dateBasisLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      {range.DateFilter === 'StayOverlap' && <p id={overlapHintId} className="advanced-search-date-summary">
+        Includes reservations that overlap any date in the range.
+      </p>}
       {fromTomorrow && <p className="advanced-search-date-summary">From tomorrow onward</p>}
       <div className="advanced-search-controls">
         {presets.map((preset, index) => (
@@ -150,7 +178,7 @@ export default function ReservationSearchDateEditor({
             onChange={event => updateRange({ StartDate: event.target.value })} />
         </label>
         <label>End
-          <input type="date" value={range.EndDate}
+          <input type="date" ref={endInput} value={range.EndDate}
             onChange={event => updateRange({ EndDate: event.target.value })} />
         </label>
       </div>

@@ -3,7 +3,7 @@ import type { PropertyReservationsQuery } from '../../api/properties/search-prop
 type DateFilter = NonNullable<PropertyReservationsQuery['DateFilter']>
 
 export const dateBasisLabels = {
-  StayOverlap: 'Stay overlap',
+  StayOverlap: 'Stay dates',
   DateIn: 'Arrival date',
   DateOut: 'Scheduled departure date',
 } satisfies Record<DateFilter, string>
