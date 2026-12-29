@@ -141,7 +141,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
-    { keys: '←', label: 'Main menu' },
+    { keys: 'Esc / ←', label: 'Main menu' },
   ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)

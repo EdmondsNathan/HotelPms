@@ -19,7 +19,7 @@ export function createHorizontalNavigation({
   left, right,
 }: { left?: NavigationAction | undefined; right?: NavigationAction | undefined }) {
   const hints: ShortcutHint[] = []
-  if (left) hints.push({ keys: '←', label: left.label })
+  if (left) hints.push({ keys: 'Esc / ←', label: left.label })
   if (right) hints.push({ keys: '→ / Enter', label: right.label })
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -27,7 +27,7 @@ export function createHorizontalNavigation({
     const key = normalizeNavigationKey(event.key)
     if (key === 'Enter' && event.target instanceof Element && event.target.closest('button, a[href]')) return false
 
-    const action = key === 'ArrowLeft' ? left
+    const action = key === 'ArrowLeft' || key === 'Escape' ? left
       : key === 'ArrowRight' || key === 'Enter' ? right
       : undefined
     if (!action) return false

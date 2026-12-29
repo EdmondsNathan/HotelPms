@@ -9,8 +9,8 @@ import { useShortcutFocus } from './features/status-bar/shortcut-context'
 import './app.css'
 
 const modalSelector = 'dialog[open], [role="dialog"][aria-modal="true"]'
-const menuToggleHint = { keys: 'Esc', label: 'Main menu' }
-const workspaceToggleHint = { keys: 'Esc', label: 'Resume workspace' }
+const menuToggleHint = { keys: 'F2', label: 'Switch to menu' }
+const workspaceToggleHint = { keys: 'F2', label: 'Resume workspace' }
 
 function focusIfUsable(element: HTMLElement | null, region: HTMLElement | null) {
   if (!element || !region?.contains(element) || element.closest('[hidden], [inert], :disabled')) return false
@@ -75,7 +75,7 @@ export default function App() {
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat) return
+      if (event.key !== 'F2' || event.defaultPrevented || event.isComposing || event.repeat) return
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
 
       const focused = document.activeElement

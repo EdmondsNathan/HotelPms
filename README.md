@@ -20,7 +20,7 @@ docker compose up --build -d
 ```
 
 2. Open <http://localhost:5173>. The application displays the property's name at the top, a main menu on the left, a workspace for selected screens, and keyboard shortcut hints in the bottom status bar.
-3. Navigate the menus with the mouse, numbered shortcuts, or arrow keys and Enter. Press Escape to return from the workspace to the main menu.
+3. Navigate the menus with the mouse, numbered shortcuts, or arrow keys and Enter. Press Escape to go back one level or F2 to switch between the workspace and menu.
 4. Open **Reservations → Advanced Search** (press `1`, then `4` from the main menu) to view seeded reservations for December 2026. Use **Previous** and **Next** to browse the results. The other menu screens are currently under development.
 
 #### Stopping the Application
