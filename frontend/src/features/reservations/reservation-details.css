@@ -9,6 +9,10 @@
   justify-self: start;
 }
 
+.reservation-details:focus {
+  outline: none;
+}
+
 .reservation-detail-header :is(h3, p),
 .reservation-detail-sections h4 {
   margin: 0;
@@ -17,6 +21,11 @@
 .reservation-detail-header p {
   margin-top: 0.35rem;
   color: #b5c6db;
+}
+
+.reservation-detail-sections {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
 }
 
 .reservation-detail-sections > section {
