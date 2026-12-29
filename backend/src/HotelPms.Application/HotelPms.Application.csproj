@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\HotelPms.Business\HotelPms.Business.csproj" />
     <ProjectReference Include="..\HotelPms.Domain\HotelPms.Domain.csproj" />
     <ProjectReference Include="..\HotelPms.Persistence\HotelPms.Persistence.csproj" />
   </ItemGroup>

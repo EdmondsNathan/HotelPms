@@ -55,7 +55,7 @@ public class GetGuestTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Guest {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Guest {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class GetGuestTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("Id").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("id").EnumerateArray());
     }
 
     private HttpClient CreateClient() =>

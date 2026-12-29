@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using FluentValidation.Results;
 using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
@@ -12,7 +13,7 @@ public class CreateRoomTypeHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<CreateRoomTypeCommand> _validator = validator;
 
-    public async Task<RoomTypeResult<Guid>> HandleAsync(
+    public async Task<ResourceResult<Guid, RoomTypeValidationError, RoomTypeNotFound>> HandleAsync(
         Guid propertyId,
         CreateRoomTypeCommand command,
         CancellationToken cancellationToken = default)

@@ -101,11 +101,11 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("""{"roomNumber":""}""", "RoomNumber")]
-    [InlineData("""{"roomNumber":" "}""", "RoomNumber")]
-    [InlineData("""{"housekeepingStatus":0}""", "HousekeepingStatus")]
-    [InlineData("""{"housekeepingStatus":99}""", "HousekeepingStatus")]
-    [InlineData("""{"roomNumber":"202B","housekeepingStatus":99}""", "HousekeepingStatus")]
+    [InlineData("""{"roomNumber":""}""", "roomNumber")]
+    [InlineData("""{"roomNumber":" "}""", "roomNumber")]
+    [InlineData("""{"housekeepingStatus":0}""", "housekeepingStatus")]
+    [InlineData("""{"housekeepingStatus":99}""", "housekeepingStatus")]
+    [InlineData("""{"roomNumber":"202B","housekeepingStatus":99}""", "housekeepingStatus")]
     public async Task InvalidChanges_ReturnsBadRequest(string json, string field)
     {
         var room = await SeedRoomAsync();
@@ -127,7 +127,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
             roomNumber = new string('2', Room.MaxRoomNumberLength + 1)
         });
 
-        await AssertValidationErrorAsync(response, "RoomNumber");
+        await AssertValidationErrorAsync(response, "roomNumber");
         await AssertSavedRoomAsync(room, room.RoomNumber, room.HousekeepingStatus);
     }
 
@@ -144,8 +144,9 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("room_number_already_exists", body.GetProperty("code").GetString());
         Assert.Equal($"Room number {second.RoomNumber} already exists at this property.",
-            body.GetProperty("message").GetString());
+            body.GetProperty("detail").GetString());
 
         await AssertSavedRoomAsync(first, first.RoomNumber, first.HousekeepingStatus);
         await AssertSavedRoomAsync(second, second.RoomNumber, second.HousekeepingStatus);
@@ -252,7 +253,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Room {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Room {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -260,7 +261,7 @@ public class UpdateRoomTests(PostgresTestFixture fixture)
     {
         using var client = fixture.CreateClient(ClientOptions);
         using var response = await client.PatchAsJsonAsync($"/rooms/{Guid.Empty}", new { });
-        await AssertValidationErrorAsync(response, "RoomId");
+        await AssertValidationErrorAsync(response, "roomId");
     }
 
     [Fact]

@@ -167,7 +167,7 @@ public static class DemoDataSeeder
             INSERT INTO "ReservationRates" ("ReservationId", "Date", "Money_Amount", "Money_Currency")
             SELECT "Id", "DateIn" + night_offset, 50.00, 'USD'
             FROM inserted
-            CROSS JOIN LATERAL generate_series(0, "DateOut" - "DateIn" - 1) AS nights(night_offset);
+            CROSS JOIN LATERAL generate_series(0, GREATEST(0, "DateOut" - "DateIn" - 1)) AS nights(night_offset);
             """);
 
         await transaction.CommitAsync();

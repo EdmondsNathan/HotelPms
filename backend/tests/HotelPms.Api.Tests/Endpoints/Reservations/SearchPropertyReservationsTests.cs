@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using HotelPms.Application.Reservations.SearchPropertyReservations;
 using HotelPms.Domain.Entities;
 using HotelPms.Domain.Enums;
 using HotelPms.Domain.ValueObjects;
@@ -160,7 +161,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Property {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Property {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -346,12 +347,26 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
         await AssertPageAsync(response, 1, 50, false, lateCheckout.Id, earlyCheckout.Id);
     }
 
+    [Fact]
+    public void UndefinedSortAndStatuses_AreRejectedByQueryValidator()
+    {
+        var query = new SearchPropertyReservationsQuery(
+            Guid.CreateVersion7(), new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 20),
+            Statuses: [ReservationStatus.Upcoming, (ReservationStatus)999],
+            OrderBy: (ReservationsOrderBy)999);
+
+        var result = new SearchPropertyReservationsQueryValidator().Validate(query);
+
+        Assert.Contains(result.Errors, error => error.PropertyName == "OrderBy");
+        Assert.Contains(result.Errors, error => error.PropertyName == "Statuses[1]");
+    }
+
     [Theory]
-    [InlineData("startDate=2026-12-20&endDate=2026-12-10", "EndDate")]
-    [InlineData(DateRange + "&page=0", "Page")]
-    [InlineData(DateRange + "&pageSize=0", "PageSize")]
-    [InlineData(DateRange + "&pageSize=101", "PageSize")]
-    [InlineData(DateRange + "&page=2147483647&pageSize=2", "Page")]
+    [InlineData("startDate=2026-12-20&endDate=2026-12-10", "endDate")]
+    [InlineData(DateRange + "&page=0", "page")]
+    [InlineData(DateRange + "&pageSize=0", "pageSize")]
+    [InlineData(DateRange + "&pageSize=101", "pageSize")]
+    [InlineData(DateRange + "&page=2147483647&pageSize=2", "page")]
     public async Task InvalidQuery_ReturnsValidationProblem(string query, string field)
     {
         using var client = CreateClient();

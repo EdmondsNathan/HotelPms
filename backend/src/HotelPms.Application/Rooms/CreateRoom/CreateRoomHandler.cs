@@ -1,17 +1,16 @@
 using System.Data;
 using FluentValidation;
 using FluentValidation.Results;
-using HotelPms.Application.Reservations;
+using HotelPms.Persistence.Reservations;
 using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace HotelPms.Application.Rooms.CreateRoom;
 
 public class CreateRoomHandler(
     HotelPmsDbContext dbContext,
-    RoomTypeAvailability availability,
+    RoomTypeInventoryLock inventoryLock,
     IValidator<CreateRoomCommand> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
@@ -40,7 +39,7 @@ public class CreateRoomHandler(
             IsolationLevel.ReadCommitted, cancellationToken);
 
         // Acquire the same room type lock used by reservation availability checks.
-        var roomType = await availability.GetRoomTypeForUpdateAsync(roomTypeId, cancellationToken);
+        var roomType = await inventoryLock.LockAsync(roomTypeId, cancellationToken);
         if (roomType is null)
         {
             return new RoomNotFound($"Room Type {roomTypeId} was not found.");
@@ -58,13 +57,9 @@ public class CreateRoomHandler(
             await _dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (DbUpdateException exception) when (RoomNumberRules.IsDuplicate(exception))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_Rooms_PropertyId_RoomNumber"
-        })
-        {
-            return new RoomConflict($"Room number {room.RoomNumber} already exists at this property.");
+            return RoomNumberRules.Duplicate(room.RoomNumber);
         }
 
         return room.Id;

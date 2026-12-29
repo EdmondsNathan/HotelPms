@@ -8,7 +8,7 @@ public sealed record PropertyReservationListItem(
     DateOnly DateIn,
     DateOnly DateOut,
     ReservationStatus ReservationStatus,
-    ICollection<Rate> Rates,
+    IReadOnlyCollection<Rate> Rates,
     Guid GuestId,
     Guid? RoomId,
     Guid RoomTypeId,

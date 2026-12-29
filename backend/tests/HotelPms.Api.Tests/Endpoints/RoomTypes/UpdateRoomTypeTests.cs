@@ -91,13 +91,13 @@ public class UpdateRoomTypeTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("""{"name":""}""", "Name")]
-    [InlineData("""{"name":" "}""", "Name")]
-    [InlineData("""{"description":""}""", "Description")]
-    [InlineData("""{"description":" "}""", "Description")]
-    [InlineData("""{"maxOccupancy":0}""", "MaxOccupancy")]
-    [InlineData("""{"maxOccupancy":-1}""", "MaxOccupancy")]
-    [InlineData("""{"name":"New Name","maxOccupancy":0}""", "MaxOccupancy")]
+    [InlineData("""{"name":""}""", "name")]
+    [InlineData("""{"name":" "}""", "name")]
+    [InlineData("""{"description":""}""", "description")]
+    [InlineData("""{"description":" "}""", "description")]
+    [InlineData("""{"maxOccupancy":0}""", "maxOccupancy")]
+    [InlineData("""{"maxOccupancy":-1}""", "maxOccupancy")]
+    [InlineData("""{"name":"New Name","maxOccupancy":0}""", "maxOccupancy")]
     public async Task InvalidChanges_ReturnsBadRequest(string json, string field)
     {
         var roomType = await SeedRoomTypeAsync();
@@ -110,8 +110,8 @@ public class UpdateRoomTypeTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("Name", RoomType.MaxNameLength)]
-    [InlineData("Description", RoomType.MaxDescriptionLength)]
+    [InlineData("name", RoomType.MaxNameLength)]
+    [InlineData("description", RoomType.MaxDescriptionLength)]
     public async Task ExcessiveLength_ReturnsBadRequest(string field, int maxLength)
     {
         var roomType = await SeedRoomTypeAsync();
@@ -188,7 +188,7 @@ public class UpdateRoomTypeTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Room Type {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Room Type {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class UpdateRoomTypeTests(PostgresTestFixture fixture)
     {
         using var client = fixture.CreateClient(ClientOptions);
         using var response = await client.PatchAsJsonAsync($"/room-types/{Guid.Empty}", new { });
-        await AssertValidationErrorAsync(response, "RoomTypeId");
+        await AssertValidationErrorAsync(response, "roomTypeId");
     }
 
     [Fact]

@@ -1,14 +1,17 @@
 using System.Data;
 using FluentValidation;
 using FluentValidation.Results;
+using HotelPms.Business.Memberships;
 using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HotelPms.Application.Memberships.CreateMembership;
 
 public class CreateMembershipHandler(
     HotelPmsDbContext dbContext,
+    MembershipPolicy membershipPolicy,
     IValidator<CreateMembershipCommand> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
@@ -54,16 +57,30 @@ public class CreateMembershipHandler(
             .Include(guest => guest.Membership)
             .SingleAsync(guest => guest.Id == guestId, cancellationToken);
 
-        if (guest.Membership is not null)
+        if (membershipPolicy.EvaluateCreate(guest) is MembershipRejection.GuestAlreadyHasMembership)
         {
-            return new MembershipConflict($"Guest {guestId} already has a membership.");
+            return AlreadyHasMembership(guestId);
         }
 
         var membership = new Membership(command.MembershipTier, guest);
         _dbContext.Memberships.Add(membership);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "IX_Memberships_GuestId"
+        })
+        {
+            return AlreadyHasMembership(guestId);
+        }
 
         return membership.Id;
     }
+
+    private static MembershipConflict AlreadyHasMembership(Guid guestId) =>
+        new($"Guest {guestId} already has a membership.");
 }

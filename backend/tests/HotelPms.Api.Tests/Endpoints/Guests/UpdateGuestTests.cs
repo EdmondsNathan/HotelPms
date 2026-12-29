@@ -154,15 +154,16 @@ public class UpdateGuestTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("""{"name":{"firstName":"","lastName":"Smith"}}""", "Name.FirstName")]
-    [InlineData("""{"name":{"firstName":"Janet","lastName":" "}}""", "Name.LastName")]
-    [InlineData("""{"contactInfo":{}}""", "ContactInfo")]
-    [InlineData("""{"contactInfo":{"emailAddress":"invalid-email"}}""", "ContactInfo.EmailAddress")]
-    [InlineData("""{"contactInfo":{"phoneNumber":"123456789012345678901"}}""", "ContactInfo.PhoneNumber")]
-    [InlineData("""{"contactInfo":{"address":{"line1":"","city":"Boston","country":"US"}}}""", "ContactInfo.Address.Line1")]
-    [InlineData("""{"contactInfo":{"address":{"line1":"456 Oak Street","city":"","country":"US"}}}""", "ContactInfo.Address.City")]
-    [InlineData("""{"contactInfo":{"address":{"line1":"456 Oak Street","city":"Boston","country":""}}}""", "ContactInfo.Address.Country")]
-    [InlineData("""{"name":{"firstName":"Janet","lastName":"Smith"},"contactInfo":{}}""", "ContactInfo")]
+    [InlineData("""{"name":{"firstName":"","lastName":"Smith"}}""", "name.firstName")]
+    [InlineData("""{"name":{"firstName":"Janet","lastName":" "}}""", "name.lastName")]
+    [InlineData("""{"contactInfo":{}}""", "contactInfo")]
+    [InlineData("""{"contactInfo":{"emailAddress":"invalid-email"}}""", "contactInfo.emailAddress")]
+    [InlineData("""{"contactInfo":{"emailAddress":"janet@example.com","phoneNumber":" "}}""", "contactInfo.phoneNumber")]
+    [InlineData("""{"contactInfo":{"phoneNumber":"123456789012345678901"}}""", "contactInfo.phoneNumber")]
+    [InlineData("""{"contactInfo":{"address":{"line1":"","city":"Boston","country":"US"}}}""", "contactInfo.address.line1")]
+    [InlineData("""{"contactInfo":{"address":{"line1":"456 Oak Street","city":"","country":"US"}}}""", "contactInfo.address.city")]
+    [InlineData("""{"contactInfo":{"address":{"line1":"456 Oak Street","city":"Boston","country":""}}}""", "contactInfo.address.country")]
+    [InlineData("""{"name":{"firstName":"Janet","lastName":"Smith"},"contactInfo":{}}""", "contactInfo")]
     public async Task InvalidChanges_ValidationError(string json, string property)
     {
         var guest = await SeedGuestAsync();
@@ -197,7 +198,7 @@ public class UpdateGuestTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Guest {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Guest {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -224,7 +225,7 @@ public class UpdateGuestTests(PostgresTestFixture fixture)
         using var client = fixture.CreateClient(ClientOptions);
         using var response = await client.PatchAsJsonAsync($"/guests/{Guid.Empty}", new { });
 
-        await AssertValidationErrorAsync(response, "GuestId");
+        await AssertValidationErrorAsync(response, "guestId");
     }
 
     private async Task<Guest> SeedGuestAsync(bool hasMembership = false)

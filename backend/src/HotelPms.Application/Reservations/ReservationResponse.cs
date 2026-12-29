@@ -15,7 +15,7 @@ public record ReservationResponse
     public required ReservationStatus ReservationStatus { get; init; }
 
     // Value Objects
-    public required ICollection<Rate> Rates { get; init; }
+    public required IReadOnlyCollection<Rate> Rates { get; init; }
 
     // Relationships
     public required Guid GuestId { get; init; }

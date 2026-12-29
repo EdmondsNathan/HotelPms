@@ -64,12 +64,13 @@ public class CreateRoomTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
         var request = ValidRequest();
-        request["RoomNumber"] = " 101A ";
+        request["roomNumber"] = " 101A ";
         using var second = await client.PostAsJsonAsync($"/room-types/{secondRoomType.Id}/rooms", request);
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         var body = await second.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Room number 101A already exists at this property.", body.GetProperty("message").GetString());
+        Assert.Equal("room_number_already_exists", body.GetProperty("code").GetString());
+        Assert.Equal("Room number 101A already exists at this property.", body.GetProperty("detail").GetString());
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
         Assert.Equal(1, await db.Rooms.CountAsync(room => room.PropertyId == firstRoomType.PropertyId));
@@ -115,16 +116,16 @@ public class CreateRoomTests(PostgresTestFixture fixture)
     public async Task EmptyRoomNumber_ReturnsBadRequest(string roomNumber)
     {
         var request = ValidRequest();
-        request["RoomNumber"] = roomNumber;
-        await AssertInvalidRequestAsync(request, "RoomNumber");
+        request["roomNumber"] = roomNumber;
+        await AssertInvalidRequestAsync(request, "roomNumber");
     }
 
     [Fact]
     public async Task ExcessiveRoomNumberLength_ReturnsBadRequest()
     {
         var request = ValidRequest();
-        request["RoomNumber"] = new string('1', Room.MaxRoomNumberLength + 1);
-        await AssertInvalidRequestAsync(request, "RoomNumber");
+        request["roomNumber"] = new string('1', Room.MaxRoomNumberLength + 1);
+        await AssertInvalidRequestAsync(request, "roomNumber");
     }
 
     [Theory]
@@ -133,13 +134,13 @@ public class CreateRoomTests(PostgresTestFixture fixture)
     public async Task InvalidHousekeepingStatus_ReturnsBadRequest(int status)
     {
         var request = ValidRequest();
-        request["HousekeepingStatus"] = status;
-        await AssertInvalidRequestAsync(request, "HousekeepingStatus");
+        request["housekeepingStatus"] = status;
+        await AssertInvalidRequestAsync(request, "housekeepingStatus");
     }
 
     [Theory]
-    [InlineData("RoomNumber")]
-    [InlineData("HousekeepingStatus")]
+    [InlineData("roomNumber")]
+    [InlineData("housekeepingStatus")]
     public async Task MissingField_ReturnsBadRequest(string field)
     {
         var roomType = await SeedRoomTypeAsync();
@@ -161,7 +162,7 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Room Type {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Room Type {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -172,7 +173,7 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("RoomTypeId").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("roomTypeId").EnumerateArray());
     }
 
     [Fact]
@@ -228,8 +229,8 @@ public class CreateRoomTests(PostgresTestFixture fixture)
 
     private static Dictionary<string, object> ValidRequest() => new()
     {
-        ["RoomNumber"] = "101A",
-        ["HousekeepingStatus"] = HousekeepingStatus.Clean
+        ["roomNumber"] = "101A",
+        ["housekeepingStatus"] = HousekeepingStatus.Clean
     };
 
     private HttpClient CreateClient() =>

@@ -1,7 +1,8 @@
 using System.Data;
 using FluentValidation;
+using HotelPms.Application.Common;
 using FluentValidation.Results;
-using HotelPms.Domain.ValueObjects;
+using HotelPms.Business.Guests;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,12 +10,13 @@ namespace HotelPms.Application.Guests.UpdateGuest;
 
 public class UpdateGuestHandler(
     HotelPmsDbContext dbContext,
+    GuestPolicy guestPolicy,
     IValidator<UpdateGuestChanges> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<UpdateGuestChanges> _validator = validator;
 
-    public async Task<GuestResult<GuestResponse>> HandleAsync(
+    public async Task<ResourceResult<GuestResponse, GuestValidationError, GuestNotFound>> HandleAsync(
         Guid guestId,
         UpdateGuestChanges changes,
         CancellationToken cancellationToken)
@@ -55,41 +57,25 @@ public class UpdateGuestHandler(
             guest => guest.Id == guestId,
             cancellationToken);
 
-        var name = changes.Name is { } nameInput
-            ? new Name(nameInput.FirstName, nameInput.LastName)
-            : guest.Name;
-
-        var contactInfo = guest.ContactInfo;
-        if (changes.ContactInfo is { } contactInfoInput)
+        // Evaluate Replacement Details
+        var decision = guestPolicy.EvaluateUpdate(
+            guest, changes.Name?.ToDetails(), changes.ContactInfo?.ToDetails());
+        return decision switch
         {
-            var address = contactInfoInput.Address is { } addressInput
-                ? new Address(
-                    addressInput.Line1,
-                    addressInput.Line2,
-                    addressInput.City,
-                    addressInput.Region,
-                    addressInput.PostalCode,
-                    addressInput.Country)
-                : null;
+            ApprovedGuestDetails details => await ApplyChangesAsync(details),
+            ContactMethodRequired rejection => rejection.ToValidationError()
+        };
 
-            var phoneNumber = contactInfoInput.PhoneNumber is not null
-                ? new PhoneNumber(contactInfoInput.PhoneNumber)
-                : null;
-
-            var emailAddress = contactInfoInput.EmailAddress is not null
-                ? new EmailAddress(contactInfoInput.EmailAddress)
-                : null;
-
-            contactInfo = new ContactInfo(address, phoneNumber, emailAddress);
-        }
-
-        if (name != guest.Name || contactInfo != guest.ContactInfo)
+        async Task<GuestResponse> ApplyChangesAsync(ApprovedGuestDetails details)
         {
-            guest.UpdateDetails(name, contactInfo);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
+            if (details.Name != guest.Name || details.ContactInfo != guest.ContactInfo)
+            {
+                guest.UpdateDetails(details.Name, details.ContactInfo);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
 
-        await transaction.CommitAsync(cancellationToken);
-        return GuestResponse.FromGuest(guest);
+            await transaction.CommitAsync(cancellationToken);
+            return GuestResponse.FromGuest(guest);
+        }
     }
 }

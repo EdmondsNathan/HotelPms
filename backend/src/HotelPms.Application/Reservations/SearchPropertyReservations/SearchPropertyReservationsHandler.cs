@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ public class SearchPropertyReservationsHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<SearchPropertyReservationsQuery> _validator = validator;
 
-    public async Task<ReservationResult<PropertyReservationsResponse>> HandleAsync(
+    public async Task<ResourceResult<PropertyReservationsResponse, ReservationValidationError, ReservationNotFound>> HandleAsync(
         SearchPropertyReservationsQuery query,
         CancellationToken cancellationToken = default)
     {
@@ -68,7 +69,7 @@ public class SearchPropertyReservationsHandler(
                 p => p.Id == query.Id,
                 cancellationToken))
         {
-            return new ReservationNotFound($"Property {query.Id} was not found.");
+            return new ReservationNotFound($"Property {query.Id} was not found.", ReservationNotFoundReason.Property);
         }
 
         return new PropertyReservationsResponse(
@@ -80,17 +81,7 @@ public class SearchPropertyReservationsHandler(
 
     private static IQueryable<Reservation> ApplyFilters(IQueryable<Reservation> reservations, SearchPropertyReservationsQuery query)
     {
-        // Filter by Reservation Dates
-        reservations = query.DateFilter switch
-        {
-            ReservationsDateFilter.StayOverlap => reservations.Where(r =>
-                r.DateIn <= query.EndDate && r.DateOut >= query.StartDate),
-            ReservationsDateFilter.DateIn => reservations.Where(r =>
-                r.DateIn >= query.StartDate && r.DateIn <= query.EndDate),
-            ReservationsDateFilter.DateOut => reservations.Where(r =>
-                r.DateOut >= query.StartDate && r.DateOut <= query.EndDate),
-            _ => throw new ArgumentOutOfRangeException(nameof(query.DateFilter)),
-        };
+        reservations = ApplyDateFilter(reservations, query);
 
         // Apply Optional Filters
         if (query.SearchText?.Trim() is { Length: > 0 } searchText)
@@ -123,6 +114,23 @@ public class SearchPropertyReservationsHandler(
         }
 
         return reservations;
+    }
+
+    private static IQueryable<Reservation> ApplyDateFilter(
+        IQueryable<Reservation> reservations,
+        SearchPropertyReservationsQuery query)
+    {
+        // Include checkout in the reporting window.
+        return query.DateFilter switch
+        {
+            ReservationsDateFilter.StayOverlap => reservations.Where(r =>
+                r.DateIn <= query.EndDate && r.DateOut >= query.StartDate),
+            ReservationsDateFilter.DateIn => reservations.Where(r =>
+                r.DateIn >= query.StartDate && r.DateIn <= query.EndDate),
+            ReservationsDateFilter.DateOut => reservations.Where(r =>
+                r.DateOut >= query.StartDate && r.DateOut <= query.EndDate),
+            _ => throw new ArgumentOutOfRangeException(nameof(query.DateFilter)),
+        };
     }
 
     private static IOrderedQueryable<Reservation> ApplySorting(

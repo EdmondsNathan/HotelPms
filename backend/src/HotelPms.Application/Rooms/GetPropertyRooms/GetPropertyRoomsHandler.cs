@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public class GetPropertyRoomsHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetPropertyRoomsQuery> _validator = validator;
 
-    public async Task<RoomResult<RoomResponse[]>> HandleAsync(
+    public async Task<ResourceResult<RoomResponse[], RoomValidationError, RoomNotFound>> HandleAsync(
         GetPropertyRoomsQuery query,
         CancellationToken cancellationToken = default)
     {

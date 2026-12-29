@@ -14,7 +14,8 @@ public class Reservation
     public ReservationStatus ReservationStatus { get; private set; }
 
     // Value Objects
-    public ICollection<Rate> Rates { get; private set; } = [];
+    private List<Rate> _rates = [];
+    public IReadOnlyCollection<Rate> Rates => _rates.AsReadOnly();
 
     // Relationships
     public Guid GuestId { get; private set; }
@@ -32,7 +33,7 @@ public class Reservation
         RoomType roomType,
         DateOnly dateIn,
         DateOnly dateOut,
-        ICollection<Rate> rates,
+        IEnumerable<Rate> rates,
         ReservationStatus reservationStatus = ReservationStatus.Upcoming,
         Room? room = null)
     {
@@ -43,17 +44,14 @@ public class Reservation
 
         ValidateRoom(reservationStatus, roomType, room);
 
-        if (dateOut < dateIn)
-        {
-            throw new ArgumentException("Date Out cannot be earlier than Date In.", nameof(dateOut));
-        }
+        var stay = new StayDates(dateIn, dateOut);
 
         if (!Enum.IsDefined(reservationStatus))
         {
             throw new ArgumentOutOfRangeException(nameof(reservationStatus));
         }
 
-        ValidateRates(dateIn, dateOut, rates);
+        var validatedRates = ValidateRates(stay, rates);
 
         // Construction
         // Primary Key
@@ -75,23 +73,20 @@ public class Reservation
 
         // Enums
         ReservationStatus = reservationStatus;
-        Rates = [.. rates];
+        _rates = validatedRates;
     }
 
     // Ef Core Constructor
     private Reservation() { }
 
     // Methods
-    public void UpdateStay(RoomType roomType, Room? room, DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
+    public void UpdateStay(RoomType roomType, Room? room, DateOnly dateIn, DateOnly dateOut, IEnumerable<Rate> rates)
     {
         ValidateRoom(ReservationStatus, roomType, room);
 
-        if (dateOut < dateIn)
-        {
-            throw new ArgumentException("Date Out cannot be earlier than Date In.", nameof(dateOut));
-        }
+        var stay = new StayDates(dateIn, dateOut);
 
-        ValidateRates(dateIn, dateOut, rates);
+        var validatedRates = ValidateRates(stay, rates);
 
         Room = room;
         RoomId = room?.Id;
@@ -99,7 +94,7 @@ public class Reservation
         RoomTypeId = roomType.Id;
         DateIn = dateIn;
         DateOut = dateOut;
-        Rates = [.. rates];
+        _rates = validatedRates;
     }
 
     private static void ValidateRoom(ReservationStatus status, RoomType roomType, Room? room)
@@ -115,30 +110,31 @@ public class Reservation
         }
     }
 
-    private static void ValidateRates(DateOnly dateIn, DateOnly dateOut, ICollection<Rate> rates)
+    private static List<Rate> ValidateRates(StayDates stay, IEnumerable<Rate> rates)
     {
-        var rateCount = dateOut == dateIn ? 1 : dateOut.DayNumber - dateIn.DayNumber;
+        ArgumentNullException.ThrowIfNull(rates);
+        var snapshot = rates.ToList();
 
-        if (rates.Count != rateCount)
+        if (snapshot.Count != stay.OccupiedDateCount)
         {
             throw new ArgumentException("There must be exactly one rate per date.", nameof(rates));
         }
 
-        if (rates.Any(rate => rate is null))
+        if (snapshot.Any(rate => rate is null))
         {
             throw new ArgumentException("Rates cannot contain null elements.", nameof(rates));
         }
 
-        var dates = Enumerable.Range(0, rateCount).Select(dateIn.AddDays).ToHashSet();
-
-        if (rates.Select(rate => rate.Date).Distinct().Count() != rates.Count)
+        if (snapshot.Select(rate => rate.Date).Distinct().Count() != snapshot.Count)
         {
             throw new ArgumentException("There must not be duplicate rate dates.", nameof(rates));
         }
 
-        if (!rates.All(rate => dates.Contains(rate.Date)))
+        if (!snapshot.All(rate => rate.Date >= stay.FirstOccupiedDate && rate.Date <= stay.LastOccupiedDate))
         {
             throw new ArgumentException("There must be a rate for every date.", nameof(rates));
         }
+
+        return snapshot;
     }
 }

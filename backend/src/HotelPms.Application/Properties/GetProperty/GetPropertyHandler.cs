@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Persistence.Context;
 
 namespace HotelPms.Application.Properties.GetProperty;
@@ -10,7 +11,7 @@ public class GetPropertyHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetPropertyQuery> _validator = validator;
 
-    public async Task<PropertyResult<PropertyResponse>> HandleAsync(
+    public async Task<ResourceResult<PropertyResponse, PropertyValidationError, PropertyNotFound>> HandleAsync(
         GetPropertyQuery query,
         CancellationToken cancellationToken = default)
     {

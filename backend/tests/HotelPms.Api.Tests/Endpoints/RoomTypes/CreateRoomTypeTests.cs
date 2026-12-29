@@ -47,10 +47,10 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("Name", "")]
-    [InlineData("Name", " ")]
-    [InlineData("Description", "")]
-    [InlineData("Description", " ")]
+    [InlineData("name", "")]
+    [InlineData("name", " ")]
+    [InlineData("description", "")]
+    [InlineData("description", " ")]
     public async Task EmptyText_ReturnsBadRequest(string field, string value)
     {
         var request = ValidRequest();
@@ -59,8 +59,8 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("Name", RoomType.MaxNameLength)]
-    [InlineData("Description", RoomType.MaxDescriptionLength)]
+    [InlineData("name", RoomType.MaxNameLength)]
+    [InlineData("description", RoomType.MaxDescriptionLength)]
     public async Task ExcessiveLength_ReturnsBadRequest(string field, int maxLength)
     {
         var request = ValidRequest();
@@ -74,14 +74,14 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
     public async Task InvalidOccupancy_ReturnsBadRequest(int occupancy)
     {
         var request = ValidRequest();
-        request["MaxOccupancy"] = occupancy;
-        await AssertInvalidRequestAsync(request, "MaxOccupancy");
+        request["maxOccupancy"] = occupancy;
+        await AssertInvalidRequestAsync(request, "maxOccupancy");
     }
 
     [Theory]
-    [InlineData("Name")]
-    [InlineData("Description")]
-    [InlineData("MaxOccupancy")]
+    [InlineData("name")]
+    [InlineData("description")]
+    [InlineData("maxOccupancy")]
     public async Task MissingField_ReturnsBadRequest(string field)
     {
         var property = await SeedPropertyAsync();
@@ -103,7 +103,7 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Property {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Property {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("PropertyId").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("propertyId").EnumerateArray());
     }
 
     [Fact]
@@ -157,9 +157,9 @@ public class CreateRoomTypeTests(PostgresTestFixture fixture)
 
     private static Dictionary<string, object> ValidRequest() => new()
     {
-        ["Name"] = "King",
-        ["Description"] = "One king bed",
-        ["MaxOccupancy"] = 2
+        ["name"] = "King",
+        ["description"] = "One king bed",
+        ["maxOccupancy"] = 2
     };
 
     private HttpClient CreateClient() =>

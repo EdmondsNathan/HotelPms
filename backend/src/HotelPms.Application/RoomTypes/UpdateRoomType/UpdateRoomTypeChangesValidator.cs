@@ -1,5 +1,4 @@
 using FluentValidation;
-using HotelPms.Domain.Entities;
 
 namespace HotelPms.Application.RoomTypes.UpdateRoomType;
 
@@ -9,17 +8,15 @@ public class UpdateRoomTypeChangesValidator
     public UpdateRoomTypeChangesValidator()
     {
         RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(RoomType.MaxNameLength)
+            .RoomTypeName()
             .When(x => x.Name is not null);
 
         RuleFor(x => x.Description)
-            .NotEmpty()
-            .MaximumLength(RoomType.MaxDescriptionLength)
+            .RoomTypeDescription()
             .When(x => x.Description is not null);
 
         RuleFor(x => x.MaxOccupancy)
-            .GreaterThan(0)
+            .RoomTypeOccupancy()
             .When(x => x.MaxOccupancy.HasValue);
     }
 }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public class GetReservationHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetReservationQuery> _validator = validator;
 
-    public async Task<ReservationResult<ReservationDetailsResponse>> HandleAsync(
+    public async Task<ResourceResult<ReservationDetailsResponse, ReservationValidationError, ReservationNotFound>> HandleAsync(
         GetReservationQuery query,
         CancellationToken cancellationToken = default)
     {

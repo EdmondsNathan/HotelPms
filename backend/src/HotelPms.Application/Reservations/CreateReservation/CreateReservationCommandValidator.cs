@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Domain.ValueObjects;
 
 namespace HotelPms.Application.Reservations.CreateReservation;
 
@@ -16,6 +17,7 @@ public class CreateReservationCommandValidator
         RuleFor(x => x.DateOut)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .GreaterThanOrEqualTo(x => x.DateIn);
+            .Must((command, dateOut) => StayDates.AreInOrder(command.DateIn, dateOut))
+            .WithMessage("Date Out cannot be earlier than Date In.");
     }
 }

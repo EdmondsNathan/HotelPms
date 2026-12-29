@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Domain.ValueObjects;
 
 namespace HotelPms.Application.Reservations.UpdateReservation;
 
@@ -16,7 +17,8 @@ public class UpdateReservationChangesValidator
             .WithMessage("Room Id must not be empty GUID.");
 
         RuleFor(x => x.DateOut)
-            .GreaterThanOrEqualTo(x => x.DateIn)
-            .When(x => x.DateIn.HasValue && x.DateOut.HasValue);
+            .Must((changes, dateOut) => !changes.DateIn.HasValue || !dateOut.HasValue
+                || StayDates.AreInOrder(changes.DateIn.Value, dateOut.Value))
+            .WithMessage("Date Out cannot be earlier than Date In.");
     }
 }

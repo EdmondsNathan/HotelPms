@@ -6,7 +6,9 @@ using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace HotelPms.Api.Tests.Endpoints.Memberships;
 
@@ -108,6 +110,42 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
         Assert.Equal(1, await db.Memberships.CountAsync(membership => membership.GuestId == guestId));
     }
 
+    [Theory]
+    [InlineData("IX_Memberships_GuestId", HttpStatusCode.Conflict)]
+    [InlineData("SomeOtherUniqueIndex", HttpStatusCode.InternalServerError)]
+    public async Task OnlyGuestMembershipIndexViolationIsTranslated(
+        string constraintName, HttpStatusCode expectedStatus)
+    {
+        var guestId = await CreateGuestAsync();
+        await using var app = fixture.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.ConfigureDbContext<HotelPmsDbContext>(options =>
+                options.AddInterceptors(new MembershipUniqueViolation(constraintName)))));
+        using var client = app.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        using var response = await client.PostAsJsonAsync(
+            $"/guests/{guestId}/membership", new { membershipTier = MembershipTier.Gold });
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        if (expectedStatus == HttpStatusCode.Conflict)
+        {
+            Assert.Equal("guest_already_has_membership", body.GetProperty("code").GetString());
+        }
+        else
+        {
+            Assert.Equal("internal_error", body.GetProperty("code").GetString());
+            Assert.False(body.TryGetProperty("detail", out var detail) &&
+                detail.ToString().Contains(constraintName, StringComparison.Ordinal));
+        }
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        Assert.False(await db.Memberships.AnyAsync(membership => membership.GuestId == guestId));
+    }
+
     [Fact]
     public async Task EmptyGuestId_ReturnsBadRequest()
     {
@@ -119,7 +157,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("GuestId").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("guestId").EnumerateArray());
     }
 
     [Theory]
@@ -135,7 +173,7 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("MembershipTier").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("membershipTier").EnumerateArray());
     }
 
     [Fact]
@@ -164,4 +202,23 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
         {
             BaseAddress = new Uri("https://localhost")
         });
+
+    private sealed class MembershipUniqueViolation(string constraintName) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context!.ChangeTracker.Entries<Membership>()
+                .Any(entry => entry.State == EntityState.Added))
+            {
+                throw new DbUpdateException("Test membership insert failure", new PostgresException(
+                    "Test unique violation", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation,
+                    constraintName: constraintName));
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
 }

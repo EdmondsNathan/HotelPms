@@ -49,10 +49,12 @@ public class Room
     private Room() { }
 
     // Methods
+    public static string NormalizeRoomNumber(string roomNumber) => roomNumber.Trim();
+
     public void UpdateDetails(string roomNumber, HousekeepingStatus housekeepingStatus)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(roomNumber);
-        roomNumber = roomNumber.Trim();
+        roomNumber = NormalizeRoomNumber(roomNumber);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(roomNumber.Length, MaxRoomNumberLength, nameof(roomNumber));
 
         if (!Enum.IsDefined(housekeepingStatus))

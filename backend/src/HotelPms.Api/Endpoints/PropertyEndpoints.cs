@@ -13,7 +13,7 @@ public static class PropertyEndpoints
         properties.MapGet("{id}", async Task<Results<
             Ok<PropertyResponse>,
             ValidationProblem,
-            NotFound<PropertyErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetPropertyHandler handler,
             CancellationToken cancellationToken) =>
@@ -22,14 +22,10 @@ public static class PropertyEndpoints
             return result switch
             {
                 PropertyResponse property => TypedResults.Ok(property),
-                PropertyValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                PropertyNotFound missing => TypedResults.NotFound(new PropertyErrorResponse(missing.Message)),
-                PropertyConflict => throw new InvalidOperationException(
-                    "Getting a property cannot return a conflict.")
+                PropertyValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                PropertyNotFound missing => ApiProblems.NotFound("property_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
-
-    private sealed record PropertyErrorResponse(string Message);
 }
