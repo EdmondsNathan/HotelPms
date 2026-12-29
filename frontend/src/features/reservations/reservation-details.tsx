@@ -6,7 +6,7 @@ import GuestEditor from '../guests/guest-editor'
 import { createScreenNavigation, isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import ReservationStayEditor from './reservation-stay-editor'
-import { getReservationStatusLabel } from './reservation-status'
+import { getReservationDisplayStatus } from './reservation-status'
 import './reservation-details.css'
 
 const sectionOrder = ['stay', 'guest', 'rates'] as const
@@ -24,6 +24,7 @@ const detailShortcuts = [
 ]
 
 type ReservationDetailsProps = {
+  businessDate?: string | undefined
   reservationId: string
   propertyId: string
   registerWorkspaceEntry: (element: HTMLElement | null) => void
@@ -32,7 +33,7 @@ type ReservationDetailsProps = {
 }
 
 export default function ReservationDetails({
-  reservationId, propertyId, registerWorkspaceEntry, onBack, onSaved,
+  businessDate, reservationId, propertyId, registerWorkspaceEntry, onBack, onSaved,
 }: ReservationDetailsProps) {
   const [result, setResult] = useState<GetReservationResult | null>(null)
   const [loadVersion, setLoadVersion] = useState(0)
@@ -196,7 +197,7 @@ export default function ReservationDetails({
         {reservation && (
           <div>
             <h3>{reservation.guest.name}</h3>
-            <p>{getReservationStatusLabel(reservation.reservationStatus)}</p>
+            <p>{getReservationDisplayStatus(reservation, businessDate)}</p>
           </div>
         )}
       </header>

@@ -11,6 +11,7 @@ import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 import './property-reservation-results.css'
 
 type PropertyReservationResultsProps = {
+  businessDate?: string | undefined
   propertyId: string
   query: PropertyReservationsQuery
   registerWorkspaceEntry: (element: HTMLElement | null) => void
@@ -36,7 +37,7 @@ export default function PropertyReservationResults(props: PropertyReservationRes
   )
 }
 
-function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry }: PropertyReservationResultsProps) {
+function PaginatedReservationResults({ businessDate, propertyId, query, registerWorkspaceEntry }: PropertyReservationResultsProps) {
   const [filter, setFilter] = useState(query.SearchText ?? '')
   const [request, setRequest] = useState<PageRequest>({ page: Number(query.Page ?? 1), searchText: filter.trim() })
   const [response, setResponse] = useState<{
@@ -262,6 +263,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
         </div>
         <div className="reservation-list">
           <ReservationTable
+            businessDate={businessDate}
             tableRef={attachList}
             reservations={reservations}
             selectedReservationId={selectedId}
@@ -286,6 +288,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
       </section>
       {openReservationId && (
         <ReservationDetails
+          businessDate={businessDate}
           key={openReservationId}
           reservationId={openReservationId}
           propertyId={propertyId}

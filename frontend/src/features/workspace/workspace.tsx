@@ -1,9 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, type KeyboardEvent, type ReactElement, type RefObject } from 'react'
 import type { PropertyResponse } from '../../api/properties/property-response'
-import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import type { Screen } from '../main-menu/main-menu'
 import { createScreenNavigation } from './screen-navigation'
 import PropertyReservationResults from '../properties/property-reservation-results'
+import AdvancedReservationSearch from '../reservations/advanced-reservation-search'
+import { reservationListScreens } from '../reservations/reservation-list-screens'
 import { useShortcuts } from '../status-bar/shortcut-context'
 
 // Workspace Types
@@ -19,21 +20,6 @@ type WorkspaceProps = {
   entryRef: RefObject<HTMLElement | null>
   onBack: () => void
 }
-
-const dailyReservationFilters = {
-  'reservations/checkins': {
-    Statuses: ['Upcoming'],
-    DateFilter: 'DateIn',
-  },
-  'reservations/checkouts': {
-    Statuses: ['InHouse'],
-    DateFilter: 'DateOut',
-  },
-  'reservations/inhouse': {
-    Statuses: ['InHouse'],
-    DateFilter: 'StayOverlap',
-  },
-} satisfies Record<string, Pick<PropertyReservationsQuery, 'Statuses' | 'DateFilter'>>
 
 export default function Workspace({ activeScreen, property, workspaceRef, entryRef, onBack }: WorkspaceProps) {
   const navigation = useMemo(() => createScreenNavigation({
@@ -59,23 +45,12 @@ export default function Workspace({ activeScreen, property, workspaceRef, entryR
     entry?.focus()
   }, [activeScreen, entryRef, workspaceRef])
 
-  const { screen } = activeScreen
+  const definition = reservationListScreens.find(item => item.screen === activeScreen.screen)
   const businessDate = property?.businessDate
-  const reservationQuery = useMemo<PropertyReservationsQuery | null>(() => {
-    switch (screen) {
-      case 'reservations/checkins':
-      case 'reservations/checkouts':
-      case 'reservations/inhouse':
-        return businessDate ? {
-          StartDate: businessDate,
-          EndDate: businessDate,
-          PageSize: 5,
-          ...dailyReservationFilters[screen],
-        } : null
-      default:
-        return null
-    }
-  }, [screen, businessDate])
+  const reservationQuery = useMemo(
+    () => definition && businessDate ? { PageSize: 5, ...definition.query(businessDate) } : null,
+    [definition, businessDate],
+  )
 
   // Workspace Layout
   return (
@@ -87,24 +62,30 @@ export default function Workspace({ activeScreen, property, workspaceRef, entryR
 
   // Render Selected Screen
   function renderScreen(screen: Screen): ReactElement | null {
-    switch (screen) {
-      case 'reservations/checkins':
-      case 'reservations/checkouts':
-      case 'reservations/inhouse':
-        return property && reservationQuery
-          ? <PropertyReservationResults
-              propertyId={property.id}
-              query={reservationQuery}
-              registerWorkspaceEntry={registerEntry}
-            />
-          : null
+    if (reservationQuery && property) {
+      return <PropertyReservationResults
+        propertyId={property.id}
+        businessDate={property.businessDate}
+        query={reservationQuery}
+        registerWorkspaceEntry={registerEntry}
+      />
+    }
 
+    switch (screen) {
       case 'reservations/search':
+        return property ? <AdvancedReservationSearch
+          propertyId={property.id}
+          businessDate={property.businessDate}
+          registerWorkspaceEntry={registerEntry}
+        /> : null
+      case 'reservations/new':
       case 'rooms/all':
       case 'rooms/dirty':
       case 'rooms/clean':
       case 'rooms/out-of-order':
         return <p>This screen is under development.</p>
+      default:
+        return null
     }
   }
 }

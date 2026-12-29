@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useState, type KeyboardEvent, type RefObject 
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 import { isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { reservationListScreens, type ReservationListScreen } from '../reservations/reservation-list-screens'
 
 // Menu Types
 type Menu = {
@@ -21,18 +22,24 @@ type OpenMenu = {
 }
 
 export type Screen =
-  | 'reservations/checkins' | 'reservations/checkouts' | 'reservations/inhouse' | 'reservations/search'
+  | ReservationListScreen | 'reservations/new' | 'reservations/search'
   | 'rooms/all' | 'rooms/dirty' | 'rooms/clean' | 'rooms/out-of-order'
 
 // Menu Definitions
+const reservationSearchMenu: Menu = {
+  heading: 'Search',
+  buttons: [
+    ...reservationListScreens.map(({ label, screen }) => ({ label, destination: screen })),
+    { label: 'Advanced Search', destination: 'reservations/search' },
+  ],
+}
+
 const reservationsMenu: Menu = {
   heading: 'Reservations',
   buttons: [
-    { label: 'Check Ins', destination: 'reservations/checkins' },
-    { label: 'Checkouts', destination: 'reservations/checkouts' },
-    { label: 'In House', destination: 'reservations/inhouse' },
-    { label: 'Advanced Search', destination: 'reservations/search' },
-  ]
+    { label: 'New', destination: 'reservations/new' },
+    { label: 'Search', destination: reservationSearchMenu },
+  ],
 }
 
 const roomsMenu: Menu = {
