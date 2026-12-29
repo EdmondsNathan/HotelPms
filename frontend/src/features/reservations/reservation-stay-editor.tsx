@@ -7,9 +7,9 @@ import {
 } from '../../api/reservations/update-reservation'
 import { emptyShortcuts, useShortcuts } from '../status-bar/shortcut-context'
 
+import { cancelShortcuts, handleEditorCancelShortcut } from '../workspace/editor-cancel-shortcut'
 import { WorkspaceLeaveGuard } from '../workspace/workspace-leave-guard'
 
-const cancelShortcuts = [{ keys: 'Ctrl+.', label: 'Cancel edit' }]
 const editorShortcuts = [
   { keys: 'Ctrl+Enter', label: 'Save stay' },
   ...cancelShortcuts,
@@ -88,13 +88,11 @@ export default function ReservationStayEditor({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (handleEditorCancelShortcut(event, cancel)) return
     if (event.defaultPrevented || event.nativeEvent.isComposing) return
     if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
 
-    if (event.key === '.') {
-      event.preventDefault()
-      if (!event.repeat) cancel()
-    } else if (event.key === 'Enter') {
+    if (event.key === 'Enter') {
       event.preventDefault()
       if (!event.repeat && !saveRef.current?.disabled) event.currentTarget.requestSubmit()
     }
@@ -168,7 +166,7 @@ export default function ReservationStayEditor({
           <button ref={saveRef} type="submit" disabled={!canSave}>
             {saving ? 'Saving…' : 'Save stay'}
           </button>
-          <button type="button" onClick={cancel} aria-keyshortcuts="Control+.">Cancel</button>
+          <button type="button" onClick={cancel} aria-keyshortcuts="Escape">Cancel</button>
         </div>
       </fieldset>
       {error && <p role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}

@@ -72,7 +72,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
       { keys: '↑ / ↓', label: 'Navigate' },
       { keys: 'Enter / →', label: 'Open' },
     ]
-    if (hasParent) hints.push({ keys: '←', label: 'Back to parent menu' })
+    if (hasParent) hints.push({ keys: 'Esc / ←', label: 'Back to parent menu' })
     return hints
   }, [buttonCount, hasParent])
   useShortcuts(menuRef, shortcuts)
@@ -125,6 +125,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
 
       // Return to Parent
       case 'ArrowLeft':
+      case 'Escape':
         event.preventDefault()
         if (menuIndex > 0 && !event.repeat) setOpenMenus(openMenus.slice(0, -1))
         break

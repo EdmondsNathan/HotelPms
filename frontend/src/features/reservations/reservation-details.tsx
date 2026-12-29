@@ -242,7 +242,7 @@ export default function ReservationDetails({
             )}
           </section>
 
-          <section className="reservation-nightly-rates" {...sectionProps('rates')}>
+          <section {...sectionProps('rates')}>
             <div className="reservation-detail-section-header">
               <h4 tabIndex={-1} ref={element => { sectionHeadings.current.rates = element }}>Nightly rates</h4>
               <button type="button" disabled={Boolean(editing)} onClick={editActions.rates.run}>{editLabels.rates}</button>

@@ -19,11 +19,6 @@
   color: #b5c6db;
 }
 
-.reservation-detail-sections {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  align-items: start;
-}
-
 .reservation-detail-sections > section {
   border: 1px solid #2c405a;
   border-radius: 0.375rem;
@@ -53,10 +48,6 @@
   background: transparent;
   color: #849cb9;
   cursor: default;
-}
-
-.reservation-nightly-rates {
-  grid-column: 1 / -1;
 }
 
 .reservation-details dl {

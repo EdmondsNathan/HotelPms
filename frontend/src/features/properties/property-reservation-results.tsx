@@ -24,6 +24,7 @@ type PageRequest = {
 
 const filterShortcuts: ShortcutHint[] = [
   { keys: 'Enter', label: 'Results' },
+  { keys: 'Esc', label: 'Back to results' },
 ]
 
 export default function PropertyReservationResults(props: PropertyReservationResultsProps) {
@@ -127,7 +128,6 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
 
   const navigation = useMemo(() => createHorizontalNavigation({
     right: canOpen ? { label: 'Open reservation', run: openSelectedReservation } : undefined,
-    enter: true,
   }), [canOpen, openSelectedReservation])
 
   const listShortcuts = useMemo<ShortcutHint[]>(() => [
@@ -141,7 +141,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
-    { keys: '←', label: 'Main menu' },
+    { keys: 'Esc / ←', label: 'Main menu' },
   ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)
@@ -215,13 +215,16 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
   }
 
   function handleFilterKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.repeat) return
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.key !== 'Enter') return
+    if (event.key !== 'Enter' && event.key !== 'Escape') return
 
     event.preventDefault()
-    setSelectedId(null)
-    if (searchText !== request.searchText) setRequest({ page: 1, searchText })
+    if (event.repeat) return
+    if (event.key === 'Enter') {
+      setSelectedId(null)
+      if (searchText !== request.searchText) setRequest({ page: 1, searchText })
+    }
     listRef.current?.focus()
   }
 
