@@ -120,8 +120,10 @@ public static class ReservationEndpoints
     private sealed record CreateReservationResponse(Guid Id);
 
     private sealed record SearchPropertyReservationsParameters(
-        [FromQuery] DateOnly StartDate,
-        [FromQuery] DateOnly EndDate,
+        [FromQuery] DateOnly? StartDate = null,
+        [FromQuery] DateOnly? EndDate = null,
+        [FromQuery] ReservationsDateFilter? DateFilter = null,
+        [FromQuery] ReservationsView? View = null,
         [FromQuery] string? GuestName = null,
         [FromQuery] Guid? MembershipId = null,
         [FromQuery] ReservationStatus[]? Statuses = null,
@@ -129,7 +131,6 @@ public static class ReservationEndpoints
         [FromQuery] bool Descending = false,
         [FromQuery] int Page = 1,
         [FromQuery] int PageSize = 50,
-        [FromQuery] ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap,
         [FromQuery] string? SearchText = null);
 
     private static SearchPropertyReservationsQuery QueryFromParameters(
@@ -138,6 +139,8 @@ public static class ReservationEndpoints
             id,
             parameters.StartDate,
             parameters.EndDate,
+            parameters.DateFilter,
+            parameters.View,
             GuestName: parameters.GuestName,
             MembershipId: parameters.MembershipId,
             Statuses: parameters.Statuses,
@@ -145,6 +148,5 @@ public static class ReservationEndpoints
             Descending: parameters.Descending,
             Page: parameters.Page,
             PageSize: parameters.PageSize,
-            DateFilter: parameters.DateFilter,
             SearchText: parameters.SearchText);
 }

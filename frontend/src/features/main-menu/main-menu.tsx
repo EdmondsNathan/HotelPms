@@ -1,8 +1,9 @@
 import './main-menu.css'
 import { useLayoutEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
-import { isNavigationKeyEvent } from '../workspace/horizontal-navigation'
+import { isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { reservationListScreens, type ReservationListScreen } from '../reservations/reservation-list-screens'
 
 // Menu Types
 type Menu = {
@@ -21,18 +22,24 @@ type OpenMenu = {
 }
 
 export type Screen =
-  | 'reservations/checkins' | 'reservations/checkouts' | 'reservations/inhouse' | 'reservations/search'
+  | ReservationListScreen | 'reservations/new' | 'reservations/search'
   | 'rooms/all' | 'rooms/dirty' | 'rooms/clean' | 'rooms/out-of-order'
 
 // Menu Definitions
+const reservationSearchMenu: Menu = {
+  heading: 'Search',
+  buttons: [
+    ...reservationListScreens.map(({ label, screen }) => ({ label, destination: screen })),
+    { label: 'Advanced Search', destination: 'reservations/search' },
+  ],
+}
+
 const reservationsMenu: Menu = {
   heading: 'Reservations',
   buttons: [
-    { label: 'Check Ins', destination: 'reservations/checkins' },
-    { label: 'Checkouts', destination: 'reservations/checkouts' },
-    { label: 'In House', destination: 'reservations/inhouse' },
-    { label: 'Advanced Search', destination: 'reservations/search' },
-  ]
+    { label: 'New', destination: 'reservations/new' },
+    { label: 'Search', destination: reservationSearchMenu },
+  ],
 }
 
 const roomsMenu: Menu = {
@@ -64,17 +71,20 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
   const [openMenus, setOpenMenus] = useState<OpenMenu[]>([{ menu: mainMenu, selection: 0 }])
 
   // Report Menu Shortcuts
-  const buttonCount = Math.min(openMenus.at(-1)?.menu.buttons.length ?? 0, 9)
+  const currentMenu = openMenus.at(-1)
+  const buttonCount = Math.min(currentMenu?.menu.buttons.length ?? 0, 9)
+  const selectedDestination = currentMenu?.menu.buttons[currentMenu.selection]?.destination
+  const canOpenSubmenu = selectedDestination !== undefined && typeof selectedDestination !== 'string'
   const hasParent = openMenus.length > 1
   const shortcuts = useMemo(() => {
     const hints: ShortcutHint[] = [
       { keys: buttonCount === 1 ? '1' : `1–${buttonCount}`, label: 'Select' },
       { keys: '↑ / ↓', label: 'Navigate' },
-      { keys: 'Enter / →', label: 'Open' },
+      { keys: canOpenSubmenu ? 'Enter / →' : 'Enter', label: canOpenSubmenu ? 'Open submenu' : 'Open' },
     ]
     if (hasParent) hints.push({ keys: 'Esc / ←', label: 'Back to parent menu' })
     return hints
-  }, [buttonCount, hasParent])
+  }, [buttonCount, canOpenSubmenu, hasParent])
   useShortcuts(menuRef, shortcuts)
 
   // Synchronize Focus
@@ -119,6 +129,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
       // Activate Selection
       case 'ArrowRight':
       case 'Enter':
+        if (key === 'ArrowRight' && !canOpenSubmenu) break
         event.preventDefault()
         if (!event.repeat) selectButton(menuIndex, activeMenu.selection)
         break

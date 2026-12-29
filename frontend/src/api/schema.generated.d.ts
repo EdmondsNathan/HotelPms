@@ -13,9 +13,11 @@ export interface paths {
         };
         get: {
             parameters: {
-                query: {
-                    StartDate: string;
-                    EndDate: string;
+                query?: {
+                    StartDate?: string;
+                    EndDate?: string;
+                    DateFilter?: components["schemas"]["ReservationsDateFilter"];
+                    View?: components["schemas"]["ReservationsView"];
                     GuestName?: string;
                     MembershipId?: string;
                     Statuses?: components["schemas"]["ReservationStatus"][];
@@ -23,7 +25,6 @@ export interface paths {
                     Descending?: boolean;
                     Page?: number | string;
                     PageSize?: number | string;
-                    DateFilter?: components["schemas"]["ReservationsDateFilter"];
                     SearchText?: string;
                 };
                 header?: never;
@@ -1336,6 +1337,8 @@ export interface components {
         ReservationsOrderBy: "DateIn" | "DateOut" | "Status" | "GuestName" | "RoomType";
         /** @enum {unknown} */
         ReservationStatus: "Upcoming" | "InHouse" | "CheckedOut" | "Cancelled" | "NoShow";
+        /** @enum {unknown} */
+        ReservationsView: "Today" | "InHouse" | "Upcoming";
         RoomResponse: {
             /** Format: uuid */
             id: string;

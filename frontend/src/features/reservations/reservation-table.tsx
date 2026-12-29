@@ -1,13 +1,14 @@
 import { useId, type KeyboardEvent, type RefCallback } from 'react'
 import type { components } from '../../api/schema.generated'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
-import { isNavigationKeyEvent } from '../workspace/horizontal-navigation'
-import { getReservationStatusLabel } from './reservation-status'
+import { isNavigationKeyEvent } from '../workspace/screen-navigation'
+import { getReservationDisplayStatus } from './reservation-status'
 import './reservation-table.css'
 
 type PropertyReservationListItem = components['schemas']['PropertyReservationListItem']
 
 type ReservationTableProps = {
+  businessDate?: string | undefined
   tableRef: RefCallback<HTMLTableElement>
   reservations: PropertyReservationListItem[]
   selectedReservationId: string | null
@@ -18,6 +19,7 @@ type ReservationTableProps = {
 }
 
 export default function ReservationTable({
+  businessDate,
   tableRef,
   reservations,
   selectedReservationId,
@@ -95,7 +97,7 @@ export default function ReservationTable({
             <td>{reservation.roomNumber ?? 'Unassigned'}</td>
             <td><time dateTime={reservation.dateIn}>{reservation.dateIn}</time></td>
             <td><time dateTime={reservation.dateOut}>{reservation.dateOut}</time></td>
-            <td>{getReservationStatusLabel(reservation.reservationStatus)}</td>
+            <td>{getReservationDisplayStatus(reservation, businessDate)}</td>
           </tr>
         ))}
       </tbody>

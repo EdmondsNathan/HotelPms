@@ -5,9 +5,10 @@ namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 // Todo: Add optional filters RoomId, RoomTypeId, HasRoomAssigned.
 public record SearchPropertyReservationsQuery(
     Guid Id,
-    // Required Filters
-    DateOnly StartDate,
-    DateOnly EndDate,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null,
+    ReservationsDateFilter? DateFilter = null,
+    ReservationsView? View = null,
     // Optional Filters
     string? GuestName = null,
     Guid? MembershipId = null,
@@ -18,5 +19,4 @@ public record SearchPropertyReservationsQuery(
     // Pagination
     int Page = 1,
     int PageSize = 50,
-    ReservationsDateFilter DateFilter = ReservationsDateFilter.StayOverlap,
     string? SearchText = null);

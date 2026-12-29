@@ -11,11 +11,11 @@ public class SearchPropertyReservationsQueryValidator
             .NotEmpty()
             .WithMessage("Id cannot be empty");
 
-        RuleFor(x => x.EndDate)
-            .GreaterThanOrEqualTo(x => x.StartDate)
-            .WithMessage("EndDate must be on or after StartDate.");
-
+        RuleFor(x => x.View).IsInEnum();
         RuleFor(x => x.DateFilter).IsInEnum();
+        RuleFor(x => x)
+            .Must(HasValidDateFilters)
+            .WithMessage("Supply a complete, ordered date range or a named view. Named views cannot be combined with date or status filters.");
         RuleFor(x => x.OrderBy).IsInEnum();
         RuleForEach(x => x.Statuses).IsInEnum();
 
@@ -29,5 +29,16 @@ public class SearchPropertyReservationsQueryValidator
         RuleFor(x => x.PageSize)
             .InclusiveBetween(1, 100)
             .WithMessage("PageSize must be between 1 and 100.");
+    }
+
+    private static bool HasValidDateFilters(SearchPropertyReservationsQuery query)
+    {
+        if (query.View is not null)
+        {
+            return query.StartDate is null && query.EndDate is null && query.DateFilter is null
+                && query.Statuses is not { Count: > 0 };
+        }
+
+        return query.StartDate is { } start && query.EndDate is { } end && start <= end;
     }
 }

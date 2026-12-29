@@ -1,0 +1,127 @@
+.advanced-reservation-search,
+.advanced-search-sections,
+.advanced-search-section {
+  display: grid;
+  gap: 1rem;
+}
+
+.advanced-search-editor {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #2c405a;
+  border-radius: 0.375rem;
+}
+
+.advanced-search-editor h3,
+.advanced-search-section p {
+  margin: 0;
+}
+
+.advanced-search-sections {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+}
+
+.advanced-search-section {
+  align-content: start;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #2c405a;
+  border-radius: 0.375rem;
+}
+
+.advanced-search-editor:focus {
+  outline: 2px solid #92c9f7;
+  outline-offset: 2px;
+}
+
+.advanced-search-section h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.advanced-search-controls,
+.advanced-search-custom-dates,
+.advanced-search-statuses {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.advanced-search-controls {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+
+.advanced-search-custom-dates {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.advanced-search-date-summary {
+  margin: 0;
+}
+
+.advanced-search-date-basis,
+.advanced-search-custom-dates label,
+.advanced-search-statuses label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  color: #b5c6db;
+  font-size: 0.8125rem;
+}
+
+.advanced-search-date-basis select,
+.advanced-search-custom-dates input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem;
+  border: 1px solid #527da6;
+  border-radius: 0.25rem;
+  background: #101a2b;
+  color: #e5f1ff;
+  color-scheme: dark;
+  font: inherit;
+}
+
+.advanced-search-statuses input {
+  accent-color: #92c9f7;
+}
+
+.advanced-search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.advanced-search-actions p {
+  margin: 0;
+  color: #ffb7b7;
+  font-size: 0.8125rem;
+}
+
+.advanced-reservation-search :is(.advanced-search-section, .advanced-search-editor, .advanced-search-actions) button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #527da6;
+  border-radius: 0.25rem;
+  background: #20334d;
+  color: #e5f1ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.advanced-reservation-search :is(.advanced-search-section, .advanced-search-editor, .advanced-search-actions) button:focus-visible,
+.advanced-search-date-basis select:focus-visible,
+.advanced-search-custom-dates input:focus-visible,
+.advanced-search-statuses input:focus-visible {
+  outline: 2px solid #92c9f7;
+  outline-offset: 2px;
+}
+
+.advanced-search-date-basis select {
+  flex: 0 1 auto;
+  width: auto;
+}
