@@ -190,7 +190,7 @@ export default function ReservationDetails({
     : null
 
   return (
-    <section className="reservation-details" ref={detailsRef} tabIndex={-1}
+    <section className="reservation-details workspace-section-navigation" ref={detailsRef} tabIndex={-1}
       aria-label="Reservation details" onKeyDown={handleKeyDown}>
       <header className="reservation-detail-header">
         <button type="button" onClick={onBack} disabled={Boolean(editing)}>Back to results</button>

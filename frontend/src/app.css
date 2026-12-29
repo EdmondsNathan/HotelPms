@@ -56,3 +56,8 @@
 .workspace:focus {
   outline: 1px solid #92c9f7;
 }
+
+/* Section navigation shows focus on the active section or control. */
+.workspace-section-navigation:focus {
+  outline: none;
+}

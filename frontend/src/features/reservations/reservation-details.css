@@ -9,10 +9,6 @@
   justify-self: start;
 }
 
-.reservation-details:focus {
-  outline: none;
-}
-
 .reservation-detail-header :is(h3, p),
 .reservation-detail-sections h4 {
   margin: 0;

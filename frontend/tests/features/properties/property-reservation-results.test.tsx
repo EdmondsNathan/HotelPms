@@ -754,6 +754,8 @@ it('opens Advanced Search without running a query and resumes it with F2', async
 
   const builder = screen.getByRole('region', { name: 'Advanced reservation search' })
   expect(document.activeElement).toBe(builder)
+  expect(builder.classList.contains('workspace-section-navigation')).toBe(true)
+  expect(within(builder).getByRole('region', { name: '1. Presets' }).hasAttribute('data-active')).toBe(true)
   expect(searchReservations).not.toHaveBeenCalled()
 
   await user.keyboard('{F2}')

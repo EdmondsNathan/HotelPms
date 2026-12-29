@@ -297,7 +297,7 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
   }
 
   return (
-    <section className="advanced-reservation-search" ref={rootRef} tabIndex={-1} aria-label="Advanced reservation search" onKeyDown={handleKeyDown}>
+    <section className="advanced-reservation-search workspace-section-navigation" ref={rootRef} tabIndex={-1} aria-label="Advanced reservation search" onKeyDown={handleKeyDown}>
       {!editingSection && <div className="advanced-search-sections">
         <section className="advanced-search-section" data-active={activeSection === 'presets' ? '' : undefined}
           ref={element => { sectionRefs.current.presets = element }} tabIndex={-1} aria-labelledby="advanced-search-presets-title"
