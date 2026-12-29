@@ -31,11 +31,6 @@
   min-width: 0;
 }
 
-.reservation-details:focus-within .reservation-detail-sections > section[data-active] {
-  outline: 2px solid #92c9f7;
-  outline-offset: 2px;
-}
-
 .reservation-detail-sections h4:focus {
   outline: none;
 }

@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ErrorKind } from '../../api/api-error'
 import { getReservation, type GetReservationResult } from '../../api/reservations/get-reservation'
 import GuestEditor from '../guests/guest-editor'
-import { createScreenNavigation, isNavigationKeyEvent } from '../workspace/screen-navigation'
+import { createScreenNavigation } from '../workspace/screen-navigation'
+import { useWorkspaceSectionGrid } from '../workspace/use-workspace-section-grid'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import ReservationStayEditor from './reservation-stay-editor'
 import { getReservationDisplayStatus } from './reservation-status'
@@ -17,11 +17,6 @@ const editLabels = {
   guest: 'Edit guest',
   rates: 'Edit nightly rates',
 } satisfies Record<DetailSection, string>
-
-const detailShortcuts = [
-  { keys: '↑ / ↓ / ← / →', label: 'Select section' },
-  ...sectionOrder.map((section, index) => ({ keys: String(index + 1), label: editLabels[section] })),
-]
 
 type ReservationDetailsProps = {
   businessDate?: string | undefined
@@ -39,41 +34,28 @@ export default function ReservationDetails({
   const [loadVersion, setLoadVersion] = useState(0)
   const [editing, setEditing] = useState<'stay' | 'guest' | null>(null)
   const [editorNotice, setEditorNotice] = useState('')
-  const [activeSection, setActiveSection] = useState<DetailSection>('stay')
   const reservation = result?.ok ? result.value : null
   const detailsRef = useRef<HTMLElement>(null)
   const editRef = useRef<HTMLButtonElement>(null)
   const guestEditRef = useRef<HTMLButtonElement>(null)
   const restoreEditFocus = useRef<typeof editing>(null)
-  const sectionHeadings = useRef<Partial<Record<DetailSection, HTMLHeadingElement | null>>>({})
-  const editActions = useMemo(() => ({
-    stay: {
-      label: editLabels.stay,
-      run: () => {
-        setActiveSection('stay')
-        setEditorNotice('')
-        setEditing('stay')
-      },
+  const sections = useWorkspaceSectionGrid({
+    order: sectionOrder,
+    editLabels,
+    enabled: !editing && reservation !== null,
+    onEdit: (section) => {
+      if (section === 'rates') {
+        setEditorNotice('Nightly rate editing is coming later.')
+        return
+      }
+      setEditorNotice('')
+      setEditing(section)
     },
-    guest: {
-      label: editLabels.guest,
-      run: () => {
-        setActiveSection('guest')
-        setEditorNotice('')
-        setEditing('guest')
-      },
-    },
-    rates: { label: editLabels.rates, run: () => setEditorNotice('Nightly rate editing is coming later.') },
-  }), [])
-  const canNavigateSections = !editing && reservation !== null
+  })
   const navigation = useMemo(() => createScreenNavigation({
     back: editing ? undefined : { label: 'Back to results', run: onBack },
-    activate: canNavigateSections ? editActions[activeSection] : undefined,
-  }), [activeSection, canNavigateSections, editActions, editing, onBack])
-  const shortcuts = useMemo(() => [
-    ...navigation.hints,
-    ...(canNavigateSections ? detailShortcuts : []),
-  ], [canNavigateSections, navigation])
+  }), [editing, onBack])
+  const shortcuts = useMemo(() => [...navigation.hints, ...sections.hints], [navigation, sections.hints])
   useShortcuts(detailsRef, shortcuts)
 
   useLayoutEffect(() => {
@@ -121,65 +103,8 @@ export default function ReservationDetails({
     }
   }
 
-  function focusSection(section: DetailSection) {
-    setActiveSection(section)
-    sectionHeadings.current[section]?.focus()
-  }
-
-  function findSectionNeighbor(horizontal: boolean, direction: number) {
-    const cards = sectionOrder.flatMap(section => {
-      const rect = sectionHeadings.current[section]?.closest('section')?.getBoundingClientRect()
-      return rect ? [{ section, top: rect.top, center: rect.left + rect.width / 2 }] : []
-    })
-    const current = cards.find(card => card.section === activeSection)
-    if (!current) return
-
-    if (horizontal) {
-      return cards
-        .filter(card => card.top === current.top && (card.center - current.center) * direction > 0)
-        .sort((a, b) => (a.center - b.center) * direction)[0]?.section
-    }
-
-    return cards
-      .filter(card => (card.top - current.top) * direction > 0)
-      .sort((a, b) => (a.top - b.top) * direction
-        || Math.abs(a.center - current.center) - Math.abs(b.center - current.center))[0]?.section
-  }
-
-  function sectionProps(section: DetailSection) {
-    return {
-      'data-active': activeSection === section ? '' : undefined,
-      onFocus: () => setActiveSection(section),
-      onClick: (event: MouseEvent<HTMLElement>) => {
-        if (!canNavigateSections || !(event.target instanceof Element)) return
-        const control = event.target.closest('button, a, input, select, textarea, label, [tabindex]')
-        if (control && event.currentTarget.contains(control)) return
-        focusSection(section)
-      },
-    }
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (navigation.handleKeyDown(event)) return
-    if (!canNavigateSections || !isNavigationKeyEvent(event)) return
-
-    const key = normalizeNavigationKey(event.key)
-    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight'
-    if (horizontal || key === 'ArrowUp' || key === 'ArrowDown') {
-      event.preventDefault()
-      const direction = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
-      const next = findSectionNeighbor(horizontal, direction)
-      if (next) focusSection(next)
-      return
-    }
-
-    if (!/^[1-3]$/.test(key)) return
-    const section = sectionOrder[Number(key) - 1]
-    if (!section) return
-    event.preventDefault()
-    if (event.repeat) return
-    focusSection(section)
-    editActions[section].run()
+    if (!navigation.handleKeyDown(event)) sections.handleKeyDown(event)
   }
 
   const rates = reservation ? [...reservation.rates].sort((a, b) => a.date.localeCompare(b.date)) : []
@@ -214,9 +139,9 @@ export default function ReservationDetails({
       {editorNotice && <p role="status">{editorNotice}</p>}
 
       {reservation && (
-        <div className="reservation-detail-sections">
-          <section {...sectionProps('stay')}>
-            <h4 tabIndex={-1} ref={element => { sectionHeadings.current.stay = element }}>
+        <div className="reservation-detail-sections workspace-section-grid">
+          <section {...sections.sectionProps('stay')}>
+            <h4 {...sections.focusProps('stay')}>
               {sectionOrder.indexOf('stay') + 1}. Stay and room
             </h4>
             {editing === 'stay' ? (
@@ -238,19 +163,19 @@ export default function ReservationDetails({
                   <dt>Room type</dt><dd>{reservation.roomTypeName}</dd>
                   <dt>Room</dt><dd>{reservation.roomNumber ?? 'Unassigned'}</dd>
                 </dl>
-                <button type="button" ref={editRef} disabled={Boolean(editing)} onClick={editActions.stay.run}>{editLabels.stay}</button>
+                <button type="button" ref={editRef} disabled={Boolean(editing)} onClick={() => sections.editSection('stay')}>{editLabels.stay}</button>
               </>
             )}
           </section>
 
-          <section {...sectionProps('guest')}>
+          <section {...sections.sectionProps('guest')}>
             <div className="reservation-detail-section-header">
-              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.guest = element }}>
+              <h4 {...sections.focusProps('guest')}>
                 {sectionOrder.indexOf('guest') + 1}. Guest
               </h4>
               {editing !== 'guest' && (
                 <button type="button" ref={guestEditRef} disabled={Boolean(editing)}
-                  onClick={editActions.guest.run}>{editLabels.guest}</button>
+                  onClick={() => sections.editSection('guest')}>{editLabels.guest}</button>
               )}
             </div>
             {editing === 'guest' ? (
@@ -268,12 +193,12 @@ export default function ReservationDetails({
             )}
           </section>
 
-          <section {...sectionProps('rates')}>
+          <section {...sections.sectionProps('rates')}>
             <div className="reservation-detail-section-header">
-              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.rates = element }}>
+              <h4 {...sections.focusProps('rates')}>
                 {sectionOrder.indexOf('rates') + 1}. Nightly rates
               </h4>
-              <button type="button" disabled={Boolean(editing)} onClick={editActions.rates.run}>{editLabels.rates}</button>
+              <button type="button" disabled={Boolean(editing)} onClick={() => sections.editSection('rates')}>{editLabels.rates}</button>
             </div>
             {subtotal && <p>Room rate subtotal: {subtotal}</p>}
             <table aria-label="Nightly rates">

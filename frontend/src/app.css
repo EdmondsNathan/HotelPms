@@ -61,3 +61,9 @@
 .workspace-section-navigation:focus {
   outline: none;
 }
+
+.workspace-section-navigation:focus > .workspace-section-grid > [data-active],
+.workspace-section-grid:focus-within > [data-active] {
+  outline: 2px solid #92c9f7;
+  outline-offset: 2px;
+}

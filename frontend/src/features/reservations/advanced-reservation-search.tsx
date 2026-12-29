@@ -1,8 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import PropertyReservationResults from '../properties/property-reservation-results'
-import { isNavigationKeyEvent } from '../workspace/screen-navigation'
-import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { useWorkspaceSectionGrid } from '../workspace/use-workspace-section-grid'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import { builderPresets, shiftBusinessDate } from './reservation-list-screens'
 import './advanced-reservation-search.css'
@@ -34,10 +33,11 @@ const statusOptions: { label: string; value: ReservationStatus }[] = [
 ]
 const sectionOrder = ['presets', 'dates', 'statuses'] as const
 type SearchSection = typeof sectionOrder[number]
-const navigationHints = [
-  { keys: '↑ / ↓ / ← / →', label: 'Select section' },
-  { keys: '1–3 / Enter', label: 'Edit section' },
-]
+const editLabels = {
+  presets: 'Edit presets',
+  dates: 'Edit dates',
+  statuses: 'Edit statuses',
+} satisfies Record<SearchSection, string>
 const dateShortcutLabels = ['Today', 'Tomorrow', 'Yesterday', 'Next 7', 'Last 7', 'Next 30', 'Last 30'] as const
 
 function emptyDraft(): SearchDraft {
@@ -88,12 +88,10 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
   const [editorDraft, setEditorDraft] = useState<SearchDraft>(emptyDraft)
   const [applied, setApplied] = useState<PropertyReservationsQuery | null>(null)
   const [applyVersion, setApplyVersion] = useState(0)
-  const [activeSection, setActiveSection] = useState<SearchSection>('presets')
   const [editingSection, setEditingSection] = useState<SearchSection | null>(null)
   const [showValidation, setShowValidation] = useState(false)
   const rootRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLElement>(null)
-  const sectionRefs = useRef<Partial<Record<SearchSection, HTMLElement | null>>>({})
   const statusRefs = useRef<Array<HTMLInputElement | null>>([])
   const restoreOverviewFocus = useRef(false)
   const focusAppliedResults = useRef(false)
@@ -103,15 +101,6 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     registerWorkspaceEntry(rootRef.current)
     return () => registerWorkspaceEntry(null)
   }, [registerWorkspaceEntry])
-
-  useLayoutEffect(() => {
-    if (editingSection) {
-      editorRef.current?.focus()
-    } else if (restoreOverviewFocus.current) {
-      sectionRefs.current[activeSection]?.focus()
-      restoreOverviewFocus.current = false
-    }
-  }, [activeSection, editingSection])
 
   const applySearch = useCallback(() => {
     if (!valid) {
@@ -140,13 +129,28 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     closeEditor()
   }, [closeEditor, editorDraft])
   const openSection = useCallback((section: SearchSection) => {
-    setActiveSection(section)
     setEditorDraft({ ...draft, Statuses: [...draft.Statuses] })
     setEditingSection(section)
   }, [draft])
+  const { activeSection, editSection, focusSection, focusProps, handleKeyDown: handleSectionKeyDown, hints, sectionProps } = useWorkspaceSectionGrid({
+    order: sectionOrder,
+    editLabels,
+    enabled: editingSection === null,
+    onEdit: openSection,
+  })
+
+  useLayoutEffect(() => {
+    if (editingSection) {
+      editorRef.current?.focus()
+    } else if (restoreOverviewFocus.current) {
+      restoreOverviewFocus.current = false
+      focusSection(activeSection)
+    }
+  }, [activeSection, editingSection, focusSection])
+
   const shortcuts = useMemo(() => {
     if (!editingSection) return [
-      ...navigationHints,
+      ...hints,
       { keys: 'Ctrl+Enter', label: 'Apply search' },
       { keys: 'Esc', label: 'Main menu' },
     ]
@@ -165,14 +169,8 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
       { keys: 'Ctrl+Enter', label: 'Save changes' },
       cancel,
     ]
-  }, [editingSection])
+  }, [editingSection, hints])
   useShortcuts(rootRef, shortcuts)
-
-  function focusSection(section: SearchSection) {
-    setActiveSection(section)
-    setEditingSection(null)
-    sectionRefs.current[section]?.focus()
-  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.shiftKey) return
@@ -225,35 +223,7 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
       if (!event.repeat) closeEditor()
       return
     }
-    if (editingSection || !isNavigationKeyEvent(event)) return
-    const key = normalizeNavigationKey(event.key)
-    if (key === 'Enter' && !(event.target instanceof Element && event.target.closest('button'))) {
-      event.preventDefault()
-      if (!event.repeat) openSection(activeSection)
-      return
-    }
-    if (/^[1-3]$/.test(key)) {
-      event.preventDefault()
-      const section = sectionOrder[Number(key) - 1]
-      if (!event.repeat && section) openSection(section)
-      return
-    }
-    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight'
-    const direction = key === 'ArrowLeft' || key === 'ArrowUp' ? -1
-      : key === 'ArrowRight' || key === 'ArrowDown' ? 1 : 0
-    if (!direction) return
-    event.preventDefault()
-    const cards = sectionOrder.flatMap(section => {
-      const rect = sectionRefs.current[section]?.getBoundingClientRect()
-      return rect ? [{ section, top: rect.top, center: rect.left + rect.width / 2 }] : []
-    })
-    const current = cards.find(card => card.section === activeSection)
-    const next = current && (horizontal
-      ? cards.filter(card => card.top === current.top && (card.center - current.center) * direction > 0)
-        .sort((a, b) => (a.center - b.center) * direction)[0]?.section
-      : cards.filter(card => (card.top - current.top) * direction > 0)
-        .sort((a, b) => (a.top - b.top) * direction || Math.abs(a.center - current.center) - Math.abs(b.center - current.center))[0]?.section)
-    if (next) focusSection(next)
+    handleSectionKeyDown(event)
   }
 
   function choosePreset(index: number) {
@@ -298,32 +268,29 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
 
   return (
     <section className="advanced-reservation-search workspace-section-navigation" ref={rootRef} tabIndex={-1} aria-label="Advanced reservation search" onKeyDown={handleKeyDown}>
-      {!editingSection && <div className="advanced-search-sections">
-        <section className="advanced-search-section" data-active={activeSection === 'presets' ? '' : undefined}
-          ref={element => { sectionRefs.current.presets = element }} tabIndex={-1} aria-labelledby="advanced-search-presets-title"
-          onFocus={() => setActiveSection('presets')} onClick={event => { if (!(event.target instanceof Element) || !event.target.closest('button')) focusSection('presets') }}>
+      {!editingSection && <div className="advanced-search-sections workspace-section-grid">
+        <section className="advanced-search-section" {...sectionProps('presets')} {...focusProps('presets')}
+          aria-labelledby="advanced-search-presets-title">
           <h3 id="advanced-search-presets-title">1. Presets</h3>
           <p>{builderPresets.find(preset => JSON.stringify(draftFromQuery(preset.query(businessDate))) === JSON.stringify(draft))?.label ?? 'Custom search'}</p>
-          <button type="button" onClick={() => openSection('presets')}>Edit presets</button>
+          <button type="button" onClick={() => editSection('presets')}>Edit presets</button>
         </section>
 
-        <section className="advanced-search-section" data-active={activeSection === 'dates' ? '' : undefined}
-          ref={element => { sectionRefs.current.dates = element }} tabIndex={-1} aria-labelledby="advanced-search-dates-title"
-          onFocus={() => setActiveSection('dates')} onClick={event => { if (!(event.target instanceof Element) || !event.target.closest('button')) focusSection('dates') }}>
+        <section className="advanced-search-section" {...sectionProps('dates')} {...focusProps('dates')}
+          aria-labelledby="advanced-search-dates-title">
           <h3 id="advanced-search-dates-title">2. Dates</h3>
           <p>{draft.View === 'Upcoming' ? 'From tomorrow onward' : ([
             draft.ArrivalFrom && `Arrival ${draft.ArrivalFrom}–${draft.ArrivalThrough}`,
             draft.DepartureFrom && `Scheduled departure ${draft.DepartureFrom}–${draft.DepartureThrough}`,
           ].filter(Boolean).join(' · ') || 'No date range')}</p>
-          <button type="button" onClick={() => openSection('dates')}>Edit dates</button>
+          <button type="button" onClick={() => editSection('dates')}>Edit dates</button>
         </section>
 
-        <section className="advanced-search-section" data-active={activeSection === 'statuses' ? '' : undefined}
-          ref={element => { sectionRefs.current.statuses = element }} tabIndex={-1} aria-labelledby="advanced-search-statuses-title"
-          onFocus={() => setActiveSection('statuses')} onClick={event => { if (!(event.target instanceof Element) || !event.target.closest('button')) focusSection('statuses') }}>
+        <section className="advanced-search-section" {...sectionProps('statuses')} {...focusProps('statuses')}
+          aria-labelledby="advanced-search-statuses-title">
           <h3 id="advanced-search-statuses-title">3. Statuses</h3>
           <p>{draft.Statuses.length ? statusOptions.filter(option => draft.Statuses.includes(option.value)).map(option => option.label).join(', ') : 'All statuses'}</p>
-          <button type="button" onClick={() => openSection('statuses')}>Edit statuses</button>
+          <button type="button" onClick={() => editSection('statuses')}>Edit statuses</button>
         </section>
       </div>}
 

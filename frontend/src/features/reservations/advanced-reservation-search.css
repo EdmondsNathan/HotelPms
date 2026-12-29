@@ -31,8 +31,6 @@
   border-radius: 0.375rem;
 }
 
-.advanced-reservation-search:focus .advanced-search-section[data-active],
-.advanced-search-sections:focus-within .advanced-search-section[data-active],
 .advanced-search-editor:focus {
   outline: 2px solid #92c9f7;
   outline-offset: 2px;

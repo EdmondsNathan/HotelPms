@@ -87,3 +87,27 @@ it('keeps the Upcoming view contract and preserves its status for a fixed date',
   })))
   expect(searchReservations.mock.calls.at(-1)?.[1].View).toBeUndefined()
 })
+
+it('navigates a wrapped section grid and restores focus after cancelling an edit', async () => {
+  const user = userEvent.setup()
+  renderSearch()
+
+  const overview = screen.getByRole('region', { name: 'Advanced reservation search' })
+  const presets = within(overview).getByRole('region', { name: '1. Presets' })
+  const dates = within(overview).getByRole('region', { name: '2. Dates' })
+  const statuses = within(overview).getByRole('region', { name: '3. Statuses' })
+  vi.spyOn(presets, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 280, 120))
+  vi.spyOn(dates, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 0, 280, 120))
+  vi.spyOn(statuses, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 140, 280, 120))
+
+  overview.focus()
+  await user.keyboard('l')
+  expect(document.activeElement).toBe(dates)
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Edit statuses' }))
+
+  await user.keyboard('1{Escape}')
+  const restored = screen.getByRole('region', { name: '3. Statuses' })
+  expect(document.activeElement).toBe(restored)
+  expect(restored.textContent).toContain('All statuses')
+})
