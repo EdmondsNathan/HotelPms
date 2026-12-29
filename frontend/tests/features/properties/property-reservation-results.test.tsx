@@ -30,7 +30,7 @@ vi.mock('../../../src/api/reservations/update-reservation')
 
 const searchReservations = vi.mocked(SearchPropertyReservations)
 const propertyId = 'test-property'
-const query = { ArrivalFrom: '2026-12-10', ArrivalThrough: '2026-12-20' }
+const query = { StartDate: '2026-12-10', EndDate: '2026-12-20' }
 const reservation: PropertyReservationsResponse['items'][number] = {
   id: 'reservation-1',
   guestId: 'guest-1',
@@ -466,6 +466,7 @@ it('uses Enter and Escape to change screens and limits arrows and aliases to mov
   expect(document.activeElement).toBe(searchMenu)
   await user.keyboard('l')
   const today = screen.getByRole('button', { name: /today/i })
+  await user.keyboard('{ArrowRight}')
   expect(document.activeElement).toBe(today)
   expect(shortcuts.getByText('Enter').parentElement?.textContent).toContain('Open')
   expect(shortcuts.getByText('Esc / ←').parentElement?.textContent).toContain('Back to parent menu')
@@ -728,7 +729,7 @@ it('opens the Upcoming and No-Shows presets directly in the results workspace', 
   await user.keyboard('{F2}128')
   await screen.findByRole('heading', { name: 'No-Shows' })
   expect(searchReservations).toHaveBeenLastCalledWith(propertyId, expect.objectContaining({
-    Statuses: ['NoShow'], ArrivalFrom: '2026-12-06', ArrivalThrough: '2026-12-12',
+    Statuses: ['NoShow'], StartDate: '2026-12-06', EndDate: '2026-12-12', DateFilter: 'DateIn',
   }))
 })
 
@@ -772,10 +773,7 @@ it('uses an Advanced Search preset as a draft and applies only the saved section
   await user.keyboard('12916')
   expect(searchReservations).not.toHaveBeenCalled()
 
-  await user.keyboard('2')
-  const arrival = screen.getByRole('group', { name: /arrival/i })
-  await user.click(within(arrival).getByRole('button', { name: 'Yesterday' }))
-  await user.keyboard('{Control>}{Enter}{/Control}')
+  await user.keyboard('23{Control>}{Enter}{/Control}')
   expect(searchReservations).not.toHaveBeenCalled()
 
   await user.keyboard('3')
@@ -784,8 +782,9 @@ it('uses an Advanced Search preset as a draft and applies only the saved section
 
   await screen.findByText('No matching reservations.')
   expect(searchReservations).toHaveBeenCalledExactlyOnceWith(propertyId, expect.objectContaining({
-    ArrivalFrom: '2026-12-11',
-    ArrivalThrough: '2026-12-11',
+    StartDate: '2026-12-11',
+    EndDate: '2026-12-11',
+    DateFilter: 'DateIn',
     Statuses: ['NoShow'],
     Page: 1,
   }))
@@ -801,4 +800,47 @@ it('opens the New reservation placeholder with the first Reservations shortcut',
   const workspace = screen.getByRole('main', { name: 'New' })
   expect(within(workspace).getByText('This screen is under development.')).toBeTruthy()
   expect(searchReservations).not.toHaveBeenCalled()
+})
+
+it('changes the date basis without changing the range and cancels edits with Escape', async () => {
+  const user = userEvent.setup()
+  searchReservations.mockResolvedValue(reservationPage(1, []))
+  await renderApp()
+  await user.keyboard('1292')
+
+  const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
+  const editor = within(screen.getByRole('region', { name: 'Edit dates' }))
+  const basis = editor.getByRole<HTMLSelectElement>('combobox', { name: 'Date basis' })
+  expect(basis.value).toBe('StayOverlap')
+
+  const today = editor.getByRole('button', { name: '1. Today' })
+  const yesterday = editor.getByRole('button', { name: '3. Yesterday' })
+  vi.spyOn(today, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 90, 40))
+  vi.spyOn(yesterday, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 90, 40))
+  await user.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+  expect(document.activeElement).toBe(yesterday)
+  expect(shortcuts.getByText('Focus Start')).toBeTruthy()
+  await user.keyboard('/')
+  const start = editor.getByLabelText<HTMLInputElement>('Start')
+  const end = editor.getByLabelText<HTMLInputElement>('End')
+  expect(document.activeElement).toBe(start)
+  expect(fireEvent.keyDown(start, { key: 'c' })).toBe(true)
+
+  await user.selectOptions(basis, 'DateOut')
+  expect(start.value).toBe('2026-12-11')
+  expect(end.value).toBe('2026-12-11')
+  await user.keyboard('{Control>}{Enter}{/Control}')
+  expect(screen.getByText(/Scheduled departure date · 2026-12-11/)).toBeTruthy()
+
+  await user.keyboard('2')
+  await user.keyboard('c')
+  const reopened = within(screen.getByRole('region', { name: 'Edit dates' }))
+  expect(reopened.getByLabelText<HTMLInputElement>('Start').value).toBe('')
+  expect(reopened.getByLabelText<HTMLInputElement>('End').value).toBe('')
+  await user.keyboard('{Escape}{Control>}{Enter}{/Control}')
+  expect(searchReservations).toHaveBeenCalledExactlyOnceWith(propertyId, expect.objectContaining({
+    StartDate: '2026-12-11',
+    EndDate: '2026-12-11',
+    DateFilter: 'DateOut',
+  }))
 })

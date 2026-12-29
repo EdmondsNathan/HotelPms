@@ -5,11 +5,9 @@ namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 // Todo: Add optional filters RoomId, RoomTypeId, HasRoomAssigned.
 public record SearchPropertyReservationsQuery(
     Guid Id,
-    // Arrival and departure windows are independently optional, but each must be supplied as a pair.
-    DateOnly? ArrivalFrom = null,
-    DateOnly? ArrivalThrough = null,
-    DateOnly? DepartureFrom = null,
-    DateOnly? DepartureThrough = null,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null,
+    ReservationsDateFilter? DateFilter = null,
     ReservationsView? View = null,
     // Optional Filters
     string? GuestName = null,

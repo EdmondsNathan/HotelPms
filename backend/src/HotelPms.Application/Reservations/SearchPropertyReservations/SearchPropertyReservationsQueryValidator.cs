@@ -12,9 +12,10 @@ public class SearchPropertyReservationsQueryValidator
             .WithMessage("Id cannot be empty");
 
         RuleFor(x => x.View).IsInEnum();
+        RuleFor(x => x.DateFilter).IsInEnum();
         RuleFor(x => x)
             .Must(HasValidDateFilters)
-            .WithMessage("Supply at least one complete, ordered arrival or departure range; named views cannot be combined with date or status filters.");
+            .WithMessage("Supply a complete, ordered date range or a named view. Named views cannot be combined with date or status filters.");
         RuleFor(x => x.OrderBy).IsInEnum();
         RuleForEach(x => x.Statuses).IsInEnum();
 
@@ -32,18 +33,12 @@ public class SearchPropertyReservationsQueryValidator
 
     private static bool HasValidDateFilters(SearchPropertyReservationsQuery query)
     {
-        var hasArrival = query.ArrivalFrom is not null || query.ArrivalThrough is not null;
-        var hasDeparture = query.DepartureFrom is not null || query.DepartureThrough is not null;
-        var arrivalComplete = query.ArrivalFrom is not null && query.ArrivalThrough is not null;
-        var departureComplete = query.DepartureFrom is not null && query.DepartureThrough is not null;
-        var rangesValid = (!hasArrival || arrivalComplete && query.ArrivalFrom <= query.ArrivalThrough)
-            && (!hasDeparture || departureComplete && query.DepartureFrom <= query.DepartureThrough);
-
         if (query.View is not null)
         {
-            return !hasArrival && !hasDeparture && query.Statuses is not { Count: > 0 };
+            return query.StartDate is null && query.EndDate is null && query.DateFilter is null
+                && query.Statuses is not { Count: > 0 };
         }
 
-        return rangesValid && (arrivalComplete || departureComplete);
+        return query.StartDate is { } start && query.EndDate is { } end && start <= end;
     }
 }

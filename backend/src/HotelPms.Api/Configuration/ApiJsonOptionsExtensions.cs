@@ -11,6 +11,7 @@ internal static class ApiJsonOptionsExtensions
         {
             var converters = options.SerializerOptions.Converters;
             converters.Add(new JsonStringEnumConverter<ReservationsView>());
+            converters.Add(new JsonStringEnumConverter<ReservationsDateFilter>());
             converters.Add(new JsonStringEnumConverter<ReservationsOrderBy>());
             converters.Add(new JsonStringEnumConverter<ReservationStatus>());
             converters.Add(new JsonStringEnumConverter<HousekeepingStatus>());

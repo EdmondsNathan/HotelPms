@@ -95,17 +95,15 @@ public class SearchPropertyReservationsHandler(
                 _ => throw new ArgumentOutOfRangeException(nameof(query.View)),
             };
         }
-        else
+        else if (query.StartDate is { } start && query.EndDate is { } end)
         {
-            if (query.ArrivalFrom is { } arrivalFrom && query.ArrivalThrough is { } arrivalThrough)
+            reservations = query.DateFilter switch
             {
-                reservations = reservations.Where(r => r.DateIn >= arrivalFrom && r.DateIn <= arrivalThrough);
-            }
-
-            if (query.DepartureFrom is { } departureFrom && query.DepartureThrough is { } departureThrough)
-            {
-                reservations = reservations.Where(r => r.DateOut >= departureFrom && r.DateOut <= departureThrough);
-            }
+                null or ReservationsDateFilter.StayOverlap => reservations.Where(r => r.DateIn <= end && r.DateOut >= start),
+                ReservationsDateFilter.DateIn => reservations.Where(r => r.DateIn >= start && r.DateIn <= end),
+                ReservationsDateFilter.DateOut => reservations.Where(r => r.DateOut >= start && r.DateOut <= end),
+                _ => throw new ArgumentOutOfRangeException(nameof(query.DateFilter)),
+            };
         }
 
         // Apply Optional Filters

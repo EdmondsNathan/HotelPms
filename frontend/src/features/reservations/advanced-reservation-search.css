@@ -42,8 +42,7 @@
 }
 
 .advanced-search-controls,
-.advanced-search-date-ranges,
-.advanced-search-date-ranges fieldset,
+.advanced-search-custom-dates,
 .advanced-search-statuses {
   display: grid;
   gap: 0.5rem;
@@ -53,29 +52,16 @@
   grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
 }
 
-.advanced-search-date-ranges {
+.advanced-search-custom-dates {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
-.advanced-search-date-ranges fieldset {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid #2c405a;
-  border-radius: 0.25rem;
+.advanced-search-date-summary {
   margin: 0;
-  padding: 0.65rem;
-  min-width: 0;
 }
 
-.advanced-search-date-ranges fieldset .advanced-search-controls {
-  grid-column: 1 / -1;
-}
-
-.advanced-search-date-ranges legend {
-  padding: 0 0.25rem;
-  color: #b5c6db;
-}
-
-.advanced-search-date-ranges label,
+.advanced-search-date-basis,
+.advanced-search-custom-dates label,
 .advanced-search-statuses label {
   display: flex;
   align-items: center;
@@ -85,7 +71,9 @@
   font-size: 0.8125rem;
 }
 
-.advanced-search-date-ranges input {
+.advanced-search-date-basis select,
+.advanced-search-custom-dates input {
+  flex: 1;
   width: 100%;
   min-width: 0;
   padding: 0.4rem;
@@ -126,8 +114,14 @@
 }
 
 .advanced-reservation-search :is(.advanced-search-section, .advanced-search-editor, .advanced-search-actions) button:focus-visible,
-.advanced-search-date-ranges input:focus-visible,
+.advanced-search-date-basis select:focus-visible,
+.advanced-search-custom-dates input:focus-visible,
 .advanced-search-statuses input:focus-visible {
   outline: 2px solid #92c9f7;
   outline-offset: 2px;
+}
+
+.advanced-search-date-basis select {
+  flex: 0 1 auto;
+  width: auto;
 }

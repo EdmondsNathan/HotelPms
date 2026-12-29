@@ -1,5 +1,19 @@
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 
+type DateFilter = NonNullable<PropertyReservationsQuery['DateFilter']>
+
+export const dateBasisLabels = {
+  StayOverlap: 'Stay overlap',
+  DateIn: 'Arrival date',
+  DateOut: 'Scheduled departure date',
+} satisfies Record<DateFilter, string>
+
+export type SearchDates = {
+  StartDate: string
+  EndDate: string
+  DateFilter: DateFilter
+}
+
 type ReservationListDefinition = {
   screen: `reservations/${string}`
   label: string
@@ -18,13 +32,13 @@ export const reservationListScreens = [
   {
     screen: 'reservations/arrivals',
     label: 'Arrivals',
-    query: (date) => ({ Statuses: ['Upcoming'], ArrivalFrom: date, ArrivalThrough: date }),
+    query: (date) => ({ Statuses: ['Upcoming'], DateFilter: 'DateIn', StartDate: date, EndDate: date }),
     availableInBuilder: true,
   },
   {
     screen: 'reservations/departures',
     label: 'Departures',
-    query: (date) => ({ Statuses: ['InHouse'], DepartureFrom: date, DepartureThrough: date, OrderBy: 'DateOut' }),
+    query: (date) => ({ Statuses: ['InHouse'], DateFilter: 'DateOut', StartDate: date, EndDate: date, OrderBy: 'DateOut' }),
     availableInBuilder: true,
   },
   { screen: 'reservations/inhouse', label: 'In House', query: () => ({ View: 'InHouse' }), availableInBuilder: false },
@@ -32,7 +46,7 @@ export const reservationListScreens = [
     screen: 'reservations/checked-out',
     label: 'Checked Out',
     query: (date) => ({
-      Statuses: ['CheckedOut'], DepartureFrom: shiftBusinessDate(date, -6), DepartureThrough: date,
+      Statuses: ['CheckedOut'], DateFilter: 'DateOut', StartDate: shiftBusinessDate(date, -6), EndDate: date,
       OrderBy: 'DateOut', Descending: true,
     }),
     availableInBuilder: true,
@@ -41,7 +55,7 @@ export const reservationListScreens = [
     screen: 'reservations/cancelled',
     label: 'Cancelled',
     query: (date) => ({
-      Statuses: ['Cancelled'], ArrivalFrom: shiftBusinessDate(date, -6), ArrivalThrough: date, Descending: true,
+      Statuses: ['Cancelled'], DateFilter: 'DateIn', StartDate: shiftBusinessDate(date, -6), EndDate: date, Descending: true,
     }),
     availableInBuilder: true,
   },
@@ -49,7 +63,7 @@ export const reservationListScreens = [
   {
     screen: 'reservations/no-shows',
     label: 'No-Shows',
-    query: (date) => ({ Statuses: ['NoShow'], ArrivalFrom: shiftBusinessDate(date, -6), ArrivalThrough: date }),
+    query: (date) => ({ Statuses: ['NoShow'], DateFilter: 'DateIn', StartDate: shiftBusinessDate(date, -6), EndDate: date }),
     availableInBuilder: true,
   },
 ] satisfies ReservationListDefinition[]

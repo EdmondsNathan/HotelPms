@@ -120,10 +120,9 @@ public static class ReservationEndpoints
     private sealed record CreateReservationResponse(Guid Id);
 
     private sealed record SearchPropertyReservationsParameters(
-        [FromQuery] DateOnly? ArrivalFrom = null,
-        [FromQuery] DateOnly? ArrivalThrough = null,
-        [FromQuery] DateOnly? DepartureFrom = null,
-        [FromQuery] DateOnly? DepartureThrough = null,
+        [FromQuery] DateOnly? StartDate = null,
+        [FromQuery] DateOnly? EndDate = null,
+        [FromQuery] ReservationsDateFilter? DateFilter = null,
         [FromQuery] ReservationsView? View = null,
         [FromQuery] string? GuestName = null,
         [FromQuery] Guid? MembershipId = null,
@@ -138,10 +137,9 @@ public static class ReservationEndpoints
         Guid id,
         SearchPropertyReservationsParameters parameters) => new(
             id,
-            parameters.ArrivalFrom,
-            parameters.ArrivalThrough,
-            parameters.DepartureFrom,
-            parameters.DepartureThrough,
+            parameters.StartDate,
+            parameters.EndDate,
+            parameters.DateFilter,
             parameters.View,
             GuestName: parameters.GuestName,
             MembershipId: parameters.MembershipId,

@@ -14,10 +14,9 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    ArrivalFrom?: string;
-                    ArrivalThrough?: string;
-                    DepartureFrom?: string;
-                    DepartureThrough?: string;
+                    StartDate?: string;
+                    EndDate?: string;
+                    DateFilter?: components["schemas"]["ReservationsDateFilter"];
                     View?: components["schemas"]["ReservationsView"];
                     GuestName?: string;
                     MembershipId?: string;
@@ -1332,6 +1331,8 @@ export interface components {
             /** Format: uuid */
             roomTypeId: string;
         };
+        /** @enum {unknown} */
+        ReservationsDateFilter: "StayOverlap" | "DateIn" | "DateOut";
         /** @enum {unknown} */
         ReservationsOrderBy: "DateIn" | "DateOut" | "Status" | "GuestName" | "RoomType";
         /** @enum {unknown} */

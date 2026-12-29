@@ -3,7 +3,8 @@ import type { PropertyReservationsQuery } from '../../api/properties/search-prop
 import PropertyReservationResults from '../properties/property-reservation-results'
 import { useWorkspaceSectionGrid } from '../workspace/use-workspace-section-grid'
 import { useShortcuts } from '../status-bar/shortcut-context'
-import { builderPresets, shiftBusinessDate } from './reservation-list-screens'
+import ReservationSearchDateEditor from './reservation-search-date-editor'
+import { builderPresets, dateBasisLabels, type SearchDates } from './reservation-list-screens'
 import './advanced-reservation-search.css'
 
 type ReservationStatus = NonNullable<PropertyReservationsQuery['Statuses']>[number]
@@ -13,11 +14,7 @@ type AdvancedReservationSearchProps = {
   registerWorkspaceEntry: (element: HTMLElement | null) => void
 }
 
-type SearchDraft = {
-  ArrivalFrom: string
-  ArrivalThrough: string
-  DepartureFrom: string
-  DepartureThrough: string
+type SearchDraft = SearchDates & {
   Statuses: ReservationStatus[]
   View?: PropertyReservationsQuery['View']
   OrderBy?: PropertyReservationsQuery['OrderBy']
@@ -38,18 +35,16 @@ const editLabels = {
   dates: 'Edit dates',
   statuses: 'Edit statuses',
 } satisfies Record<SearchSection, string>
-const dateShortcutLabels = ['Today', 'Tomorrow', 'Yesterday', 'Next 7', 'Last 7', 'Next 30', 'Last 30'] as const
 
 function emptyDraft(): SearchDraft {
-  return { ArrivalFrom: '', ArrivalThrough: '', DepartureFrom: '', DepartureThrough: '', Statuses: [] }
+  return { StartDate: '', EndDate: '', DateFilter: 'StayOverlap', Statuses: [] }
 }
 
 function draftFromQuery(query: PropertyReservationsQuery): SearchDraft {
   return {
-    ArrivalFrom: query.ArrivalFrom ?? '',
-    ArrivalThrough: query.ArrivalThrough ?? '',
-    DepartureFrom: query.DepartureFrom ?? '',
-    DepartureThrough: query.DepartureThrough ?? '',
+    StartDate: query.StartDate ?? '',
+    EndDate: query.EndDate ?? '',
+    DateFilter: query.DateFilter ?? (query.View === 'Upcoming' ? 'DateIn' : 'StayOverlap'),
     Statuses: query.View === 'Upcoming' ? ['Upcoming'] : [...(query.Statuses ?? [])],
     View: query.View,
     OrderBy: query.OrderBy,
@@ -59,10 +54,7 @@ function draftFromQuery(query: PropertyReservationsQuery): SearchDraft {
 
 function toQuery(draft: SearchDraft): PropertyReservationsQuery {
   return {
-    ...(draft.ArrivalFrom ? { ArrivalFrom: draft.ArrivalFrom } : {}),
-    ...(draft.ArrivalThrough ? { ArrivalThrough: draft.ArrivalThrough } : {}),
-    ...(draft.DepartureFrom ? { DepartureFrom: draft.DepartureFrom } : {}),
-    ...(draft.DepartureThrough ? { DepartureThrough: draft.DepartureThrough } : {}),
+    ...(!draft.View ? { StartDate: draft.StartDate, EndDate: draft.EndDate, DateFilter: draft.DateFilter } : {}),
     ...(draft.Statuses.length && draft.View !== 'Upcoming' ? { Statuses: draft.Statuses } : {}),
     ...(draft.View ? { View: draft.View } : {}),
     ...(draft.OrderBy ? { OrderBy: draft.OrderBy } : {}),
@@ -71,16 +63,8 @@ function toQuery(draft: SearchDraft): PropertyReservationsQuery {
   }
 }
 
-function hasValidRanges(draft: SearchDraft) {
-  const arrivalAny = Boolean(draft.ArrivalFrom || draft.ArrivalThrough)
-  const departureAny = Boolean(draft.DepartureFrom || draft.DepartureThrough)
-  const arrivalComplete = Boolean(draft.ArrivalFrom && draft.ArrivalThrough)
-  const departureComplete = Boolean(draft.DepartureFrom && draft.DepartureThrough)
-  const arrivalOrdered = !arrivalComplete || draft.ArrivalFrom <= draft.ArrivalThrough
-  const departureOrdered = !departureComplete || draft.DepartureFrom <= draft.DepartureThrough
-  return (arrivalComplete || departureComplete)
-    && (!arrivalAny || arrivalComplete) && (!departureAny || departureComplete)
-    && arrivalOrdered && departureOrdered
+function hasValidRange({ StartDate, EndDate }: SearchDates) {
+  return Boolean(StartDate && EndDate && StartDate <= EndDate)
 }
 
 export default function AdvancedReservationSearch({ propertyId, businessDate, registerWorkspaceEntry }: AdvancedReservationSearchProps) {
@@ -95,7 +79,7 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
   const statusRefs = useRef<Array<HTMLInputElement | null>>([])
   const restoreOverviewFocus = useRef(false)
   const focusAppliedResults = useRef(false)
-  const valid = hasValidRanges(draft) || draft.View === 'Upcoming'
+  const valid = hasValidRange(draft) || draft.View === 'Upcoming'
 
   useLayoutEffect(() => {
     registerWorkspaceEntry(rootRef.current)
@@ -235,24 +219,10 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     closeEditor()
   }
 
-  function chooseDateShortcut(label: typeof dateShortcutLabels[number], range: 'Arrival' | 'Departure') {
-    const offsets: Record<typeof dateShortcutLabels[number], [number, number]> = {
-      Today: [0, 0], Tomorrow: [1, 1], Yesterday: [-1, -1],
-      'Next 7': [0, 6], 'Last 7': [-6, 0], 'Next 30': [0, 29], 'Last 30': [-29, 0],
-    }
-    const [from, through] = offsets[label]
-    setEditorDraft(current => ({
-      ...current,
-      [`${range}From`]: shiftBusinessDate(businessDate, from),
-      [`${range}Through`]: shiftBusinessDate(businessDate, through),
-      View: undefined,
-    }))
+  function saveDates(dates: SearchDates, upcoming: boolean) {
+    setDraft(current => ({ ...current, ...dates, View: upcoming ? current.View : undefined }))
     setShowValidation(false)
-  }
-
-  function updateDate(field: keyof Pick<SearchDraft, 'ArrivalFrom' | 'ArrivalThrough' | 'DepartureFrom' | 'DepartureThrough'>, value: string) {
-    setEditorDraft(current => ({ ...current, [field]: value, View: undefined }))
-    setShowValidation(false)
+    closeEditor()
   }
 
   function toggleStatus(status: ReservationStatus) {
@@ -279,10 +249,9 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
         <section className="advanced-search-section" {...sectionProps('dates')} {...focusProps('dates')}
           aria-labelledby="advanced-search-dates-title">
           <h3 id="advanced-search-dates-title">2. Dates</h3>
-          <p>{draft.View === 'Upcoming' ? 'From tomorrow onward' : ([
-            draft.ArrivalFrom && `Arrival ${draft.ArrivalFrom}–${draft.ArrivalThrough}`,
-            draft.DepartureFrom && `Scheduled departure ${draft.DepartureFrom}–${draft.DepartureThrough}`,
-          ].filter(Boolean).join(' · ') || 'No date range')}</p>
+          <p>{dateBasisLabels[draft.DateFilter]} · {draft.View === 'Upcoming' ? 'From tomorrow onward'
+            : draft.StartDate && draft.EndDate ? `${draft.StartDate} – ${draft.EndDate}`
+            : draft.StartDate || draft.EndDate ? 'Incomplete date range' : 'No date range'}</p>
           <button type="button" onClick={() => editSection('dates')}>Edit dates</button>
         </section>
 
@@ -303,21 +272,8 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
         </div>
       </section>}
 
-      {editingSection === 'dates' && <section className="advanced-search-editor" ref={editorRef} tabIndex={-1} aria-label="Edit dates">
-        <h3>2. Dates</h3>
-        <div className="advanced-search-date-ranges">
-          {(['Arrival', 'Departure'] as const).map(range => (
-            <fieldset key={range}>
-              <legend>{range} range</legend>
-              <div className="advanced-search-controls" aria-label={`${range} date shortcuts`}>
-                {dateShortcutLabels.map(label => <button type="button" key={label} onClick={() => chooseDateShortcut(label, range)}>{label}</button>)}
-              </div>
-              <label>From<input type="date" value={editorDraft[`${range}From`]} onChange={event => updateDate(`${range}From`, event.target.value)} /></label>
-              <label>Through<input type="date" value={editorDraft[`${range}Through`]} onChange={event => updateDate(`${range}Through`, event.target.value)} /></label>
-            </fieldset>
-          ))}
-        </div>
-      </section>}
+      {editingSection === 'dates' && <ReservationSearchDateEditor editorRef={editorRef} businessDate={businessDate}
+        dates={draft} upcoming={draft.View === 'Upcoming'} onSave={saveDates} onBack={closeEditor} />}
 
       {editingSection === 'statuses' && <section className="advanced-search-editor" ref={editorRef} tabIndex={-1} aria-label="Edit statuses">
         <h3>3. Statuses</h3>
@@ -332,12 +288,12 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
       </section>}
 
       <div className="advanced-search-actions">
-        {editingSection && <>
+        {editingSection && editingSection !== 'dates' && <>
           {editingSection !== 'presets' && <button type="button" onClick={saveEditor}>Save changes</button>}
           <button type="button" onClick={closeEditor}>Cancel</button>
         </>}
         {!editingSection && <button type="button" onClick={applySearch}>Apply search</button>}
-        {!editingSection && showValidation && <p role="alert">Complete at least one date range and check that each end date is on or after its start date.</p>}
+        {!editingSection && showValidation && <p role="alert">Enter a start and end date. The end date must be on or after the start date.</p>}
       </div>
       {applied && JSON.stringify(toQuery(draft)) !== JSON.stringify(applied) && <p role="status">Draft changes have not been applied.</p>}
       {applied && <PropertyReservationResults key={`${JSON.stringify(applied)}-${applyVersion}`} propertyId={propertyId} query={applied} businessDate={businessDate} registerWorkspaceEntry={registerResultsEntry} />}
