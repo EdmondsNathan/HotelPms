@@ -584,6 +584,8 @@ it('moves between reservation sections with arrows and aliases and edits the sel
 
   await user.keyboard('jj')
   expect(document.activeElement).toBe(ratesHeading)
+  await user.keyboard('{ArrowDown}')
+  expect(document.activeElement).toBe(ratesHeading)
   expect(rightHint()).toContain('Edit nightly rates')
   await user.keyboard('{ArrowRight}')
   expect(within(details).getByRole('status').textContent).toBe('Nightly rate editing is coming later.')

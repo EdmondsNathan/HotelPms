@@ -81,7 +81,7 @@ Check-ins, Checkouts, and In House share a paginated results list. The filter se
 | Filter | Escape | Return focus to the results, preserving the filter text. |
 | Results | Right / `l` / Enter | Open the highlighted reservation. |
 | Results | Escape / Left / `h` | Focus the main menu. |
-| Reservation details | Up / Down or `k` / `j` | Focus Stay, Guest, or Nightly rates, stopping at the ends. |
+| Reservation details | Up / Down or `k` / `j` | Move up or down the vertical stack of Stay, Guest, and Nightly rates, stopping at the ends. |
 | Reservation details | Right / `l` / Enter | Edit the focused section. |
 | Reservation details | `1` / `2` / `3` | Open the corresponding section’s edit action directly. |
 | Reservation details | Escape / Left / `h` | Return to the originating list and restore the highlighted row. |
