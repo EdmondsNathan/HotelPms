@@ -18,8 +18,7 @@ public static class ReservationEndpoints
         reservations.MapPost("", async Task<Results<
             Created<CreateReservationResponse>,
             ValidationProblem,
-            NotFound<ReservationErrorResponse>,
-            Conflict<ReservationErrorResponse>>> (
+            ProblemHttpResult>> (
             CreateReservationCommand command,
             CreateReservationHandler handler,
             CancellationToken cancellationToken) =>
@@ -28,17 +27,18 @@ public static class ReservationEndpoints
             return result switch
             {
                 Guid id => TypedResults.Created($"/reservations/{id}", new CreateReservationResponse(id)),
-                ReservationValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
-                ReservationConflict conflict => TypedResults.Conflict(new ReservationErrorResponse(conflict.Message))
+                ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                ReservationNotFound missing => ReservationNotFoundProblem(missing),
+                ReservationConflict conflict => ReservationConflictProblem(conflict)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         reservations.MapGet("{id}", async Task<Results<
             Ok<ReservationDetailsResponse>,
             ValidationProblem,
-            NotFound<ReservationErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetReservationHandler handler,
             CancellationToken cancellationToken) =>
@@ -47,18 +47,16 @@ public static class ReservationEndpoints
             return result switch
             {
                 ReservationDetailsResponse reservation => TypedResults.Ok(reservation),
-                ReservationValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
-                ReservationConflict => throw new InvalidOperationException("Getting a reservation cannot return a conflict.")
+                ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                ReservationNotFound missing => ReservationNotFoundProblem(missing)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         reservations.MapPatch("{id}", async Task<Results<
             Ok<ReservationResponse>,
             ValidationProblem,
-            NotFound<ReservationErrorResponse>,
-            Conflict<ReservationErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             UpdateReservationChanges changes,
             UpdateReservationHandler handler,
@@ -68,17 +66,18 @@ public static class ReservationEndpoints
             return result switch
             {
                 ReservationResponse reservation => TypedResults.Ok(reservation),
-                ReservationValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
-                ReservationConflict conflict => TypedResults.Conflict(new ReservationErrorResponse(conflict.Message))
+                ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                ReservationNotFound missing => ReservationNotFoundProblem(missing),
+                ReservationConflict conflict => ReservationConflictProblem(conflict)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         app.MapGet("/properties/{id}/reservations", async Task<Results<
             Ok<PropertyReservationsResponse>,
             ValidationProblem,
-            NotFound<ReservationErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             [AsParameters] SearchPropertyReservationsParameters parameters,
             SearchPropertyReservationsHandler handler,
@@ -92,18 +91,33 @@ public static class ReservationEndpoints
             return result switch
             {
                 PropertyReservationsResponse propertyReservations => TypedResults.Ok(propertyReservations),
-                ReservationValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                ReservationNotFound missing => TypedResults.NotFound(new ReservationErrorResponse(missing.Message)),
-                ReservationConflict => throw new InvalidOperationException(
-                    "Getting property reservations cannot return a conflict.")
+                ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                ReservationNotFound missing => ReservationNotFoundProblem(missing)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private sealed record CreateReservationResponse(Guid Id);
+    private static ProblemHttpResult ReservationNotFoundProblem(ReservationNotFound missing) =>
+        ApiProblems.NotFound(missing.Reason switch
+        {
+            ReservationNotFoundReason.Reservation => "reservation_not_found",
+            ReservationNotFoundReason.Guest => "guest_not_found",
+            ReservationNotFoundReason.RoomType => "room_type_not_found",
+            ReservationNotFoundReason.Property => "property_not_found",
+            _ => throw new ArgumentOutOfRangeException(nameof(missing))
+        }, missing.Message);
 
-    private sealed record ReservationErrorResponse(string Message);
+    private static ProblemHttpResult ReservationConflictProblem(ReservationConflict conflict) =>
+        ApiProblems.Conflict(conflict.Reason switch
+        {
+            ReservationConflictReason.RoomTypeUnavailable => "room_type_unavailable",
+            ReservationConflictReason.RoomUnavailable => "room_unavailable",
+            ReservationConflictReason.CurrentRoomTypeUnavailable => "current_room_type_unavailable",
+            _ => throw new ArgumentOutOfRangeException(nameof(conflict))
+        }, conflict.Message);
+
+    private sealed record CreateReservationResponse(Guid Id);
 
     private sealed record SearchPropertyReservationsParameters(
         [FromQuery] DateOnly StartDate,

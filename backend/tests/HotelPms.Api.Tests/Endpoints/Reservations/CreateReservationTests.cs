@@ -64,8 +64,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         var conflict = responses.Single(response => response.StatusCode == HttpStatusCode.Conflict);
         var body = await conflict.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Contains("room type", body.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("unavailable", body.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("room_type_unavailable", body.GetProperty("code").GetString());
 
         await using var verificationScope = fixture.Services.CreateAsyncScope();
         var verificationDb = verificationScope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -110,7 +109,7 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"{entityName} {unknownId} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"{entityName} {unknownId} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -128,14 +127,14 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.True(body.GetProperty("errors").TryGetProperty("DateOut", out _));
+        Assert.True(body.GetProperty("errors").TryGetProperty("dateOut", out _));
     }
 
     [Theory]
-    [InlineData("guestId", "GuestId")]
-    [InlineData("roomTypeId", "RoomTypeId")]
-    [InlineData("dateIn", "DateIn")]
-    [InlineData("dateOut", "DateOut")]
+    [InlineData("guestId", "guestId")]
+    [InlineData("roomTypeId", "roomTypeId")]
+    [InlineData("dateIn", "dateIn")]
+    [InlineData("dateOut", "dateOut")]
     public async Task MissingField_ReturnsBadRequest(string jsonField, string errorKey)
     {
         var request = new Dictionary<string, object>
@@ -158,17 +157,124 @@ public class CreateReservationTests(PostgresTestFixture fixture)
             $"Expected a validation error for {errorKey}.");
     }
 
-    private async Task<(Guid GuestId, Guid RoomTypeId)> SeedReservationReferencesAsync()
+    [Theory]
+    [InlineData(2, HttpStatusCode.BadRequest)]
+    [InlineData(3, HttpStatusCode.Created)]
+    [InlineData(4, HttpStatusCode.Created)]
+    public async Task DayUse_UsesSelectedPropertyBusinessDateAndOneRate(int arrivalDay, HttpStatusCode expected)
+    {
+        await SeedReservationReferencesAsync(businessDate: new DateOnly(2026, 12, 1));
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
+        var arrival = new DateOnly(2026, 12, arrivalDay);
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync("/reservations", new
+        {
+            guestId, roomTypeId, dateIn = arrival, dateOut = arrival
+        });
+
+        Assert.Equal(expected, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        if (expected == HttpStatusCode.BadRequest)
+        {
+            Assert.Equal("validation_failed", body.GetProperty("code").GetString());
+            Assert.NotEmpty(body.GetProperty("errors").GetProperty("dateIn").EnumerateArray());
+            return;
+        }
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        var id = body.GetProperty("id").GetGuid();
+        var reservation = await db.Reservations.SingleAsync(x => x.Id == id);
+        Assert.Equal(ReservationStatus.Upcoming, reservation.ReservationStatus);
+        Assert.Null(reservation.RoomId);
+        var rate = Assert.Single(reservation.Rates);
+        Assert.Equal(arrival, rate.Date);
+        Assert.Equal(50m, rate.Money.Amount);
+        Assert.Equal("USD", rate.Money.Currency);
+    }
+
+    [Theory]
+    [InlineData(false, HttpStatusCode.Created)]
+    [InlineData(true, HttpStatusCode.Conflict)]
+    public async Task CapacityCountsReservationsPerDateEvenWithoutRateRows(bool sameDate, HttpStatusCode expected)
+    {
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync(roomCount: 2);
+        var firstDate = new DateOnly(2026, 12, 3);
+        var secondDate = sameDate ? firstDate : firstDate.AddDays(1);
+        await using (var scope = fixture.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+            var roomType = await db.RoomTypes.SingleAsync(x => x.Id == roomTypeId);
+            var guest = await db.Guests.SingleAsync(x => x.Id == guestId);
+            var first = BookOneNight(firstDate);
+            var second = BookOneNight(secondDate);
+            db.Reservations.AddRange(first, second);
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlAsync($"""
+                DELETE FROM "ReservationRates"
+                WHERE "ReservationId" IN ({first.Id}, {second.Id})
+                """);
+
+            Reservation BookOneNight(DateOnly date) => new(guest, roomType, date, date.AddDays(1),
+                [new Rate { Date = date, Money = new Money { Amount = 75m, Currency = "USD" } }]);
+        }
+
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync("/reservations", new
+        {
+            guestId, roomTypeId, dateIn = firstDate, dateOut = firstDate.AddDays(2)
+        });
+
+        Assert.Equal(expected, response.StatusCode);
+        if (expected == HttpStatusCode.Conflict)
+        {
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("room_type_unavailable", body.GetProperty("code").GetString());
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 0, HttpStatusCode.Created)]
+    [InlineData(true, 0, HttpStatusCode.Conflict)]
+    [InlineData(true, 1, HttpStatusCode.Conflict)]
+    public async Task BookingCapacity_UsesOccupiedDatesAtAndAfterArrival(
+        bool existingStayIsDayUse, int existingCheckoutOffset, HttpStatusCode expected)
+    {
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
+        var requestedArrival = new DateOnly(2026, 12, 4);
+        var existingCheckout = requestedArrival.AddDays(existingCheckoutOffset);
+        var existingArrival = existingStayIsDayUse ? existingCheckout : existingCheckout.AddDays(-1);
+        var requestedCheckout = requestedArrival.AddDays(2);
+        using var client = CreateClient();
+
+        using var first = await client.PostAsJsonAsync("/reservations",
+            new { guestId, roomTypeId, dateIn = existingArrival, dateOut = existingCheckout });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        using var second = await client.PostAsJsonAsync("/reservations",
+            new { guestId, roomTypeId, dateIn = requestedArrival, dateOut = requestedCheckout });
+        Assert.Equal(expected, second.StatusCode);
+        if (expected == HttpStatusCode.Conflict)
+        {
+            var body = await second.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("room_type_unavailable", body.GetProperty("code").GetString());
+        }
+    }
+
+    private async Task<(Guid GuestId, Guid RoomTypeId)> SeedReservationReferencesAsync(
+        int roomCount = 1, DateOnly? businessDate = null)
     {
         var guest = new Guest(
             new Name("Jane", "Doe"),
             new ContactInfo(null, null, new EmailAddress("jane.doe@example.com")));
-        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var property = new Property("Test Hotel", businessDate ?? new DateOnly(2026, 12, 3), "America/Chicago");
         var roomType = new RoomType(property, "King", "One king bed", 2);
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
-        db.AddRange(guest, property, roomType, new Room("101", HousekeepingStatus.Clean, roomType, property));
+        db.AddRange(guest, property, roomType);
+        db.Rooms.AddRange(Enumerable.Range(101, roomCount)
+            .Select(number => new Room(number.ToString(), HousekeepingStatus.Clean, roomType, property)));
         await db.SaveChangesAsync();
 
         return (guest.Id, roomType.Id);

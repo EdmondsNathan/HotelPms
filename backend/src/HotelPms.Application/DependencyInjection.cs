@@ -21,6 +21,10 @@ using HotelPms.Application.RoomTypes.CreateRoomType;
 using HotelPms.Application.RoomTypes.GetPropertyRoomTypes;
 using HotelPms.Application.RoomTypes.GetRoomType;
 using HotelPms.Application.RoomTypes.UpdateRoomType;
+using HotelPms.Business.Guests;
+using HotelPms.Business.Memberships;
+using HotelPms.Business.Reservations;
+using HotelPms.Persistence.Reservations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HotelPms.Application;
@@ -50,7 +54,9 @@ public static class DependencyInjection
             UpdateReservationChangesValidator>();
         services.AddScoped<UpdateReservationHandler>();
         
-        services.AddScoped<RoomTypeAvailability>();
+        services.AddScoped<RoomTypeInventoryLock>();
+        services.AddScoped<IReservationInventory, ReservationInventory>();
+        services.AddScoped<ReservationBooking>();
 
         //Properties
         services.AddScoped<
@@ -59,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<GetPropertyHandler>();
 
         // Guests
+        services.AddScoped<GuestPolicy>();
         services.AddScoped<
             IValidator<CreateGuestCommand>,
             CreateGuestCommandValidator>();
@@ -75,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateGuestHandler>();
 
         // Memberships
+        services.AddScoped<MembershipPolicy>();
         services.AddScoped<
             IValidator<CreateMembershipCommand>,
             CreateMembershipCommandValidator>();

@@ -1,5 +1,4 @@
 using FluentValidation;
-using HotelPms.Domain.Entities;
 
 namespace HotelPms.Application.RoomTypes.CreateRoomType;
 
@@ -9,13 +8,11 @@ public class CreateRoomTypeCommandValidator
     public CreateRoomTypeCommandValidator()
     {
         RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(RoomType.MaxNameLength);
+            .RoomTypeName();
 
         RuleFor(x => x.Description)
-            .NotEmpty()
-            .MaximumLength(RoomType.MaxDescriptionLength);
+            .RoomTypeDescription();
 
-        RuleFor(x => x.MaxOccupancy).GreaterThan(0);
+        RuleFor(x => (int?)x.MaxOccupancy).RoomTypeOccupancy();
     }
 }

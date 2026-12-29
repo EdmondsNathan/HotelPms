@@ -17,8 +17,7 @@ public static class RoomEndpoints
         app.MapPost("/room-types/{id}/rooms", async Task<Results<
             Created<CreateRoomResponse>,
             ValidationProblem,
-            NotFound<RoomErrorResponse>,
-            Conflict<RoomErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             CreateRoomCommand command,
             CreateRoomHandler handler,
@@ -28,17 +27,18 @@ public static class RoomEndpoints
             return result switch
             {
                 Guid roomId => TypedResults.Created($"/rooms/{roomId}", new CreateRoomResponse(roomId)),
-                RoomValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                RoomNotFound missing => TypedResults.NotFound(new RoomErrorResponse(missing.Message)),
-                RoomConflict conflict => TypedResults.Conflict(new RoomErrorResponse(conflict.Message))
+                RoomValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                RoomNotFound missing => ApiProblems.NotFound("room_type_not_found", missing.Message),
+                RoomConflict conflict => ApiProblems.Conflict("room_number_already_exists", conflict.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         rooms.MapGet("{id}", async Task<Results<
             Ok<RoomResponse>,
             ValidationProblem,
-            NotFound<RoomErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetRoomHandler handler,
             CancellationToken cancellationToken) =>
@@ -47,18 +47,16 @@ public static class RoomEndpoints
             return result switch
             {
                 RoomResponse room => TypedResults.Ok(room),
-                RoomValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                RoomNotFound missing => TypedResults.NotFound(new RoomErrorResponse(missing.Message)),
-                RoomConflict => throw new InvalidOperationException("Getting a room cannot return a conflict.")
+                RoomValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                RoomNotFound missing => ApiProblems.NotFound("room_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         rooms.MapPatch("{id}", async Task<Results<
             Ok<RoomResponse>,
             ValidationProblem,
-            NotFound<RoomErrorResponse>,
-            Conflict<RoomErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             UpdateRoomChanges changes,
             UpdateRoomHandler handler,
@@ -68,17 +66,18 @@ public static class RoomEndpoints
             return result switch
             {
                 RoomResponse room => TypedResults.Ok(room),
-                RoomValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                RoomNotFound missing => TypedResults.NotFound(new RoomErrorResponse(missing.Message)),
-                RoomConflict conflict => TypedResults.Conflict(new RoomErrorResponse(conflict.Message))
+                RoomValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                RoomNotFound missing => ApiProblems.NotFound("room_not_found", missing.Message),
+                RoomConflict conflict => ApiProblems.Conflict("room_number_already_exists", conflict.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         app.MapGet("/room-types/{id}/rooms", async Task<Results<
             Ok<RoomResponse[]>,
             ValidationProblem,
-            NotFound<RoomErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetRoomTypeRoomsHandler handler,
             CancellationToken cancellationToken) =>
@@ -87,17 +86,16 @@ public static class RoomEndpoints
             return result switch
             {
                 RoomResponse[] roomTypeRooms => TypedResults.Ok(roomTypeRooms),
-                RoomValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                RoomNotFound missing => TypedResults.NotFound(new RoomErrorResponse(missing.Message)),
-                RoomConflict => throw new InvalidOperationException("Getting room type rooms cannot return a conflict.")
+                RoomValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                RoomNotFound missing => ApiProblems.NotFound("room_type_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapGet("/properties/{id}/rooms", async Task<Results<
             Ok<RoomResponse[]>,
             ValidationProblem,
-            NotFound<RoomErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetPropertyRoomsHandler handler,
             CancellationToken cancellationToken) =>
@@ -106,15 +104,12 @@ public static class RoomEndpoints
             return result switch
             {
                 RoomResponse[] propertyRooms => TypedResults.Ok(propertyRooms),
-                RoomValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                RoomNotFound missing => TypedResults.NotFound(new RoomErrorResponse(missing.Message)),
-                RoomConflict => throw new InvalidOperationException("Getting property rooms cannot return a conflict.")
+                RoomValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                RoomNotFound missing => ApiProblems.NotFound("property_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private sealed record CreateRoomResponse(Guid Id);
-
-    private sealed record RoomErrorResponse(string Message);
 }

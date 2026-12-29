@@ -1,17 +1,18 @@
 using System.Data;
 using FluentValidation;
 using FluentValidation.Results;
-using HotelPms.Domain.Entities;
-using HotelPms.Domain.Enums;
+using HotelPms.Business.Reservations;
 using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
+using HotelPms.Persistence.Reservations;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPms.Application.Reservations.UpdateReservation;
 
 public class UpdateReservationHandler(
     HotelPmsDbContext dbContext,
-    RoomTypeAvailability availability,
+    RoomTypeInventoryLock inventoryLock,
+    ReservationBooking booking,
     IValidator<UpdateReservationChanges> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
@@ -59,150 +60,63 @@ public class UpdateReservationHandler(
             reservation => reservation.Id == reservationId,
             cancellationToken);
 
-        // Resolve and Validate Stay Dates
+        // Resolve Proposed Dates
         var dateIn = changes.DateIn ?? reservation.DateIn;
         var dateOut = changes.DateOut ?? reservation.DateOut;
-        if (dateOut < dateIn)
+        if (!StayDates.AreInOrder(dateIn, dateOut))
         {
-            return new ReservationValidationError(new ValidationResult(
-            [
-                new ValidationFailure(
-                    nameof(changes.DateOut),
-                    "Date Out cannot be earlier than Date In.")
-            ]));
+            return ReservationRejection.CheckoutBeforeCheckIn.ToResult<ReservationResponse>();
         }
 
-        // Lock and Validate Room Type
-        var roomTypeId = changes.RoomTypeId ?? reservation.RoomTypeId;
+        var stay = new StayDates(dateIn, dateOut);
 
-        var roomType = await availability.GetRoomTypeForUpdateAsync(
-            roomTypeId,
-            cancellationToken);
+        // Load Inventory Facts
+        var roomTypeId = changes.RoomTypeId ?? reservation.RoomTypeId;
+        var roomType = await inventoryLock.LockAsync(roomTypeId, cancellationToken);
         if (roomType is null)
         {
-            return new ReservationValidationError(new ValidationResult(
-            [
-                new ValidationFailure(
-                    nameof(changes.RoomTypeId),
-                    "Room type not found.")
-            ]));
+            return new ReservationNotFound(
+                $"Room Type {roomTypeId} was not found.", ReservationNotFoundReason.RoomType);
         }
 
-        if (roomTypeId != reservation.RoomTypeId)
+        var originalRoomType = roomTypeId == reservation.RoomTypeId
+            ? roomType
+            : await _dbContext.RoomTypes.FindAsync([reservation.RoomTypeId], cancellationToken);
+        if (originalRoomType is null)
         {
-            var originalRoomType = await _dbContext.RoomTypes.FindAsync(
-                [reservation.RoomTypeId],
-                cancellationToken);
-            if (originalRoomType is null)
-            {
-                return new ReservationConflict(
-                    "The reservation's current room type is no longer available.");
-            }
-
-            if (roomType.PropertyId != originalRoomType.PropertyId)
-            {
-                return new ReservationValidationError(new ValidationResult(
-                [
-                    new ValidationFailure(
-                        nameof(changes.RoomTypeId),
-                        "The room type must belong to the reservation's current property.")
-                ]));
-            }
+            return new ReservationConflict(
+                "The reservation's current room type is no longer available.",
+                ReservationConflictReason.CurrentRoomTypeUnavailable);
         }
 
-        // Resolve Room Assignment
-        var roomTypeChanged = roomTypeId != reservation.RoomTypeId;
-        var inHouse = reservation.ReservationStatus == ReservationStatus.InHouse;
-        var active = inHouse || reservation.ReservationStatus == ReservationStatus.Upcoming;
-        var roomId = changes.RoomId ?? (roomTypeChanged ? null : reservation.RoomId);
+        var roomId = changes.IsRoomIdSpecified
+            ? changes.RoomId
+            : roomTypeId == reservation.RoomTypeId ? reservation.RoomId : null;
         var room = roomId.HasValue
             ? await _dbContext.Rooms.FindAsync([roomId.Value], cancellationToken)
             : null;
+        var businessDate = await _dbContext.Properties
+            .Where(property => property.Id == roomType.PropertyId)
+            .Select(property => property.BusinessDate)
+            .SingleAsync(cancellationToken);
 
-        if (roomId.HasValue && (room is null || room.RoomTypeId != roomTypeId || room.PropertyId != roomType.PropertyId))
+        // Apply Approved Update
+        var decision = await booking.EvaluateUpdateAsync(
+            reservation, stay, roomType, originalRoomType.PropertyId, roomId, room,
+            changes.IsRoomIdSpecified && !roomId.HasValue, businessDate, cancellationToken);
+        if (decision is ReservationRejection rejection)
         {
-            return InvalidChange(nameof(changes.RoomId), "Choose a room that matches the reservation's property and room type.");
+            return rejection.ToResult<ReservationResponse>();
         }
 
-        if (room is null && (inHouse || (!active && reservation.RoomId.HasValue)))
+        var approved = (ApprovedReservationUpdate)decision.Value;
+        if (approved.Changed)
         {
-            return InvalidChange(nameof(changes.RoomId), "Choose a matching room to keep the reservation assigned.");
-        }
-
-        if (room is not null && reservation.RoomId is null
-            && reservation.ReservationStatus is ReservationStatus.Cancelled or ReservationStatus.NoShow)
-        {
-            return InvalidChange(nameof(changes.RoomId), "There is no existing room assignment to correct.");
-        }
-
-        // Check Occupied Dates
-        var datesChanged = dateIn != reservation.DateIn || dateOut != reservation.DateOut;
-        var roomChanged = roomId != reservation.RoomId;
-        if (active)
-        {
-            var businessDate = await _dbContext.Properties
-                .Where(property => property.Id == roomType.PropertyId)
-                .Select(property => property.BusinessDate)
-                .SingleAsync(cancellationToken);
-            if (inHouse && dateOut < businessDate)
-            {
-                return InvalidChange(nameof(changes.DateOut), "Departure cannot be before the property's business date for an In House reservation.");
-            }
-
-            var firstNight = dateIn < businessDate ? businessDate : dateIn;
-            var lastNight = dateIn == dateOut ? dateIn : dateOut.AddDays(-1);
-            if (firstNight <= lastNight)
-            {
-                if ((datesChanged || roomTypeChanged) && !await availability.IsRoomTypeAvailableAsync(
-                    roomTypeId, firstNight, dateOut, cancellationToken, excludedReservationId: reservation.Id))
-                {
-                    return new ReservationConflict("The room type is unavailable for the requested dates");
-                }
-
-                // The room type lock serializes assignments to its rooms.
-                if (room is not null && (datesChanged || roomChanged || roomTypeChanged)
-                    && !await availability.IsRoomAvailableAsync(room.Id, firstNight, lastNight, reservation.Id, cancellationToken))
-                {
-                    return new ReservationConflict("The room is unavailable for the requested dates.");
-                }
-            }
-        }
-
-        // Save Stay
-        if (datesChanged || roomTypeChanged || roomChanged)
-        {
-            var rates = datesChanged || roomTypeChanged
-                ? GetUpdatedRates(reservation, dateIn, dateOut, roomTypeChanged)
-                : reservation.Rates;
-            reservation.UpdateStay(roomType, room, dateIn, dateOut, rates);
+            reservation.UpdateStay(roomType, room, approved.Stay.DateIn, approved.Stay.DateOut, approved.Rates);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
         return ReservationResponse.FromReservation(reservation);
-    }
-
-    private static ReservationValidationError InvalidChange(string field, string message) =>
-        new(new ValidationResult([new ValidationFailure(field, message)]));
-
-    private static ICollection<Rate> GetUpdatedRates(
-        Reservation reservation, DateOnly dateIn, DateOnly dateOut, bool roomTypeChanged)
-    {
-        var rates = ReservationRates.Generate(dateIn, dateOut);
-        if (roomTypeChanged)
-        {
-            return rates;
-        }
-
-        var existingRates = reservation.Rates.ToDictionary(rate => rate.Date);
-        for (var index = 0; index < rates.Count; index++)
-        {
-            if (existingRates.TryGetValue(rates[index].Date, out var existingRate))
-            {
-                rates[index] = existingRate;
-            }
-        }
-
-        return rates;
     }
 }

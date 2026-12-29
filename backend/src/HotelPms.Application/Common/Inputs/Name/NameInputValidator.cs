@@ -7,12 +7,14 @@ public class NameInputValidator : AbstractValidator<NameInput>
 {
     public NameInputValidator()
     {
-        RuleFor(x => x.FirstName)
+        RuleFor(x => x.FirstName == null ? null : x.FirstName.Trim())
             .NotEmpty()
-            .MaximumLength(DomainName.MaxLength);
+            .MaximumLength(DomainName.MaxLength)
+            .OverridePropertyName(nameof(NameInput.FirstName));
 
-        RuleFor(x => x.LastName)
+        RuleFor(x => x.LastName == null ? null : x.LastName.Trim())
             .NotEmpty()
-            .MaximumLength(DomainName.MaxLength);
+            .MaximumLength(DomainName.MaxLength)
+            .OverridePropertyName(nameof(NameInput.LastName));
     }
 }

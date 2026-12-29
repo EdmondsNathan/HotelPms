@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Persistence.Context;
 
 namespace HotelPms.Application.Memberships.GetMembership;
@@ -10,7 +11,7 @@ public class GetMembershipHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetMembershipQuery> _validator = validator;
 
-    public async Task<MembershipResult<MembershipResponse>> HandleAsync(
+    public async Task<ResourceResult<MembershipResponse, MembershipValidationError, MembershipNotFound>> HandleAsync(
         GetMembershipQuery query,
         CancellationToken cancellationToken = default)
     {

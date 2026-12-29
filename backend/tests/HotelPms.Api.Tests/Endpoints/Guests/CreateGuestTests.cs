@@ -49,6 +49,30 @@ public class CreateGuestTests(PostgresTestFixture fixture)
         Assert.Null(guest.Membership);
     }
 
+    [Fact]
+    public async Task ContactAndNameLengthsAreValidatedAfterTrimming()
+    {
+        var firstName = new string('A', Name.MaxLength);
+        var phoneNumber = new string('1', PhoneNumber.MaxLength);
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync("/guests", new
+        {
+            name = new { firstName = $" {firstName} ", lastName = " Doe " },
+            contactInfo = new { phoneNumber = $" {phoneNumber} ", emailAddress = " jane@example.com " }
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        var id = body.GetProperty("id").GetGuid();
+        var guest = await db.Guests.SingleAsync(guest => guest.Id == id);
+        Assert.Equal(firstName, guest.Name.FirstName);
+        Assert.Equal(phoneNumber, guest.ContactInfo.PhoneNumber?.Value);
+        Assert.Equal("jane@example.com", guest.ContactInfo.EmailAddress?.Value);
+    }
+
     [Theory]
     [InlineData("name")]
     [InlineData("contactInfo")]
@@ -68,8 +92,8 @@ public class CreateGuestTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("firstName", "Name.FirstName")]
-    [InlineData("lastName", "Name.LastName")]
+    [InlineData("firstName", "name.firstName")]
+    [InlineData("lastName", "name.lastName")]
     public async Task EmptyName_ReturnsBadRequest(string jsonField, string errorKey)
     {
         var name = new Dictionary<string, string>
@@ -99,14 +123,14 @@ public class CreateGuestTests(PostgresTestFixture fixture)
             contactInfo = new { }
         });
 
-        await AssertValidationErrorAsync(response, "ContactInfo");
+        await AssertValidationErrorAsync(response, "contactInfo");
     }
 
     [Theory]
-    [InlineData("emailAddress", "invalid-email", "ContactInfo.EmailAddress")]
-    [InlineData("emailAddress", "", "ContactInfo.EmailAddress")]
-    [InlineData("phoneNumber", "", "ContactInfo.PhoneNumber")]
-    [InlineData("phoneNumber", "123456789012345678901", "ContactInfo.PhoneNumber")]
+    [InlineData("emailAddress", "invalid-email", "contactInfo.emailAddress")]
+    [InlineData("emailAddress", "", "contactInfo.emailAddress")]
+    [InlineData("phoneNumber", "", "contactInfo.phoneNumber")]
+    [InlineData("phoneNumber", "123456789012345678901", "contactInfo.phoneNumber")]
     public async Task InvalidContactMethod_ReturnsBadRequest(string jsonField, string value, string errorKey)
     {
         var contactInfo = new Dictionary<string, string>
@@ -127,9 +151,9 @@ public class CreateGuestTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("line1", "ContactInfo.Address.Line1")]
-    [InlineData("city", "ContactInfo.Address.City")]
-    [InlineData("country", "ContactInfo.Address.Country")]
+    [InlineData("line1", "contactInfo.address.line1")]
+    [InlineData("city", "contactInfo.address.city")]
+    [InlineData("country", "contactInfo.address.country")]
     public async Task EmptyAddressField_ReturnsBadRequest(string jsonField, string errorKey)
     {
         var address = new Dictionary<string, string>

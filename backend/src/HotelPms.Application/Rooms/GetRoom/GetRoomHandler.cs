@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotelPms.Application.Common;
 using HotelPms.Persistence.Context;
 
 namespace HotelPms.Application.Rooms.GetRoom;
@@ -10,7 +11,7 @@ public class GetRoomHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<GetRoomQuery> _validator = validator;
 
-    public async Task<RoomResult<RoomResponse>> HandleAsync(
+    public async Task<ResourceResult<RoomResponse, RoomValidationError, RoomNotFound>> HandleAsync(
         GetRoomQuery query,
         CancellationToken cancellationToken = default)
     {

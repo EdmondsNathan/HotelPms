@@ -1,5 +1,6 @@
 using System.Data;
 using FluentValidation;
+using HotelPms.Application.Common;
 using FluentValidation.Results;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ public class UpdateMembershipHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<UpdateMembershipChanges> _validator = validator;
 
-    public async Task<MembershipResult<MembershipResponse>> HandleAsync(
+    public async Task<ResourceResult<MembershipResponse, MembershipValidationError, MembershipNotFound>> HandleAsync(
         Guid membershipId,
         UpdateMembershipChanges changes,
         CancellationToken cancellationToken)

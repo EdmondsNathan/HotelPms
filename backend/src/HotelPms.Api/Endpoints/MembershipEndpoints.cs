@@ -16,8 +16,7 @@ public static class MembershipEndpoints
         app.MapPost("/guests/{id}/membership", async Task<Results<
             Created<CreateMembershipResponse>,
             ValidationProblem,
-            NotFound<MembershipErrorResponse>,
-            Conflict<MembershipErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             CreateMembershipCommand command,
             CreateMembershipHandler handler,
@@ -27,17 +26,18 @@ public static class MembershipEndpoints
             return result switch
             {
                 Guid membershipId => TypedResults.Created($"/memberships/{membershipId}", new CreateMembershipResponse(membershipId)),
-                MembershipValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
-                MembershipConflict conflict => TypedResults.Conflict(new MembershipErrorResponse(conflict.Message))
+                MembershipValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                MembershipNotFound missing => ApiProblems.NotFound("guest_not_found", missing.Message),
+                MembershipConflict conflict => ApiProblems.Conflict("guest_already_has_membership", conflict.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         memberships.MapGet("{id}", async Task<Results<
             Ok<MembershipResponse>,
             ValidationProblem,
-            NotFound<MembershipErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetMembershipHandler handler,
             CancellationToken cancellationToken) =>
@@ -46,17 +46,16 @@ public static class MembershipEndpoints
             return result switch
             {
                 MembershipResponse membership => TypedResults.Ok(membership),
-                MembershipValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
-                MembershipConflict => throw new InvalidOperationException("Getting a membership cannot return a conflict.")
+                MembershipValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                MembershipNotFound missing => ApiProblems.NotFound("membership_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         memberships.MapPatch("{id}", async Task<Results<
             Ok<MembershipResponse>,
             ValidationProblem,
-            NotFound<MembershipErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             UpdateMembershipChanges changes,
             UpdateMembershipHandler handler,
@@ -66,17 +65,16 @@ public static class MembershipEndpoints
             return result switch
             {
                 MembershipResponse membership => TypedResults.Ok(membership),
-                MembershipValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
-                MembershipConflict => throw new InvalidOperationException("Updating a membership cannot return a conflict.")
+                MembershipValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                MembershipNotFound missing => ApiProblems.NotFound("membership_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         app.MapGet("/guests/{id}/membership", async Task<Results<
             Ok<MembershipResponse>,
             ValidationProblem,
-            NotFound<MembershipErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetGuestMembershipHandler handler,
             CancellationToken cancellationToken) =>
@@ -85,15 +83,12 @@ public static class MembershipEndpoints
             return result switch
             {
                 MembershipResponse membership => TypedResults.Ok(membership),
-                MembershipValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                MembershipNotFound missing => TypedResults.NotFound(new MembershipErrorResponse(missing.Message)),
-                MembershipConflict => throw new InvalidOperationException("Getting a guest membership cannot return a conflict.")
+                MembershipValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                MembershipNotFound missing => ApiProblems.NotFound("membership_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private sealed record CreateMembershipResponse(Guid Id);
-
-    private sealed record MembershipErrorResponse(string Message);
 }

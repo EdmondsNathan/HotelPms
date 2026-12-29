@@ -1,14 +1,18 @@
 using System.Data;
 using FluentValidation;
+using HotelPms.Business.Reservations;
 using HotelPms.Domain.Entities;
+using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
+using HotelPms.Persistence.Reservations;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelPms.Application.Reservations.CreateReservation;
 
 public class CreateReservationHandler(
     HotelPmsDbContext dbContext,
-    RoomTypeAvailability availability,
+    RoomTypeInventoryLock inventoryLock,
+    ReservationBooking booking,
     IValidator<CreateReservationCommand> validator)
 {
     private readonly HotelPmsDbContext _dbContext = dbContext;
@@ -25,6 +29,8 @@ public class CreateReservationHandler(
             return new ReservationValidationError(validation);
         }
 
+        var stay = new StayDates(command.DateIn, command.DateOut);
+
         // Begin transaction
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(
             IsolationLevel.ReadCommitted,
@@ -35,30 +41,29 @@ public class CreateReservationHandler(
             cancellationToken);
         if (guest is null)
         {
-            return new ReservationNotFound($"Guest {command.GuestId} was not found.");
+            return new ReservationNotFound($"Guest {command.GuestId} was not found.", ReservationNotFoundReason.Guest);
         }
 
         // Hold the room type lock through availability check and commit to prevent overbooking
-        var roomType = await availability.GetRoomTypeForUpdateAsync(command.RoomTypeId, cancellationToken);
+        var roomType = await inventoryLock.LockAsync(command.RoomTypeId, cancellationToken);
 
         if (roomType is null)
         {
-            return new ReservationNotFound($"Room Type {command.RoomTypeId} was not found.");
+            return new ReservationNotFound($"Room Type {command.RoomTypeId} was not found.", ReservationNotFoundReason.RoomType);
         }
 
-        if (!await availability.IsRoomTypeAvailableAsync(
-            command.RoomTypeId, command.DateIn, command.DateOut, cancellationToken))
+        var businessDate = await _dbContext.Properties
+            .Where(property => property.Id == roomType.PropertyId)
+            .Select(property => property.BusinessDate)
+            .SingleAsync(cancellationToken);
+        var decision = await booking.EvaluateCreateAsync(roomType.Id, stay, businessDate, cancellationToken);
+        if (decision is ReservationRejection rejection)
         {
-            return new ReservationConflict(
-                "The room type is unavailable for the requested dates");
+            return rejection.ToResult<Guid>();
         }
 
-        var reservation = new Reservation(
-            guest,
-            roomType,
-            command.DateIn,
-            command.DateOut,
-            ReservationRates.Generate(command.DateIn, command.DateOut));
+        var approved = (ApprovedReservationCreate)decision.Value;
+        var reservation = new Reservation(guest, roomType, stay.DateIn, stay.DateOut, approved.Rates);
 
         // Save reservation and commit transaction
         _dbContext.Reservations.Add(reservation);

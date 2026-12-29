@@ -1,9 +1,9 @@
 using System.Data;
 using FluentValidation;
 using FluentValidation.Results;
+using HotelPms.Domain.Entities;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace HotelPms.Application.Rooms.UpdateRoom;
 
@@ -52,7 +52,7 @@ public class UpdateRoomHandler(
         }
 
         // Apply Changes
-        var roomNumber = changes.RoomNumber?.Trim() ?? room.RoomNumber;
+        var roomNumber = changes.RoomNumber is { } number ? Room.NormalizeRoomNumber(number) : room.RoomNumber;
         var housekeepingStatus = changes.HousekeepingStatus ?? room.HousekeepingStatus;
 
         try
@@ -65,13 +65,9 @@ public class UpdateRoomHandler(
 
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        catch (DbUpdateException exception) when (RoomNumberRules.IsDuplicate(exception))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_Rooms_PropertyId_RoomNumber"
-        })
-        {
-            return new RoomConflict($"Room number {room.RoomNumber} already exists at this property.");
+            return RoomNumberRules.Duplicate(room.RoomNumber);
         }
 
         return RoomResponse.FromRoom(room);

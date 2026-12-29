@@ -27,6 +27,8 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             rate.ConfigureRate();
         });
 
+        builder.Navigation(r => r.Rates).HasField("_rates").UsePropertyAccessMode(PropertyAccessMode.Field);
+
         // Relationships
         builder.HasOne(r => r.Guest)
             .WithMany()

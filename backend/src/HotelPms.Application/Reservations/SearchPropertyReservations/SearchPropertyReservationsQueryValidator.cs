@@ -16,6 +16,8 @@ public class SearchPropertyReservationsQueryValidator
             .WithMessage("EndDate must be on or after StartDate.");
 
         RuleFor(x => x.DateFilter).IsInEnum();
+        RuleFor(x => x.OrderBy).IsInEnum();
+        RuleForEach(x => x.Statuses).IsInEnum();
 
         RuleFor(x => x.Page)
             .Cascade(CascadeMode.Stop)

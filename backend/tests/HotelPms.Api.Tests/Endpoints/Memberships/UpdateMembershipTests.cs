@@ -68,7 +68,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("MembershipTier").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("membershipTier").EnumerateArray());
 
         await using var scope = fixture.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
@@ -88,7 +88,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal($"Membership {id} was not found.", body.GetProperty("message").GetString());
+        Assert.Equal($"Membership {id} was not found.", body.GetProperty("detail").GetString());
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEmpty(body.GetProperty("errors").GetProperty("MembershipId").EnumerateArray());
+        Assert.NotEmpty(body.GetProperty("errors").GetProperty("membershipId").EnumerateArray());
     }
 
     [Fact]

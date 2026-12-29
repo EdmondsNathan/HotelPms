@@ -106,6 +106,28 @@ public static class DemoDataSeeder
             ON CONFLICT ("Id") DO NOTHING;
             """);
 
+        // Assign rooms to historical demo stays that still match the original fixtures.
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE "Reservations" AS reservation
+            SET "RoomId" = room."Id"
+            FROM (VALUES
+                (4, 3,  5, DATE '2026-12-12', DATE '2026-12-13'),
+                (9, 6, 15, DATE '2026-12-10', DATE '2026-12-14')
+            ) AS fixture(reservation_id, guest_id, room_id, date_in, date_out)
+            JOIN "Rooms" AS room
+              ON room."Id" = ({idPrefix} || lpad(fixture.room_id::text, 12, '0'))::uuid
+             AND room."PropertyId" = {propertyId}
+             AND room."RoomTypeId" = ({idPrefix} || '000000000002')::uuid
+            WHERE reservation."Id" = ({idPrefix} || lpad(fixture.reservation_id::text, 12, '0'))::uuid
+              AND reservation."GuestId" = ({idPrefix} || lpad(fixture.guest_id::text, 12, '0'))::uuid
+              AND reservation."RoomTypeId" = room."RoomTypeId"
+              AND reservation."RoomId" IS NULL
+              AND reservation."DateIn" = fixture.date_in
+              AND reservation."DateOut" = fixture.date_out
+              AND reservation."ReservationStatus" = {(int)ReservationStatus.CheckedOut};
+            """);
+
         // Seed the December 19 Snapshot
         await db.Database.ExecuteSqlAsync(
             $"""
@@ -118,8 +140,8 @@ public static class DemoDataSeeder
                        make_date(2026, 12, departure_day) AS date_out
                 FROM (VALUES
                     -- Historical stays
-                    (4,   3,  2, NULL, 12, 13),
-                    (9,   6,  2, NULL, 10, 14),
+                    (4,   3,  2,    5, 12, 13),
+                    (9,   6,  2,   15, 10, 14),
                     (38, 24, 12,   17,  5,  8),
                     (39, 25, 13,   20, 16, 18),
 
@@ -167,7 +189,7 @@ public static class DemoDataSeeder
             INSERT INTO "ReservationRates" ("ReservationId", "Date", "Money_Amount", "Money_Currency")
             SELECT "Id", "DateIn" + night_offset, 50.00, 'USD'
             FROM inserted
-            CROSS JOIN LATERAL generate_series(0, "DateOut" - "DateIn" - 1) AS nights(night_offset);
+            CROSS JOIN LATERAL generate_series(0, GREATEST(0, "DateOut" - "DateIn" - 1)) AS nights(night_offset);
             """);
 
         await transaction.CommitAsync();

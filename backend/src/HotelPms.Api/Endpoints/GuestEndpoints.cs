@@ -23,17 +23,14 @@ public static class GuestEndpoints
             return result switch
             {
                 Guid id => TypedResults.Created($"/guests/{id}", new CreateGuestResponse(id)),
-                GuestValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                GuestNotFound => throw new InvalidOperationException("Creating a guest cannot return not found."),
-                GuestConflict => throw new InvalidOperationException("Creating a guest cannot return a conflict.")
+                GuestValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary())
             };
         });
 
         guests.MapGet("{id}", async Task<Results<
             Ok<GuestResponse>,
             ValidationProblem,
-            NotFound<GuestErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             GetGuestHandler handler,
             CancellationToken cancellationToken) =>
@@ -42,18 +39,16 @@ public static class GuestEndpoints
             return result switch
             {
                 GuestResponse guest => TypedResults.Ok(guest),
-                GuestValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                GuestNotFound missing => TypedResults.NotFound(new GuestErrorResponse(missing.Message)),
-                GuestConflict => throw new InvalidOperationException("Getting a guest cannot return a conflict.")
+                GuestValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                GuestNotFound missing => ApiProblems.NotFound("guest_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         guests.MapPatch("{id}", async Task<Results<
             Ok<GuestResponse>,
             ValidationProblem,
-            NotFound<GuestErrorResponse>,
-            Conflict<GuestErrorResponse>>> (
+            ProblemHttpResult>> (
             Guid id,
             UpdateGuestChanges changes,
             UpdateGuestHandler handler,
@@ -63,15 +58,12 @@ public static class GuestEndpoints
             return result switch
             {
                 GuestResponse guest => TypedResults.Ok(guest),
-                GuestValidationError validation => TypedResults.ValidationProblem(
-                    validation.Errors.ToDictionary()),
-                GuestNotFound missing => TypedResults.NotFound(new GuestErrorResponse(missing.Message)),
-                GuestConflict conflict => TypedResults.Conflict(new GuestErrorResponse(conflict.Message))
+                GuestValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                GuestNotFound missing => ApiProblems.NotFound("guest_not_found", missing.Message)
             };
-        });
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private sealed record CreateGuestResponse(Guid Id);
-
-    private sealed record GuestErrorResponse(string Message);
 }
