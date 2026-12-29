@@ -215,7 +215,9 @@ export default function ReservationDetails({
       {reservation && (
         <div className="reservation-detail-sections">
           <section {...sectionProps('stay')}>
-            <h4 tabIndex={-1} ref={element => { sectionHeadings.current.stay = element }}>Stay and room</h4>
+            <h4 tabIndex={-1} ref={element => { sectionHeadings.current.stay = element }}>
+              {sectionOrder.indexOf('stay') + 1}. Stay and room
+            </h4>
             {editing === 'stay' ? (
               <ReservationStayEditor
                 propertyId={propertyId}
@@ -242,7 +244,9 @@ export default function ReservationDetails({
 
           <section {...sectionProps('guest')}>
             <div className="reservation-detail-section-header">
-              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.guest = element }}>Guest</h4>
+              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.guest = element }}>
+                {sectionOrder.indexOf('guest') + 1}. Guest
+              </h4>
               {editing !== 'guest' && (
                 <button type="button" ref={guestEditRef} disabled={Boolean(editing)}
                   onClick={editActions.guest.run}>{editLabels.guest}</button>
@@ -265,7 +269,9 @@ export default function ReservationDetails({
 
           <section {...sectionProps('rates')}>
             <div className="reservation-detail-section-header">
-              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.rates = element }}>Nightly rates</h4>
+              <h4 tabIndex={-1} ref={element => { sectionHeadings.current.rates = element }}>
+                {sectionOrder.indexOf('rates') + 1}. Nightly rates
+              </h4>
               <button type="button" disabled={Boolean(editing)} onClick={editActions.rates.run}>{editLabels.rates}</button>
             </div>
             {subtotal && <p>Room rate subtotal: {subtotal}</p>}

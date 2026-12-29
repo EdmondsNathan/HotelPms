@@ -573,14 +573,14 @@ it('moves between reservation sections with arrows and aliases and edits the sel
   vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
   vi.mocked(getPropertyRoomOptions).mockResolvedValue({ roomTypes: [], rooms: [] })
 
-  const details = await openCheckInsInApp(user)
+  const details = await openArrivalsInApp(user)
   await within(details).findByRole('button', { name: 'Edit stay' })
-  const guestHeading = within(details).getByRole('heading', { name: 'Guest' })
-  const ratesHeading = within(details).getByRole('heading', { name: 'Nightly rates' })
+  const guestHeading = within(details).getByRole('heading', { name: '2. Guest' })
+  const ratesHeading = within(details).getByRole('heading', { name: '3. Nightly rates' })
   const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
   const enterHint = () => shortcuts.getByText('Enter').parentElement?.textContent
 
-  const stayHeading = within(details).getByRole('heading', { name: 'Stay and room' })
+  const stayHeading = within(details).getByRole('heading', { name: '1. Stay and room' })
   const bounds = [stayHeading, guestHeading, ratesHeading].map(heading => (
     vi.spyOn(heading.closest('section')!, 'getBoundingClientRect')
   ))
@@ -635,7 +635,7 @@ it('moves between reservation sections with arrows and aliases and edits the sel
   expect(document.activeElement).toBe(ratesHeading)
   expect(enterHint()).toContain('Edit nightly rates')
   await user.keyboard('kkk')
-  expect(document.activeElement).toBe(within(details).getByRole('heading', { name: 'Stay and room' }))
+  expect(document.activeElement).toBe(within(details).getByRole('heading', { name: '1. Stay and room' }))
   expect(enterHint()).toContain('Edit stay')
   await user.keyboard('{Enter}')
   expect(document.activeElement).toBe(within(details).getByLabelText('Arrival'))
@@ -661,7 +661,7 @@ it('tracks the active reservation section when using Tab and clicking section co
   expect(document.activeElement).toBe(within(details).getByRole('button', { name: 'Edit guest' }))
 
   await user.click(within(details).getByText(/Room rate subtotal/))
-  expect(document.activeElement).toBe(within(details).getByRole('heading', { name: 'Nightly rates' }))
+  expect(document.activeElement).toBe(within(details).getByRole('heading', { name: '3. Nightly rates' }))
   expect(shortcuts.getByText('Enter').parentElement?.textContent).toContain('Edit nightly rates')
   await user.keyboard('2')
   expect(document.activeElement).toBe(await within(details).findByLabelText('First name'))
