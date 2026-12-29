@@ -867,3 +867,70 @@ it('changes the date basis without changing the range and cancels edits with Esc
     DateFilter: 'DateOut',
   }))
 })
+
+it('moves between the builder and results without resetting the highlighted reservation', async () => {
+  const user = userEvent.setup()
+  const second = { ...reservation, id: 'reservation-2', guestName: 'Grace Hopper' }
+  searchReservations.mockResolvedValue(reservationPage(1, [reservation, second]))
+  vi.mocked(getReservation).mockResolvedValue(Ok({ ...reservationDetails, id: second.id }))
+  await renderApp()
+  await user.keyboard('129')
+  expect(screen.queryByRole('heading', { name: '4. Results' })).toBeNull()
+
+  await user.keyboard('16{Control>}{Enter}{/Control}')
+  const grid = screen.getByRole('grid', { name: 'Reservations' })
+  await user.click(await within(grid).findByText('Grace Hopper'))
+  const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
+  expect(shortcuts.getByText('Back to search builder')).toBeTruthy()
+  expect(shortcuts.getByText('Edit dates')).toBeTruthy()
+
+  await user.keyboard('2')
+  expect(screen.getByRole('region', { name: 'Edit dates' })).toBe(document.activeElement)
+  await user.keyboard('{Escape}4')
+  expect(document.activeElement).toBe(grid)
+  expect(within(grid).getByRole('row', { selected: true }).textContent).toContain('Grace Hopper')
+
+  await user.keyboard('{Enter}')
+  const details = await screen.findByRole('region', { name: 'Reservation details' })
+  await user.keyboard('4')
+  expect(document.activeElement).toBe(details)
+  await user.keyboard('{Escape}{Escape}')
+  const dates = screen.getByRole('region', { name: '2. Dates' })
+  expect(document.activeElement).toBe(dates)
+
+  expect(screen.getByRole('heading', { name: '4. Results' })).toBeTruthy()
+  await user.keyboard('4')
+  expect(document.activeElement).toBe(grid)
+  await user.keyboard('{Escape}{Escape}')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: /reservations/i }))
+  expect(searchReservations).toHaveBeenCalledTimes(1)
+})
+
+it('clears statuses in the editor and clears the full draft from the builder', async () => {
+  const user = userEvent.setup()
+  searchReservations.mockResolvedValue(reservationPage(1, []))
+  await renderApp()
+  await user.keyboard('12916{Control>}{Enter}{/Control}')
+  const grid = screen.getByRole('grid', { name: 'Reservations' })
+  await screen.findByText('No matching reservations.')
+  expect(document.activeElement).toBe(grid)
+
+  await user.keyboard('3c{Escape}')
+  let statuses = within(screen.getByRole('region', { name: '3. Statuses' }))
+  expect(statuses.getByText('No show')).toBeTruthy()
+
+  await user.keyboard('3')
+  await user.click(screen.getByRole('button', { name: 'Clear statuses' }))
+  await user.keyboard('{Control>}{Enter}{/Control}')
+  statuses = within(screen.getByRole('region', { name: '3. Statuses' }))
+  expect(statuses.getByText('All statuses')).toBeTruthy()
+  const dates = within(screen.getByRole('region', { name: '2. Dates' }))
+  expect(dates.getByText(/Arrival date · 2026-12-06/)).toBeTruthy()
+
+  await user.keyboard('c')
+  expect(dates.getByText('Stay dates · No date range')).toBeTruthy()
+  expect(screen.getByText('Draft changes have not been applied.')).toBeTruthy()
+  expect(searchReservations).toHaveBeenCalledTimes(1)
+  await user.keyboard('4')
+  expect(document.activeElement).toBe(grid)
+})

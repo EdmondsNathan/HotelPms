@@ -94,6 +94,12 @@ Check-ins, Checkouts, and In House share a paginated results list. The filter se
 
 The list is one tab stop. Click a row to highlight it and focus the list. Double-click a row to open it. Previous, Next, and Refresh also work as ordinary buttons. If a refreshed page is empty, Refresh moves backward to the nearest page with matches or stops at page one. Clear filter empties the field, returns to page one, and focuses the field.
 
+## Advanced Search navigation
+
+- In the builder or results list, **1–3** open Presets, Dates, or Statuses. **4** focuses Results once a search has run, including an empty result set.
+- Escape returns from details to results, from results to the builder, and from the builder to the main menu. Results stay visible when returning to the builder. F2 switches directly to the main menu.
+- **c** clears the draft in the builder, the range in Dates, the checkboxes in Statuses, or the guest and room filter in Results. Clearing the builder or an editor leaves the last applied results in place. Save commits editor changes to the draft.
+
 ## Proposed controls for future screens
 
 The following are working proposals for discussion. They describe intended conventions for features that have yet to be implemented or finalized.

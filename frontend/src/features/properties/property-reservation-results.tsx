@@ -15,6 +15,11 @@ type PropertyReservationResultsProps = {
   propertyId: string
   query: PropertyReservationsQuery
   registerWorkspaceEntry: (element: HTMLElement | null) => void
+  builderNavigation?: {
+    onBack: () => void
+    onKeyDown: (event: KeyboardEvent<HTMLTableElement>) => void
+    hints: readonly ShortcutHint[]
+  }
 }
 
 type PageRequest = {
@@ -37,7 +42,7 @@ export default function PropertyReservationResults(props: PropertyReservationRes
   )
 }
 
-function PaginatedReservationResults({ businessDate, propertyId, query, registerWorkspaceEntry }: PropertyReservationResultsProps) {
+function PaginatedReservationResults({ businessDate, propertyId, query, registerWorkspaceEntry, builderNavigation }: PropertyReservationResultsProps) {
   const [filter, setFilter] = useState(query.SearchText ?? '')
   const [request, setRequest] = useState<PageRequest>({ page: Number(query.Page ?? 1), searchText: filter.trim() })
   const [response, setResponse] = useState<{
@@ -128,8 +133,9 @@ function PaginatedReservationResults({ businessDate, propertyId, query, register
   }, [openReservation, selectedReservationId])
 
   const navigation = useMemo(() => createScreenNavigation({
+    back: builderNavigation ? { label: 'Back to search builder', run: builderNavigation.onBack } : undefined,
     activate: canOpen ? { label: 'Open reservation', run: openSelectedReservation } : undefined,
-  }), [canOpen, openSelectedReservation])
+  }), [builderNavigation, canOpen, openSelectedReservation])
 
   const listShortcuts = useMemo<ShortcutHint[]>(() => [
     ...(reservations.length > 1 ? [
@@ -142,8 +148,8 @@ function PaginatedReservationResults({ businessDate, propertyId, query, register
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
-    { keys: 'Esc', label: 'Main menu' },
-  ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter])
+    ...(builderNavigation?.hints ?? [{ keys: 'Esc', label: 'Main menu' }]),
+  ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter, builderNavigation])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)
 
@@ -186,6 +192,8 @@ function PaginatedReservationResults({ businessDate, propertyId, query, register
 
   function handleListKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     if (navigation.handleKeyDown(event)) return
+    builderNavigation?.onKeyDown(event)
+    if (event.defaultPrevented) return
 
     switch (event.key) {
       case '/':
@@ -231,7 +239,9 @@ function PaginatedReservationResults({ businessDate, propertyId, query, register
 
   return (
     <div className="property-reservations">
-      <section className="property-reservation-results" aria-label="Reservation results" hidden={openReservationId !== null}>
+      <section className={builderNavigation ? 'property-reservation-results reservation-builder-results' : 'property-reservation-results'}
+        aria-label="Reservation results" hidden={openReservationId !== null}>
+        {builderNavigation && <h3 className="reservation-results-heading">4. Results</h3>}
         <div className="reservation-toolbar">
           <button type="button" aria-disabled={!canOpen} onClick={openSelectedReservation}>
             Open reservation

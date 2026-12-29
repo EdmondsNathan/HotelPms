@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import PropertyReservationResults from '../properties/property-reservation-results'
+import { isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { useWorkspaceSectionGrid } from '../workspace/use-workspace-section-grid'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import ReservationSearchDateEditor from './reservation-search-date-editor'
@@ -35,6 +36,9 @@ const editLabels = {
   dates: 'Edit dates',
   statuses: 'Edit statuses',
 } satisfies Record<SearchSection, string>
+
+const resultsHint = { keys: '4', label: 'Focus results' }
+const sectionNumberHints = sectionOrder.map((section, index) => ({ keys: String(index + 1), label: editLabels[section] }))
 
 function emptyDraft(): SearchDraft {
   return { StartDate: '', EndDate: '', DateFilter: 'StayOverlap', Statuses: [] }
@@ -76,6 +80,7 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
   const [showValidation, setShowValidation] = useState(false)
   const rootRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLElement>(null)
+  const resultsEntryRef = useRef<HTMLElement>(null)
   const statusRefs = useRef<Array<HTMLInputElement | null>>([])
   const restoreOverviewFocus = useRef(false)
   const focusAppliedResults = useRef(false)
@@ -97,6 +102,7 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     setApplyVersion(version => version + 1)
   }, [draft, valid])
   const registerResultsEntry = useCallback((element: HTMLElement | null) => {
+    resultsEntryRef.current = element
     registerWorkspaceEntry(element ?? rootRef.current)
     if (element && focusAppliedResults.current) {
       focusAppliedResults.current = false
@@ -135,6 +141,8 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
   const shortcuts = useMemo(() => {
     if (!editingSection) return [
       ...hints,
+      ...(applied ? [resultsHint] : []),
+      { keys: 'c', label: 'Clear query' },
       { keys: 'Ctrl+Enter', label: 'Apply search' },
       { keys: 'Esc', label: 'Main menu' },
     ]
@@ -149,16 +157,41 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
       ...(editingSection === 'statuses' ? [
         { keys: '1–5 / Space / Enter', label: 'Toggle status' },
         { keys: '↑ / ↓', label: 'Select status' },
+        { keys: 'c', label: 'Clear statuses' },
       ] : []),
       { keys: 'Ctrl+Enter', label: 'Save changes' },
       cancel,
     ]
-  }, [editingSection, hints])
+  }, [applied, editingSection, hints])
   useShortcuts(rootRef, shortcuts)
+
+  function handleDestinationKey(event: KeyboardEvent<HTMLElement>) {
+    if (editingSection || !isNavigationKeyEvent(event)) return
+    if (event.key === '4' && applied) {
+      event.preventDefault()
+      if (!event.repeat) resultsEntryRef.current?.focus()
+    }
+  }
+
+  const builderNavigation = {
+    onBack: () => {
+      if (editingSection) editorRef.current?.focus()
+      else focusSection(activeSection)
+    },
+    onKeyDown: (event: KeyboardEvent<HTMLTableElement>) => {
+      handleDestinationKey(event)
+      if (editingSection || !isNavigationKeyEvent(event)) return
+      const section = /^[1-3]$/.test(event.key) ? sectionOrder[Number(event.key) - 1] : undefined
+      if (!section) return
+      event.preventDefault()
+      if (!event.repeat) editSection(section)
+    },
+    hints: editingSection ? [] : [...sectionNumberHints, resultsHint],
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.shiftKey) return
-    if (applied && event.target instanceof Element && event.target.closest('.property-reservation-results')) return
+    if (applied && event.target instanceof Element && event.target.closest('.property-reservations')) return
     if (event.ctrlKey && event.key === 'Enter') {
       event.preventDefault()
       if (event.repeat || editingSection === 'presets') return
@@ -170,6 +203,11 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     if (editingSection === 'presets' && /^[1-9]$/.test(event.key) && Number(event.key) <= builderPresets.length) {
       event.preventDefault()
       if (!event.repeat) choosePreset(Number(event.key) - 1)
+      return
+    }
+    if (editingSection === 'statuses' && event.key === 'c') {
+      event.preventDefault()
+      if (!event.repeat) clearStatuses()
       return
     }
     if (editingSection === 'statuses' && /^[1-5]$/.test(event.key)) {
@@ -207,6 +245,15 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
       if (!event.repeat) closeEditor()
       return
     }
+    if (!editingSection && event.key === 'c' && isNavigationKeyEvent(event)) {
+      event.preventDefault()
+      if (!event.repeat) {
+        setDraft(emptyDraft())
+        setShowValidation(false)
+      }
+      return
+    }
+    handleDestinationKey(event)
     handleSectionKeyDown(event)
   }
 
@@ -223,6 +270,10 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
     setDraft(current => ({ ...current, ...dates, View: upcoming ? current.View : undefined }))
     setShowValidation(false)
     closeEditor()
+  }
+
+  function clearStatuses() {
+    setEditorDraft(current => ({ ...current, View: undefined, Statuses: [] }))
   }
 
   function toggleStatus(status: ReservationStatus) {
@@ -291,12 +342,14 @@ export default function AdvancedReservationSearch({ propertyId, businessDate, re
         {editingSection && editingSection !== 'dates' && <>
           {editingSection !== 'presets' && <button type="button" onClick={saveEditor}>Save changes</button>}
           <button type="button" onClick={closeEditor}>Cancel</button>
+          {editingSection === 'statuses' && <button type="button" onClick={clearStatuses}>Clear statuses</button>}
         </>}
         {!editingSection && <button type="button" onClick={applySearch}>Apply search</button>}
         {!editingSection && showValidation && <p role="alert">Enter a start and end date. The end date must be on or after the start date.</p>}
       </div>
       {applied && JSON.stringify(toQuery(draft)) !== JSON.stringify(applied) && <p role="status">Draft changes have not been applied.</p>}
-      {applied && <PropertyReservationResults key={`${JSON.stringify(applied)}-${applyVersion}`} propertyId={propertyId} query={applied} businessDate={businessDate} registerWorkspaceEntry={registerResultsEntry} />}
+      {applied && <PropertyReservationResults key={`${JSON.stringify(applied)}-${applyVersion}`} propertyId={propertyId} query={applied} businessDate={businessDate} registerWorkspaceEntry={registerResultsEntry}
+        builderNavigation={builderNavigation} />}
     </section>
   )
 }
