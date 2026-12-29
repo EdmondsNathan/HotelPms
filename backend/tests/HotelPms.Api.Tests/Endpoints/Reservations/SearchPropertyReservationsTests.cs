@@ -13,37 +13,34 @@ namespace HotelPms.Api.Tests.Endpoints.Reservations;
 [Collection("PostgreSQL integration tests")]
 public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
 {
-    private const string DateRange = "startDate=2026-12-10&endDate=2026-12-20";
+    private const string DateRange = "arrivalFrom=2026-12-10&arrivalThrough=2026-12-20";
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("&dateFilter=0")]
-    [InlineData("&dateFilter=StayOverlap")]
-    public async Task ReturnsOnlyOverlappingReservationsAtRequestedProperty(string filter)
+    [Fact]
+    public async Task ArrivalRangeReturnsOnlyMatchingReservationsAtRequestedProperty()
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
         var otherRoomType = CreateRoomType(new Property("Other Hotel", new DateOnly(2026, 12, 19), "America/Chicago"));
         var guest = CreateGuest();
         var startsOnEnd = CreateReservation(roomType, guest, 20, 22);
-        var overlaps = CreateReservation(roomType, guest, 12, 14);
+        var withinRange = CreateReservation(roomType, guest, 12, 14);
         var endsOnStart = CreateReservation(roomType, guest, 8, 10);
         await SaveAsync(
-            startsOnEnd, overlaps, endsOnStart,
+            startsOnEnd, withinRange, endsOnStart,
             CreateReservation(roomType, guest, 7, 9),
             CreateReservation(roomType, guest, 21, 22),
             CreateReservation(otherRoomType, guest, 12, 14));
 
         using var client = CreateClient();
-        using var response = await client.GetAsync(RequestPath(property.Id, DateRange + filter));
+        using var response = await client.GetAsync(RequestPath(property.Id, DateRange));
 
         var body = await AssertPageAsync(response, 1, 50, false,
-            endsOnStart.Id, overlaps.Id, startsOnEnd.Id);
+            withinRange.Id, startsOnEnd.Id);
         var item = body.GetProperty("items")[0];
         Assert.Equal(guest.Id, item.GetProperty("guestId").GetGuid());
         Assert.Equal(roomType.Id, item.GetProperty("roomTypeId").GetGuid());
-        Assert.Equal(endsOnStart.DateIn, item.GetProperty("dateIn").Deserialize<DateOnly>());
-        Assert.Equal(endsOnStart.DateOut, item.GetProperty("dateOut").Deserialize<DateOnly>());
+        Assert.Equal(withinRange.DateIn, item.GetProperty("dateIn").Deserialize<DateOnly>());
+        Assert.Equal(withinRange.DateOut, item.GetProperty("dateOut").Deserialize<DateOnly>());
         var rate = item.GetProperty("rates").EnumerateArray().First();
         Assert.Equal(125m, rate.GetProperty("money").GetProperty("amount").GetDecimal());
     }
@@ -60,10 +57,8 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
         await AssertPageAsync(response, 1, 50, false);
     }
 
-    [Theory]
-    [InlineData("1")]
-    [InlineData("DateIn")]
-    public async Task DateInFilter_IncludesBothBoundariesAndExcludesOverlapOnlyReservations(string filter)
+    [Fact]
+    public async Task ArrivalRange_IncludesBothBoundariesAndExcludesOtherArrivals()
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -75,15 +70,13 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             CreateReservation(roomType, guest, 21, 22));
 
         using var client = CreateClient();
-        using var response = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&dateFilter={filter}"));
+        using var response = await client.GetAsync(RequestPath(property.Id, DateRange));
 
         await AssertPageAsync(response, 1, 50, false, startsAtStart.Id, startsAtEnd.Id);
     }
 
-    [Theory]
-    [InlineData("2")]
-    [InlineData("DateOut")]
-    public async Task DateOutFilter_IncludesBothBoundariesAndExcludesOverlapOnlyReservations(string filter)
+    [Fact]
+    public async Task DepartureRange_IncludesBothBoundariesAndExcludesOtherDepartures()
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -96,17 +89,34 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             CreateReservation(roomType, guest, 21, 22));
 
         using var client = CreateClient();
-        using var response = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&dateFilter={filter}"));
+        using var response = await client.GetAsync(RequestPath(property.Id, "departureFrom=2026-12-10&departureThrough=2026-12-20"));
 
         await AssertPageAsync(response, 1, 50, false, leavesAtStart.Id, leavesAtEnd.Id);
     }
 
+    [Fact]
+    public async Task ExactDepartureDayWithInHouseStatus_ReturnsDueOutExactlyOnce()
+    {
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var roomType = CreateRoomType(property);
+        var guest = CreateGuest();
+        var dueOut = CreateReservation(roomType, guest, 17, 19, ReservationStatus.InHouse);
+        await SaveAsync(dueOut,
+            CreateReservation(roomType, guest, 18, 20, ReservationStatus.InHouse),
+            CreateReservation(roomType, guest, 17, 19, ReservationStatus.Upcoming));
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(RequestPath(property.Id,
+            "departureFrom=2026-12-19&departureThrough=2026-12-19&statuses=InHouse"));
+
+        await AssertPageAsync(response, 1, 50, false, dueOut.Id);
+    }
+
     [Theory]
-    [InlineData(1, ReservationStatus.Upcoming, "arrival")]
-    [InlineData(2, ReservationStatus.InHouse, "departure")]
-    [InlineData(0, ReservationStatus.InHouse, "departure,continuing,checkedInToday")]
-    public async Task BusinessDateFilters_ReturnTheDailyReservationLists(
-        int filter, ReservationStatus status, string expectedStays)
+    [InlineData("Today", "arrival,departure,continuing,checkedInToday")]
+    [InlineData("InHouse", "departure,continuing,checkedInToday")]
+    [InlineData("Upcoming", "futureArrival")]
+    public async Task NamedViews_ResolveAgainstThePropertyBusinessDate(string view, string expectedStays)
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -118,20 +128,25 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             ["continuing"] = CreateReservation(roomType, guest, 18, 21, ReservationStatus.InHouse),
             ["checkedInToday"] = CreateReservation(roomType, guest, 19, 22, ReservationStatus.InHouse),
         };
+        stays["futureArrival"] = CreateReservation(roomType, guest, 20, 21, ReservationStatus.Upcoming);
         await SaveAsync([.. stays.Values,
-            CreateReservation(roomType, guest, 20, 21, ReservationStatus.Upcoming),
             CreateReservation(roomType, guest, 16, 18, ReservationStatus.CheckedOut)]);
 
         using var client = CreateClient();
         using var response = await client.GetAsync(RequestPath(property.Id,
-            $"startDate=2026-12-19&endDate=2026-12-19&dateFilter={filter}&statuses={(int)status}"));
+            $"view={view}"));
 
-        var expectedIds = expectedStays.Split(',').Select(name => stays[name].Id).ToArray();
+        var expectedIds = expectedStays.Split(',')
+            .Select(name => stays[name])
+            .OrderBy(stay => stay.DateIn)
+            .ThenBy(stay => stay.Id)
+            .Select(stay => stay.Id)
+            .ToArray();
         await AssertPageAsync(response, 1, 50, false, expectedIds);
     }
 
     [Fact]
-    public async Task DateFilter_ComposesWithStatusesAndIsAppliedBeforePagination()
+    public async Task DateRangesComposeWithStatusesBeforePagination()
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -142,14 +157,18 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             CreateReservation(roomType, guest, 11, 12, ReservationStatus.Upcoming),
             upcoming,
             CreateReservation(roomType, guest, 14, 15, ReservationStatus.Cancelled),
+            CreateReservation(roomType, guest, 14, 18, ReservationStatus.Upcoming),
             inHouse,
             CreateReservation(roomType, guest, 15, 16, ReservationStatus.InHouse));
 
         using var client = CreateClient();
-        using var response = await client.GetAsync(RequestPath(property.Id,
-            "startDate=2026-12-12&endDate=2026-12-14&dateFilter=1&statuses=Upcoming&statuses=InHouse&pageSize=1"));
+        const string query = "arrivalFrom=2026-12-12&arrivalThrough=2026-12-14"
+            + "&departureFrom=2026-12-13&departureThrough=2026-12-15&statuses=Upcoming&statuses=InHouse&pageSize=1";
+        using var first = await client.GetAsync(RequestPath(property.Id, query));
+        using var second = await client.GetAsync(RequestPath(property.Id, query + "&page=2"));
 
-        await AssertPageAsync(response, 1, 1, true, upcoming.Id);
+        await AssertPageAsync(first, 1, 1, true, upcoming.Id);
+        await AssertPageAsync(second, 2, 1, false, inHouse.Id);
     }
 
     [Fact]
@@ -251,7 +270,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             CreateReservation(otherRoomType, CreateGuest("Desk", "121"), 10, 11));
 
         using var client = CreateClient();
-        var query = $"{DateRange}&dateFilter=DateIn&statuses=Upcoming&searchText=121&pageSize=1";
+        var query = $"{DateRange}&statuses=Upcoming&searchText=121&pageSize=1";
         using var first = await client.GetAsync(RequestPath(property.Id, query));
         using var second = await client.GetAsync(RequestPath(property.Id, $"{query}&page=2"));
 
@@ -362,7 +381,7 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("startDate=2026-12-20&endDate=2026-12-10", "endDate")]
+    [InlineData("arrivalFrom=2026-12-20&arrivalThrough=2026-12-10", "")]
     [InlineData(DateRange + "&page=0", "page")]
     [InlineData(DateRange + "&pageSize=0", "pageSize")]
     [InlineData(DateRange + "&pageSize=101", "pageSize")]
@@ -378,9 +397,11 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData(DateRange + "&dateFilter=invalid")]
-    [InlineData(DateRange + "&dateFilter=3")]
-    public async Task InvalidDateFilter_ReturnsBadRequest(string query)
+    [InlineData("view=Unknown")]
+    [InlineData("view=Today&statuses=Upcoming")]
+    [InlineData("view=Today&arrivalFrom=2026-12-10&arrivalThrough=2026-12-20")]
+    [InlineData("view=Upcoming&departureFrom=2026-12-10&departureThrough=2026-12-20")]
+    public async Task InvalidNamedViewFilters_ReturnBadRequest(string query)
     {
         using var client = CreateClient();
         using var response = await client.GetAsync(RequestPath(Guid.CreateVersion7(), query));
@@ -389,10 +410,11 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     }
 
     [Theory]
-    [InlineData("endDate=2026-12-20")]
-    [InlineData("startDate=2026-12-10")]
-    [InlineData("startDate=invalid&endDate=2026-12-20")]
-    [InlineData("startDate=2026-12-10&endDate=invalid")]
+    [InlineData("")]
+    [InlineData("arrivalFrom=2026-12-10")]
+    [InlineData("arrivalThrough=2026-12-20")]
+    [InlineData("arrivalFrom=invalid&arrivalThrough=2026-12-20")]
+    [InlineData("arrivalFrom=2026-12-10&arrivalThrough=invalid")]
     public async Task MissingOrMalformedDate_ReturnsBadRequest(string query)
     {
         using var client = CreateClient();
