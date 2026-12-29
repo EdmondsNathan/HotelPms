@@ -23,8 +23,9 @@ Menus consist of a heading and ordered items. Each item has a label and a destin
 | --- | --- |
 | `1`–`9` | Immediately select the corresponding numbered option. |
 | `Up` / `Down` or `k` / `j` | Move the highlight, wrapping at the ends. |
-| `Enter` / `Right` / `l` | Activate the highlighted item. |
-| `Escape` / `Left` / `h` | Close the current submenu and restore the parent selection. |
+| `Enter` | Activate the highlighted item. |
+| `Right` or `l` | Open the highlighted submenu when there is one. |
+| `Escape` / `Left` or `h` | Close the current submenu and restore the parent selection. |
 | `F2` | Resume the workspace when a screen is open. |
 | `Tab` / `Shift+Tab` | Move between focusable groups and controls using normal keyboard navigation. |
 
@@ -48,7 +49,7 @@ Selecting a destination collapses the submenus and opens a fresh workspace scree
 - Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change, except for Vim arrow-key aliases (`h`, `j`, `k`, `l`), which use the existing arrow-key hints. Shortcut implementations are complete when their behavior and displayed hints agree.
 - The component that owns the keyboard interaction must declare its hints using `useShortcuts(ref, shortcuts)` from [`shortcut-context.ts`](../src/features/status-bar/shortcut-context.ts). Attach the ref to the element containing the relevant focusable controls.
 - Derive the hints from the same interaction state that governs keyboard handling. Update them when the available actions or their meanings change, including changes between browsing, searching, editing, and dialogs.
-- The closest registered region containing keyboard focus determines the local hints. The app shell adds the shared F2 hint, **Switch to menu** from the workspace or **Resume workspace** from the menu when a workspace exists. A screen with a local shortcut scope includes any applicable workspace fallback, such as Escape or Left to reach the menu.
+- The closest registered region containing keyboard focus determines the local hints. The app shell adds the shared F2 hint, **Switch to menu** from the workspace or **Resume workspace** from the menu when a workspace exists. A screen with a local shortcut scope includes any applicable workspace fallback, such as Escape to reach the menu.
 - Advertise implemented shortcuts that are available in the current context. Use concise action labels and group equivalent keys, such as `↑ / ↓` for navigation.
 - Keep the status bar visible across the full application width, align its content with the application padding, and preserve keyboard focus when it is clicked.
 - When verifying keyboard changes, check the displayed hints during focus transfers, state transitions, and return to the previous context.
@@ -57,7 +58,11 @@ Selecting a destination collapses the submenus and opens a fresh workspace scree
 
 F2 switches focus between the menu and workspace. It preserves the current screen, selection, and any draft. The menu resumes at its current selection and the workspace resumes at its last usable control. A dialog or popup can consume Escape to dismiss itself and restore prior focus. Selecting a menu destination is a separate action that starts a fresh workspace and respects the active screen's unsaved-change guard.
 
-Use Escape, Left, or `h` to go back and Right, Enter, or `l` to open the current selection. A nested screen handles Back first and restores the focus that opened it. On a top-level workspace screen, Back returns focus to the main menu. Use `createHorizontalNavigation` with the local Back or Open callback and register its hints through `useShortcuts`. A screen can omit either action. When a field uses Left for native editing or selection, use Escape to go back within the workspace. Return focus to the originating control and follow the current context’s back behavior, such as leaving a filter or confirming that editor changes can be discarded.
+Use arrows to move within the active menu, list, or grid. Enter activates the focused control or selection. Escape goes back or cancels the active interaction. Native controls retain their editing and activation behavior.
+
+Use `createScreenNavigation` for contextual Back and Activate actions and register its hints through `useShortcuts`. A screen can omit either action. The innermost interaction handles Escape first and restores the originating focus. At the top level of the workspace, Escape returns focus to the main menu.
+
+In a grid, Left and Right move within the rendered row. Up and Down move to the closest item horizontally in the adjacent rendered row. At an edge, focus stays on the current item. Apply these rules when a responsive layout wraps or stacks.
 
 ## Tables and forms
 
@@ -79,12 +84,12 @@ Check-ins, Checkouts, and In House share a paginated results list. The filter se
 | Results | `c` | Clear the filter, return to page one, and keep focus in the list. |
 | Filter | Enter | Return to the results and highlight the first match when available. |
 | Filter | Escape | Return focus to the results, preserving the filter text. |
-| Results | Right / `l` / Enter | Open the highlighted reservation. |
-| Results | Escape / Left / `h` | Focus the main menu. |
-| Reservation details | Up / Down or `k` / `j` | Move up or down the vertical stack of Stay, Guest, and Nightly rates, stopping at the ends. |
-| Reservation details | Right / `l` / Enter | Edit the focused section. |
+| Results | Enter | Open the highlighted reservation. |
+| Results | Escape | Focus the main menu. |
+| Reservation details | Arrow keys or `h` / `j` / `k` / `l` | Move between Stay, Guest, and Nightly rates according to the rendered layout. |
+| Reservation details | Enter | Edit the focused section. |
 | Reservation details | `1` / `2` / `3` | Open the corresponding section’s edit action directly. |
-| Reservation details | Escape / Left / `h` | Return to the originating list and restore the highlighted row. |
+| Reservation details | Escape | Return to the originating list and restore the highlighted row. |
 
 The list is one tab stop. Click a row to highlight it and focus the list. Double-click a row to open it. Previous, Next, and Refresh also work as ordinary buttons. If a refreshed page is empty, Refresh moves backward to the nearest page with matches or stops at page one. Clear filter empties the field, returns to page one, and focuses the field.
 
@@ -94,7 +99,7 @@ The following are working proposals for discussion. They describe intended conve
 
 | Context | Proposed controls |
 | --- | --- |
-| Room and guest lists | Right or Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
+| Room and guest lists | Enter opens the record, Home/End jump to the first/last row, Page Up/Page Down change pages, `/` focuses search. |
 | Forms | Tab/Shift+Tab navigate controls, Space toggles checkboxes, Cancel exits editing or requests confirmation when changes are unsaved. |
 | Modal dialogs | Tab/Shift+Tab navigate within the dialog, Enter activates the focused control, Escape dismisses where appropriate. |
 

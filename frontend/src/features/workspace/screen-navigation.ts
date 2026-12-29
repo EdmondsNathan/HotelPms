@@ -1,5 +1,4 @@
 import type { KeyboardEvent } from 'react'
-import { normalizeNavigationKey } from '../../normalize-navigation-key'
 import type { ShortcutHint } from '../status-bar/shortcut-context'
 
 type NavigationAction = {
@@ -15,20 +14,20 @@ export function isNavigationKeyEvent(event: KeyboardEvent<HTMLElement>) {
     ))
 }
 
-export function createHorizontalNavigation({
-  left, right,
-}: { left?: NavigationAction | undefined; right?: NavigationAction | undefined }) {
+export function createScreenNavigation({
+  back, activate,
+}: { back?: NavigationAction | undefined; activate?: NavigationAction | undefined }) {
   const hints: ShortcutHint[] = []
-  if (left) hints.push({ keys: 'Esc / ←', label: left.label })
-  if (right) hints.push({ keys: '→ / Enter', label: right.label })
+  if (back) hints.push({ keys: 'Esc', label: back.label })
+  if (activate) hints.push({ keys: 'Enter', label: activate.label })
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!isNavigationKeyEvent(event)) return false
-    const key = normalizeNavigationKey(event.key)
+    const { key } = event
     if (key === 'Enter' && event.target instanceof Element && event.target.closest('button, a[href]')) return false
 
-    const action = key === 'ArrowLeft' || key === 'Escape' ? left
-      : key === 'ArrowRight' || key === 'Enter' ? right
+    const action = key === 'Escape' ? back
+      : key === 'Enter' ? activate
       : undefined
     if (!action) return false
 

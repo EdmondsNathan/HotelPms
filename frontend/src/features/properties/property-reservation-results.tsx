@@ -6,7 +6,7 @@ import {
 } from '../../api/properties/search-property-reservations'
 import ReservationDetails from '../reservations/reservation-details'
 import ReservationTable from '../reservations/reservation-table'
-import { createHorizontalNavigation } from '../workspace/horizontal-navigation'
+import { createScreenNavigation } from '../workspace/screen-navigation'
 import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
 import './property-reservation-results.css'
 
@@ -126,8 +126,8 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
     if (selectedReservationId) openReservation(selectedReservationId)
   }, [openReservation, selectedReservationId])
 
-  const navigation = useMemo(() => createHorizontalNavigation({
-    right: canOpen ? { label: 'Open reservation', run: openSelectedReservation } : undefined,
+  const navigation = useMemo(() => createScreenNavigation({
+    activate: canOpen ? { label: 'Open reservation', run: openSelectedReservation } : undefined,
   }), [canOpen, openSelectedReservation])
 
   const listShortcuts = useMemo<ShortcutHint[]>(() => [
@@ -141,7 +141,7 @@ function PaginatedReservationResults({ propertyId, query, registerWorkspaceEntry
     ...(canRefresh ? [{ keys: 'r', label: 'Refresh' }] : []),
     { keys: '/', label: 'Filter' },
     ...(hasFilter ? [{ keys: 'c', label: 'Clear filter' }] : []),
-    { keys: 'Esc / ←', label: 'Main menu' },
+    { keys: 'Esc', label: 'Main menu' },
   ], [reservations.length, navigation, canGoNext, canGoPrevious, canRefresh, hasFilter])
   useShortcuts(listRef, listShortcuts)
   useShortcuts(filterRef, filterShortcuts)

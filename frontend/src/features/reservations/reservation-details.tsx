@@ -3,7 +3,7 @@ import { normalizeNavigationKey } from '../../normalize-navigation-key'
 import { ErrorKind } from '../../api/api-error'
 import { getReservation, type GetReservationResult } from '../../api/reservations/get-reservation'
 import GuestEditor from '../guests/guest-editor'
-import { createHorizontalNavigation, isNavigationKeyEvent } from '../workspace/horizontal-navigation'
+import { createScreenNavigation, isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { useShortcuts } from '../status-bar/shortcut-context'
 import ReservationStayEditor from './reservation-stay-editor'
 import { getReservationStatusLabel } from './reservation-status'
@@ -19,7 +19,7 @@ const editLabels = {
 } satisfies Record<DetailSection, string>
 
 const detailShortcuts = [
-  { keys: '↑ / ↓', label: 'Select section' },
+  { keys: '↑ / ↓ / ← / →', label: 'Select section' },
   ...sectionOrder.map((section, index) => ({ keys: String(index + 1), label: editLabels[section] })),
 ]
 
@@ -65,9 +65,9 @@ export default function ReservationDetails({
     rates: { label: editLabels.rates, run: () => setEditorNotice('Nightly rate editing is coming later.') },
   }), [])
   const canNavigateSections = !editing && reservation !== null
-  const navigation = useMemo(() => createHorizontalNavigation({
-    left: editing ? undefined : { label: 'Back to results', run: onBack },
-    right: canNavigateSections ? editActions[activeSection] : undefined,
+  const navigation = useMemo(() => createScreenNavigation({
+    back: editing ? undefined : { label: 'Back to results', run: onBack },
+    activate: canNavigateSections ? editActions[activeSection] : undefined,
   }), [activeSection, canNavigateSections, editActions, editing, onBack])
   const shortcuts = useMemo(() => [
     ...navigation.hints,
@@ -125,6 +125,26 @@ export default function ReservationDetails({
     sectionHeadings.current[section]?.focus()
   }
 
+  function findSectionNeighbor(horizontal: boolean, direction: number) {
+    const cards = sectionOrder.flatMap(section => {
+      const rect = sectionHeadings.current[section]?.closest('section')?.getBoundingClientRect()
+      return rect ? [{ section, top: rect.top, center: rect.left + rect.width / 2 }] : []
+    })
+    const current = cards.find(card => card.section === activeSection)
+    if (!current) return
+
+    if (horizontal) {
+      return cards
+        .filter(card => card.top === current.top && (card.center - current.center) * direction > 0)
+        .sort((a, b) => (a.center - b.center) * direction)[0]?.section
+    }
+
+    return cards
+      .filter(card => (card.top - current.top) * direction > 0)
+      .sort((a, b) => (a.top - b.top) * direction
+        || Math.abs(a.center - current.center) - Math.abs(b.center - current.center))[0]?.section
+  }
+
   function sectionProps(section: DetailSection) {
     return {
       'data-active': activeSection === section ? '' : undefined,
@@ -143,10 +163,11 @@ export default function ReservationDetails({
     if (!canNavigateSections || !isNavigationKeyEvent(event)) return
 
     const key = normalizeNavigationKey(event.key)
-    if (key === 'ArrowUp' || key === 'ArrowDown') {
+    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight'
+    if (horizontal || key === 'ArrowUp' || key === 'ArrowDown') {
       event.preventDefault()
-      const direction = key === 'ArrowUp' ? -1 : 1
-      const next = sectionOrder[sectionOrder.indexOf(activeSection) + direction]
+      const direction = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
+      const next = findSectionNeighbor(horizontal, direction)
       if (next) focusSection(next)
       return
     }

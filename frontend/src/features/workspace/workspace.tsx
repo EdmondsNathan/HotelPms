@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, type KeyboardEvent, type ReactEl
 import type { PropertyResponse } from '../../api/properties/property-response'
 import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
 import type { Screen } from '../main-menu/main-menu'
-import { createHorizontalNavigation } from './horizontal-navigation'
+import { createScreenNavigation } from './screen-navigation'
 import PropertyReservationResults from '../properties/property-reservation-results'
 import { useShortcuts } from '../status-bar/shortcut-context'
 
@@ -36,8 +36,8 @@ const dailyReservationFilters = {
 } satisfies Record<string, Pick<PropertyReservationsQuery, 'Statuses' | 'DateFilter'>>
 
 export default function Workspace({ activeScreen, property, workspaceRef, entryRef, onBack }: WorkspaceProps) {
-  const navigation = useMemo(() => createHorizontalNavigation({
-    left: { label: 'Main menu', run: onBack },
+  const navigation = useMemo(() => createScreenNavigation({
+    back: { label: 'Main menu', run: onBack },
   }), [onBack])
   useShortcuts(workspaceRef, navigation.hints)
 

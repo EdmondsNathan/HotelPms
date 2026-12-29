@@ -1,7 +1,7 @@
 import { useId, type KeyboardEvent, type RefCallback } from 'react'
 import type { components } from '../../api/schema.generated'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
-import { isNavigationKeyEvent } from '../workspace/horizontal-navigation'
+import { isNavigationKeyEvent } from '../workspace/screen-navigation'
 import { getReservationStatusLabel } from './reservation-status'
 import './reservation-table.css'
 
