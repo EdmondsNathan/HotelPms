@@ -233,20 +233,32 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         }
     }
 
-    [Fact]
-    public async Task OvernightCheckoutLeavesCapacityForAnotherArrival()
+    [Theory]
+    [InlineData(false, 0, HttpStatusCode.Created)]
+    [InlineData(true, 0, HttpStatusCode.Conflict)]
+    [InlineData(true, 1, HttpStatusCode.Conflict)]
+    public async Task BookingCapacity_UsesOccupiedDatesAtAndAfterArrival(
+        bool existingStayIsDayUse, int existingCheckoutOffset, HttpStatusCode expected)
     {
         var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
-        var arrival = new DateOnly(2026, 12, 3);
-        var checkout = arrival.AddDays(1);
+        var requestedArrival = new DateOnly(2026, 12, 4);
+        var existingCheckout = requestedArrival.AddDays(existingCheckoutOffset);
+        var existingArrival = existingStayIsDayUse ? existingCheckout : existingCheckout.AddDays(-1);
+        var requestedCheckout = requestedArrival.AddDays(2);
         using var client = CreateClient();
 
         using var first = await client.PostAsJsonAsync("/reservations",
-            new { guestId, roomTypeId, dateIn = arrival, dateOut = checkout });
+            new { guestId, roomTypeId, dateIn = existingArrival, dateOut = existingCheckout });
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
         using var second = await client.PostAsJsonAsync("/reservations",
-            new { guestId, roomTypeId, dateIn = checkout, dateOut = checkout });
-        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+            new { guestId, roomTypeId, dateIn = requestedArrival, dateOut = requestedCheckout });
+        Assert.Equal(expected, second.StatusCode);
+        if (expected == HttpStatusCode.Conflict)
+        {
+            var body = await second.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("room_type_unavailable", body.GetProperty("code").GetString());
+        }
     }
 
     private async Task<(Guid GuestId, Guid RoomTypeId)> SeedReservationReferencesAsync(

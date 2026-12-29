@@ -30,6 +30,10 @@ public sealed class ReservationInventory(HotelPmsDbContext dbContext) : IReserva
                    ON reservation."RoomTypeId" = {roomTypeId}
                   AND reservation."Id" IS DISTINCT FROM {excludedReservationId}::uuid
                   AND reservation."ReservationStatus" = ANY ({statuses})
+                  AND reservation."DateIn" <= {lastOccupiedDate}::date
+                  AND (reservation."DateOut" > {firstOccupiedDate}::date
+                       OR (reservation."DateIn" = reservation."DateOut"
+                           AND reservation."DateIn" = {firstOccupiedDate}::date))
                   AND reservation."DateIn" <= {firstOccupiedDate}::date + days.offset_days
                   AND (reservation."DateOut" > {firstOccupiedDate}::date + days.offset_days
                        OR (reservation."DateIn" = reservation."DateOut"
