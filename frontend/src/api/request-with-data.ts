@@ -1,5 +1,5 @@
 import { Err, Ok, type Result } from '../types/result'
-import { ErrorKind, type ApiErrorOf } from './api-error'
+import { ErrorKind, readApiProblem, type ApiErrorOf } from './api-error'
 
 export type RequestWithDataError = ApiErrorOf<
   typeof ErrorKind.RequestFailed | typeof ErrorKind.Http | typeof ErrorKind.EmptyResponse
@@ -21,7 +21,8 @@ export async function requestWithData<T>(
   const { data, error, response } = result
 
   if (!response.ok) {
-    return Err({ kind: ErrorKind.Http, status: response.status, ...(error === undefined ? {} : { details: error }) })
+    const problem = readApiProblem(error)
+    return Err({ kind: ErrorKind.Http, status: response.status, ...(problem ? { problem } : {}) })
   }
 
   if (data === undefined) {

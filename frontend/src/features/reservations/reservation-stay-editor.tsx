@@ -55,7 +55,8 @@ export default function ReservationStayEditor({
   const status = reservation.reservationStatus
   const typeChanged = roomTypeId !== reservation.roomTypeId
   const showRoom = (status !== 'Cancelled' && status !== 'NoShow') || Boolean(reservation.roomId)
-  const needsRoom = status === 'InHouse' || (status !== 'Upcoming' && Boolean(reservation.roomId))
+  const needsRoom = status === 'InHouse' || status === 'CheckedOut'
+    || (status !== 'Upcoming' && Boolean(reservation.roomId))
   const rooms = options?.rooms.filter(room => room.roomTypeId === roomTypeId) ?? []
   const dirty = dateIn !== reservation.dateIn || dateOut !== reservation.dateOut
     || typeChanged || roomId !== (reservation.roomId ?? '')
@@ -108,6 +109,7 @@ export default function ReservationStayEditor({
     if (dateOut !== reservation.dateOut) changes.dateOut = dateOut
     if (typeChanged) changes.roomTypeId = roomTypeId
     if (roomId && (typeChanged || roomId !== reservation.roomId)) changes.roomId = roomId
+    if (!roomId && !typeChanged && reservation.roomId) changes.roomId = null
 
     savingRef.current = true
     setSaving(true)
@@ -142,7 +144,7 @@ export default function ReservationStayEditor({
           <label>Room
             <select disabled={!options} required={needsRoom} value={roomId}
               onChange={event => setRoomId(event.target.value)}>
-              {(!roomId || typeChanged || !reservation.roomId) && (
+              {(!needsRoom || !roomId) && (
                 <option value="" disabled={needsRoom}>{needsRoom ? 'Choose a matching room' : 'Unassigned'}</option>
               )}
               {roomId && !rooms.some(room => room.id === roomId) && (
@@ -176,15 +178,16 @@ export default function ReservationStayEditor({
 
 function saveErrorMessage(error: UpdateReservationError): string {
   if (error.kind !== ErrorKind.Http) return 'Could not save the reservation. Try again.'
-  const details = error.details
-  if (details && typeof details === 'object') {
-    if ('message' in details && typeof details.message === 'string') return details.message
-    if ('errors' in details && details.errors && typeof details.errors === 'object') {
-      const messages = Object.values(details.errors).flat().filter(message => typeof message === 'string')
-      if (messages.length > 0) return messages.join(' ')
-    }
+  const problem = error.problem
+  switch (problem?.code) {
+    case 'room_type_unavailable': return 'The room type is unavailable for the requested dates.'
+    case 'room_unavailable': return 'The room is unavailable for the requested dates.'
+    case 'room_type_not_found': return 'The selected room type could not be found.'
+    case 'reservation_not_found': return 'Reservation not found.'
   }
-  if (error.status === 404) return 'Reservation not found.'
+  const validation = Object.values(problem?.errors ?? {}).flat()
+  if (validation.length > 0) return validation.join(' ')
+  if (problem?.detail) return problem.detail
   if (error.status === 409) return 'The requested stay conflicts with another reservation.'
   return 'Could not save the reservation. Check the stay details and try again.'
 }
