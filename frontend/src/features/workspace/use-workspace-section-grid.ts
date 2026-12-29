@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { normalizeNavigationKey } from '../../normalize-navigation-key'
+import { findGridNeighbor } from './grid-neighbor'
 import { isNavigationKeyEvent } from './screen-navigation'
 
 export function useWorkspaceSectionGrid<Section extends string>({
@@ -55,26 +56,6 @@ export function useWorkspaceSectionGrid<Section extends string>({
     }
   }
 
-  function findSectionNeighbor(horizontal: boolean, direction: number) {
-    const cards = order.flatMap(section => {
-      const rect = targets.current.get(section)?.closest('section')?.getBoundingClientRect()
-      return rect ? [{ section, top: rect.top, center: rect.left + rect.width / 2 }] : []
-    })
-    const current = cards.find(card => card.section === activeSection)
-    if (!current) return
-
-    if (horizontal) {
-      return cards
-        .filter(card => card.top === current.top && (card.center - current.center) * direction > 0)
-        .sort((a, b) => (a.center - b.center) * direction)[0]?.section
-    }
-
-    return cards
-      .filter(card => (card.top - current.top) * direction > 0)
-      .sort((a, b) => (a.top - b.top) * direction
-        || Math.abs(a.center - current.center) - Math.abs(b.center - current.center))[0]?.section
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!enabled || !isNavigationKeyEvent(event)) return
     if (!(event.target instanceof Element)
@@ -91,7 +72,13 @@ export function useWorkspaceSectionGrid<Section extends string>({
     if (horizontal || key === 'ArrowUp' || key === 'ArrowDown') {
       event.preventDefault()
       const direction = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1
-      const next = findSectionNeighbor(horizontal, direction)
+      const next = findGridNeighbor({
+        items: order,
+        active: activeSection,
+        horizontal,
+        direction,
+        getBounds: section => targets.current.get(section)?.closest('section')?.getBoundingClientRect(),
+      })
       if (next) focusSection(next)
       return
     }
