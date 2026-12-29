@@ -3,9 +3,9 @@ import { ErrorKind, type ApiErrorOf } from '../../api/api-error'
 import { getGuest, updateGuest, type GuestResponse, type UpdateGuestChanges } from '../../api/guests/guest-details'
 import type { RequestWithDataError } from '../../api/request-with-data'
 import { emptyShortcuts, useShortcuts } from '../status-bar/shortcut-context'
+import { cancelShortcuts, handleEditorCancelShortcut } from '../workspace/editor-cancel-shortcut'
 import { WorkspaceLeaveGuard } from '../workspace/workspace-leave-guard'
 
-const cancelShortcuts = [{ keys: 'Ctrl+.', label: 'Cancel edit' }]
 const editorShortcuts = [{ keys: 'Ctrl+Enter', label: 'Save guest' }, ...cancelShortcuts]
 const nameFields = [
   { key: 'firstName', label: 'First name' },
@@ -52,12 +52,7 @@ export default function GuestEditor({ guestId, onCancel, onSaved }: GuestEditorP
   if (result?.ok) return <GuestForm guest={result.value} onCancel={onCancel} onSaved={onSaved} />
 
   return (
-    <div ref={pendingRef} onKeyDown={event => {
-      if (isEditorShortcut(event) && event.key === '.') {
-        event.preventDefault()
-        if (!event.repeat) onCancel()
-      }
-    }}>
+    <div ref={pendingRef} onKeyDown={event => handleEditorCancelShortcut(event, onCancel)}>
       {result === undefined ? <p role="status">Loading guest…</p> : (
         <div>
           <p role="alert">{httpError(result.error)?.problem?.code === 'guest_not_found'
@@ -68,7 +63,7 @@ export default function GuestEditor({ guestId, onCancel, onSaved }: GuestEditorP
           }}>Retry</button>
         </div>
       )}
-      <button type="button" ref={cancelRef} onClick={onCancel} aria-keyshortcuts="Control+.">Cancel</button>
+      <button type="button" ref={cancelRef} onClick={onCancel} aria-keyshortcuts="Escape">Cancel</button>
     </div>
   )
 }
@@ -132,11 +127,8 @@ function GuestForm({ guest, onCancel, onSaved }: GuestFormProps) {
 
   return (
     <form ref={formRef} onSubmit={save} onKeyDown={event => {
-      if (!isEditorShortcut(event)) return
-      if (event.key === '.') {
-        event.preventDefault()
-        if (!event.repeat) cancel()
-      } else if (event.key === 'Enter') {
+      if (handleEditorCancelShortcut(event, cancel)) return
+      if (isEditorShortcut(event) && event.key === 'Enter') {
         event.preventDefault()
         if (!event.repeat && dirty && !savingRef.current) event.currentTarget.requestSubmit()
       }
@@ -147,7 +139,7 @@ function GuestForm({ guest, onCancel, onSaved }: GuestFormProps) {
         {addressFields.map(({ key, label }) => field(key, label, `contactInfo.address.${key}`))}
         <div className="reservation-edit-actions">
           <button type="submit" disabled={!dirty}>{saving ? 'Saving…' : 'Save guest'}</button>
-          <button type="button" onClick={cancel} aria-keyshortcuts="Control+.">Cancel</button>
+          <button type="button" onClick={cancel} aria-keyshortcuts="Escape">Cancel</button>
         </div>
       </fieldset>
       {error && <p role="alert">{Object.values(validation ?? {}).flat().join(' ')

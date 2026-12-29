@@ -48,22 +48,22 @@ Selecting a destination collapses the submenus and opens a fresh workspace scree
 - Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change, except for Vim arrow-key aliases (`h`, `j`, `k`, `l`), which use the existing arrow-key hints. Shortcut implementations are complete when their behavior and displayed hints agree.
 - The component that owns the keyboard interaction must declare its hints using `useShortcuts(ref, shortcuts)` from [`shortcut-context.ts`](../src/features/status-bar/shortcut-context.ts). Attach the ref to the element containing the relevant focusable controls.
 - Derive the hints from the same interaction state that governs keyboard handling. Update them when the available actions or their meanings change, including changes between browsing, searching, editing, and dialogs.
-- The closest registered region containing keyboard focus determines the local hints. The app shell adds the shared Escape hint, **Main menu** from the workspace or **Resume workspace** from the menu when a workspace exists. A screen with a local shortcut scope includes any applicable workspace fallback, such as Left to reach the menu.
+- The closest registered region containing keyboard focus determines the local hints. The app shell adds the shared Escape hint, **Main menu** from the workspace or **Resume workspace** from the menu when a workspace exists. A local Escape hint takes precedence over the shell hint. A screen with a local shortcut scope includes any applicable workspace fallback, such as Left to reach the menu.
 - Advertise implemented shortcuts that are available in the current context. Use concise action labels and group equivalent keys, such as `↑ / ↓` for navigation.
 - Keep the status bar visible across the full application width, align its content with the application padding, and preserve keyboard focus when it is clicked.
 - When verifying keyboard changes, check the displayed hints during focus transfers, state transitions, and return to the previous context.
 
 ## Menu and workspace navigation
 
-Escape switches focus between the menu and workspace. It preserves the current screen, selection, and any draft. The menu resumes at its current selection and the workspace resumes at its last usable control. A dialog or popup can consume Escape to dismiss itself and restore prior focus. Selecting a menu destination is a separate action that starts a fresh workspace and respects the active screen's unsaved-change guard.
+When the focused control has no local Escape action, Escape switches focus between the menu and workspace. It preserves the current screen, selection, and any draft. The menu resumes at its current selection and the workspace resumes at its last usable control. A dialog or popup can consume Escape to dismiss itself and restore prior focus. Selecting a menu destination is a separate action that starts a fresh workspace and respects the active screen's unsaved-change guard.
 
-Use Left or `h` to go back and Right or `l` to open the current selection. A nested screen handles Left first and restores the focus that opened it. On a top-level workspace screen, Left returns focus to the main menu. Use `createHorizontalNavigation` with the local Back or Open callback and register its hints through `useShortcuts`. A screen can omit either action. Forms and editable controls keep their native cursor and selection behavior. Use **Cancel** or the form’s advertised cancel shortcut to leave an editor.
+Use Left or `h` to go back and Right, Enter, or `l` to open the current selection. A nested screen handles Left first and restores the focus that opened it. On a top-level workspace screen, Left returns focus to the main menu. Use `createHorizontalNavigation` with the local Back or Open callback and register its hints through `useShortcuts`. A screen can omit either action. When a field uses Left for native editing or selection, use Escape to go back within the workspace. Return focus to the originating control and follow the current context’s back behavior, such as leaving a filter or confirming that editor changes can be discarded.
 
 ## Tables and forms
 
 - Use Up/Down to move between rows in interactive lists and tables, stopping at the first and last rows. Tables often have ordered or paginated data, so stopping at the boundaries preserves the user's position. Short menus retain wrapping behavior.
 - Use `Ctrl+Enter` as the application-wide shortcut for submitting the active form, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
-- Use `Ctrl+.` to cancel an edit from within the stay form. It uses the same discard confirmation and focus restoration as **Cancel**. Escape switches to the menu with the draft intact.
+- Use Escape to cancel the stay or guest editor. It uses the same discard confirmation and focus restoration as **Cancel**.
 
 ## Reservation results
 
@@ -78,10 +78,11 @@ Check-ins, Checkouts, and In House share a paginated results list. The filter se
 | Results | `/` | Focus the filter and select the current text. |
 | Results | `c` | Clear the filter, return to page one, and keep focus in the list. |
 | Filter | Enter | Return to the results and highlight the first match when available. |
+| Filter | Escape | Return focus to the results, preserving the filter text and current selection. |
 | Results | Right / `l` / Enter | Open the highlighted reservation. |
 | Results | Left / `h` | Focus the main menu. |
 | Reservation details | Up / Down or `k` / `j` | Focus Stay, Guest, or Nightly rates, stopping at the ends. |
-| Reservation details | Right / `l` | Edit the focused section. |
+| Reservation details | Right / `l` / Enter | Edit the focused section. |
 | Reservation details | `1` / `2` / `3` | Open the corresponding section’s edit action directly. |
 | Reservation details | Left / `h` | Return to the originating list and restore the highlighted row. |
 

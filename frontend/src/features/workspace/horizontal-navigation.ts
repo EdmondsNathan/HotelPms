@@ -16,17 +16,19 @@ export function isNavigationKeyEvent(event: KeyboardEvent<HTMLElement>) {
 }
 
 export function createHorizontalNavigation({
-  left, right, enter = false,
-}: { left?: NavigationAction | undefined; right?: NavigationAction | undefined; enter?: boolean }) {
+  left, right,
+}: { left?: NavigationAction | undefined; right?: NavigationAction | undefined }) {
   const hints: ShortcutHint[] = []
   if (left) hints.push({ keys: '←', label: left.label })
-  if (right) hints.push({ keys: enter ? '→ / Enter' : '→', label: right.label })
+  if (right) hints.push({ keys: '→ / Enter', label: right.label })
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!isNavigationKeyEvent(event)) return false
     const key = normalizeNavigationKey(event.key)
+    if (key === 'Enter' && event.target instanceof Element && event.target.closest('button, a[href]')) return false
+
     const action = key === 'ArrowLeft' ? left
-      : key === 'ArrowRight' || (enter && key === 'Enter') ? right
+      : key === 'ArrowRight' || key === 'Enter' ? right
       : undefined
     if (!action) return false
 

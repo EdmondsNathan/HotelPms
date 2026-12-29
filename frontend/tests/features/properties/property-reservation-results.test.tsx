@@ -485,30 +485,30 @@ it('navigates between menu, rows, and reservation details with arrows and their 
   expect(searchReservations).toHaveBeenCalledTimes(1)
 })
 
-it('preserves a stay draft and a filter field across Escape round trips', async () => {
+it('returns from the filter to the results before Escape switches to the menu', async () => {
   const user = userEvent.setup()
   searchReservations.mockResolvedValue(reservationPage(1, [reservation]))
   vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
-  vi.mocked(getPropertyRoomOptions).mockResolvedValue({ roomTypes: [], rooms: [] })
-  const confirm = vi.spyOn(window, 'confirm')
 
-  const details = await openCheckInsInApp(user)
-  await within(details).findByRole('button', { name: 'Edit stay' })
-  await user.keyboard('1')
-  const departure = screen.getByLabelText<HTMLInputElement>('Departure')
-  await user.click(departure)
-  fireEvent.change(departure, { target: { value: '2026-12-15' } })
-  await user.keyboard('{Escape}{Escape}')
-  expect(document.activeElement).toBe(departure)
-  expect(departure.value).toBe('2026-12-15')
-  expect(confirm).not.toHaveBeenCalled()
-  confirm.mockReturnValueOnce(true)
-  await user.click(screen.getByRole('button', { name: 'Cancel' }))
-  await user.keyboard('{ArrowLeft}/hjkl{ArrowLeft}{Escape}{Escape}')
+  await openCheckInsInApp(user)
+  await user.keyboard('{ArrowLeft}/hjkl{ArrowLeft}')
   const filter = screen.getByRole<HTMLInputElement>('textbox', { name: /filter by guest name/i })
+  const grid = screen.getByRole('grid', { name: 'Reservations' })
+  const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
+  expect(document.activeElement).toBe(filter)
+  expect(filter.selectionStart).toBe(3)
+  expect(shortcuts.getByText('Esc').parentElement?.textContent).toContain('Back to results')
+
+  await user.keyboard('{Escape}')
+  expect(document.activeElement).toBe(grid)
+  expect(filter.value).toBe('hjkl')
+  expect(shortcuts.getByText('Esc').parentElement?.textContent).toContain('Main menu')
+
+  await user.keyboard('{Escape}')
+  expect(shortcuts.getByText('Esc').parentElement?.textContent).toContain('Resume workspace')
+  await user.keyboard('{Escape}/')
   expect(document.activeElement).toBe(filter)
   expect(filter.value).toBe('hjkl')
-  expect(confirm).toHaveBeenCalledTimes(1)
 })
 
 it('does not open details with Right when the results are empty', async () => {
@@ -561,7 +561,7 @@ it('moves between reservation sections with arrows and aliases and edits the sel
   const guestHeading = within(details).getByRole('heading', { name: 'Guest' })
   const ratesHeading = within(details).getByRole('heading', { name: 'Nightly rates' })
   const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
-  const rightHint = () => shortcuts.getByText('→').parentElement?.textContent
+  const rightHint = () => shortcuts.getByText('→ / Enter').parentElement?.textContent
 
   expect(rightHint()).toContain('Edit stay')
   await user.keyboard('{ArrowUp}{ArrowRight}')
@@ -576,10 +576,10 @@ it('moves between reservation sections with arrows and aliases and edits the sel
   await user.keyboard('{ArrowDown}')
   expect(document.activeElement).toBe(guestHeading)
   expect(rightHint()).toContain('Edit guest')
-  await user.keyboard('l')
+  await user.keyboard('{Enter}')
   expect(document.activeElement).toBe(await within(details).findByLabelText('First name'))
   expect(shortcuts.queryByText('Select section')).toBeNull()
-  await user.keyboard('{Control>}.{/Control}')
+  await user.keyboard('{Escape}')
   expect(document.activeElement).toBe(within(details).getByRole('button', { name: 'Edit guest' }))
 
   await user.keyboard('jj')
@@ -594,6 +594,8 @@ it('moves between reservation sections with arrows and aliases and edits the sel
   await user.keyboard('kkk')
   expect(document.activeElement).toBe(within(details).getByRole('heading', { name: 'Stay and room' }))
   expect(rightHint()).toContain('Edit stay')
+  await user.keyboard('{Enter}')
+  expect(document.activeElement).toBe(within(details).getByLabelText('Arrival'))
 })
 
 it('tracks the active reservation section when using Tab and clicking section content', async () => {
@@ -609,16 +611,20 @@ it('tracks the active reservation section when using Tab and clicking section co
   await user.tab()
   await user.tab()
   expect(document.activeElement).toBe(guest)
-  expect(shortcuts.getByText('→').parentElement?.textContent).toContain('Edit guest')
+  expect(shortcuts.getByText('→ / Enter').parentElement?.textContent).toContain('Edit guest')
+  await user.keyboard('{Enter}')
+  expect(document.activeElement).toBe(await within(details).findByLabelText('First name'))
+  await user.keyboard('{Escape}')
+  expect(document.activeElement).toBe(within(details).getByRole('button', { name: 'Edit guest' }))
 
   await user.click(within(details).getByText(/Room rate subtotal/))
   expect(document.activeElement).toBe(within(details).getByRole('heading', { name: 'Nightly rates' }))
-  expect(shortcuts.getByText('→').parentElement?.textContent).toContain('Edit nightly rates')
+  expect(shortcuts.getByText('→ / Enter').parentElement?.textContent).toContain('Edit nightly rates')
   await user.keyboard('2')
   expect(document.activeElement).toBe(await within(details).findByLabelText('First name'))
 })
 
-it('cancels a stay edit from a field with Ctrl+period and confirms a dirty draft', async () => {
+it('cancels a stay edit from a field with Escape and confirms a dirty draft', async () => {
   const user = userEvent.setup()
   searchReservations.mockResolvedValue(reservationPage(1, [reservation]))
   vi.mocked(getReservation).mockResolvedValue(Ok(reservationDetails))
@@ -629,25 +635,26 @@ it('cancels a stay edit from a field with Ctrl+period and confirms a dirty draft
   await user.click(await within(details).findByRole('button', { name: 'Edit stay' }))
   expect(document.activeElement).toBe(within(details).getByLabelText('Arrival'))
   const shortcuts = within(screen.getByRole('contentinfo', { name: 'Keyboard shortcuts' }))
-  expect(shortcuts.getByText('Ctrl+.')).toBeTruthy()
-  expect(shortcuts.getByText('Esc')).toBeTruthy()
+  expect(shortcuts.getByText('Esc').parentElement?.textContent).toContain('Cancel edit')
   await user.keyboard('{Control>}.{/Control}')
+  expect(document.activeElement).toBe(within(details).getByLabelText('Arrival'))
+  await user.keyboard('{Escape}')
 
   const editStay = within(details).getByRole('button', { name: 'Edit stay' })
   expect(document.activeElement).toBe(editStay)
   expect(confirm).not.toHaveBeenCalled()
-  expect(shortcuts.queryByText('Ctrl+.')).toBeNull()
+  expect(shortcuts.getByText('Esc').parentElement?.textContent).toContain('Main menu')
 
   await user.click(editStay)
   const departure = within(details).getByLabelText<HTMLInputElement>('Departure')
   await user.click(departure)
   fireEvent.change(departure, { target: { value: '2026-12-15' } })
-  await user.keyboard('{Control>}.{/Control}')
+  await user.keyboard('{Escape}')
   expect(confirm).toHaveBeenCalledTimes(1)
   expect(document.activeElement).toBe(departure)
   expect(departure.value).toBe('2026-12-15')
 
-  await user.keyboard('{Control>}.{/Control}')
+  await user.keyboard('{Escape}')
   expect(confirm).toHaveBeenCalledTimes(2)
   expect(document.activeElement).toBe(within(details).getByRole('button', { name: 'Edit stay' }))
   expect(updateReservation).not.toHaveBeenCalled()
