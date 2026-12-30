@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentValidation;
 
 namespace HotelPms.Application.Reservations.SearchPropertyReservations;
@@ -10,6 +11,10 @@ public class SearchPropertyReservationsQueryValidator
         RuleFor(x => x.Id)
             .NotEmpty()
             .WithMessage("Id cannot be empty");
+
+        RuleFor(x => x.MembershipNumber)
+            .Must(number => number is null || Regex.IsMatch(number.Trim(), @"\A[Mm][0-9]{6,19}\z"))
+            .WithMessage("Membership number must be M followed by 6 to 19 digits.");
 
         RuleFor(x => x.View).IsInEnum();
         RuleFor(x => x.DateFilter).IsInEnum();

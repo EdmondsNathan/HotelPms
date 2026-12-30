@@ -1,6 +1,7 @@
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.SearchPropertyReservations;
+using HotelPms.Application.Reservations.GetPropertyReservationByConfirmationCode;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
 using HotelPms.Domain.Enums;
@@ -26,7 +27,7 @@ public static class ReservationEndpoints
             var result = await handler.HandleAsync(command, cancellationToken);
             return result switch
             {
-                Guid id => TypedResults.Created($"/reservations/{id}", new CreateReservationResponse(id)),
+                CreateReservationResponse created => TypedResults.Created($"/reservations/{created.Id}", created),
                 ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
                 ReservationNotFound missing => ReservationNotFoundProblem(missing),
                 ReservationConflict conflict => ReservationConflictProblem(conflict)
@@ -74,6 +75,26 @@ public static class ReservationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        app.MapGet("/properties/{id}/reservations/by-confirmation/{code}", async Task<Results<
+            Ok<PropertyReservationListItem>,
+            ValidationProblem,
+            ProblemHttpResult>> (
+            Guid id,
+            string code,
+            GetPropertyReservationByConfirmationCodeHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await handler.HandleAsync(
+                new GetPropertyReservationByConfirmationCodeQuery(id, code), cancellationToken);
+            return result switch
+            {
+                PropertyReservationListItem reservation => TypedResults.Ok(reservation),
+                ReservationValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
+                ReservationNotFound missing => ReservationNotFoundProblem(missing)
+            };
+        })
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         app.MapGet("/properties/{id}/reservations", async Task<Results<
             Ok<PropertyReservationsResponse>,
             ValidationProblem,
@@ -117,8 +138,6 @@ public static class ReservationEndpoints
             _ => throw new ArgumentOutOfRangeException(nameof(conflict))
         }, conflict.Message);
 
-    private sealed record CreateReservationResponse(Guid Id);
-
     private sealed record SearchPropertyReservationsParameters(
         [FromQuery] DateOnly? StartDate = null,
         [FromQuery] DateOnly? EndDate = null,
@@ -126,6 +145,7 @@ public static class ReservationEndpoints
         [FromQuery] ReservationsView? View = null,
         [FromQuery] string? GuestName = null,
         [FromQuery] Guid? MembershipId = null,
+        [FromQuery] string? MembershipNumber = null,
         [FromQuery] ReservationStatus[]? Statuses = null,
         [FromQuery] ReservationsOrderBy OrderBy = ReservationsOrderBy.DateIn,
         [FromQuery] bool Descending = false,
@@ -143,6 +163,7 @@ public static class ReservationEndpoints
             parameters.View,
             GuestName: parameters.GuestName,
             MembershipId: parameters.MembershipId,
+            MembershipNumber: parameters.MembershipNumber,
             Statuses: parameters.Statuses,
             OrderBy: parameters.OrderBy,
             Descending: parameters.Descending,

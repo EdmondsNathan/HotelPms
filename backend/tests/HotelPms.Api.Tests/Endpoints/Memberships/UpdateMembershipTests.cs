@@ -130,6 +130,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(original.Id, body.GetProperty("id").GetGuid());
+        Assert.Equal(original.MembershipNumber, body.GetProperty("membershipNumber").GetString());
         Assert.Equal(original.GuestId, body.GetProperty("guestId").GetGuid());
         Assert.Equal(membershipTier.ToString(), body.GetProperty("membershipTier").GetString());
 
@@ -137,6 +138,7 @@ public class UpdateMembershipTests(PostgresTestFixture fixture)
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
         var saved = await db.Memberships.SingleAsync(membership => membership.Id == original.Id);
         Assert.Equal(original.GuestId, saved.GuestId);
+        Assert.Equal(original.MembershipNumber, saved.MembershipNumber);
         Assert.Equal(membershipTier, saved.MembershipTier);
     }
 

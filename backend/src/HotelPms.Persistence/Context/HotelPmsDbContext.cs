@@ -31,6 +31,7 @@ public class HotelPmsDbContext(DbContextOptions<HotelPmsDbContext> options) : Db
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.HasSequence<long>("MembershipNumbers").StartsAt(100001);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HotelPmsDbContext).Assembly);
     }
 }

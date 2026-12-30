@@ -1,4 +1,6 @@
 using HotelPms.Domain.Enums;
+using HotelPms.Persistence.Configurations.Entities;
+using Npgsql;
 using HotelPms.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +9,23 @@ namespace HotelPms.Persistence.Seeding;
 public static class DemoDataSeeder
 {
     public static async Task SeedAsync(HotelPmsDbContext db)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await SeedDemoDataAsync(db);
+                return;
+            }
+            catch (PostgresException exception) when (
+                attempt < 5 && ReservationConfiguration.IsConfirmationCodeCollision(exception))
+            {
+                // Retry the rolled-back seed transaction with fresh database-generated codes.
+            }
+        }
+    }
+
+    private static async Task SeedDemoDataAsync(HotelPmsDbContext db)
     {
         const string idPrefix = "10000000-0000-4000-8000-";
         var propertyId = Guid.Parse(idPrefix + "000000000001");
@@ -104,6 +123,16 @@ public static class DemoDataSeeder
                 (37, 'Leila', 'Wright')
             ) AS guest(id, first_name, last_name)
             ON CONFLICT ("Id") DO NOTHING;
+
+            INSERT INTO "Memberships" ("Id", "GuestId", "MembershipTier")
+            SELECT ({idPrefix} || '000000000055')::uuid, "Id", {(int)MembershipTier.Gold}
+            FROM "Guests"
+            WHERE "Id" = ({idPrefix} || '000000000003')::uuid
+              AND NOT EXISTS (
+                  SELECT 1 FROM "Memberships"
+                  WHERE "GuestId" = ({idPrefix} || '000000000003')::uuid
+              )
+            ON CONFLICT DO NOTHING;
             """);
 
         // Assign rooms to historical demo stays that still match the original fixtures.

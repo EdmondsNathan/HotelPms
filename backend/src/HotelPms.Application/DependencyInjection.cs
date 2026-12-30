@@ -10,6 +10,7 @@ using HotelPms.Application.Properties.GetProperty;
 using HotelPms.Application.Reservations;
 using HotelPms.Application.Reservations.CreateReservation;
 using HotelPms.Application.Reservations.SearchPropertyReservations;
+using HotelPms.Application.Reservations.GetPropertyReservationByConfirmationCode;
 using HotelPms.Application.Reservations.GetReservation;
 using HotelPms.Application.Reservations.UpdateReservation;
 using HotelPms.Application.Rooms.CreateRoom;
@@ -43,6 +44,11 @@ public static class DependencyInjection
             IValidator<GetReservationQuery>,
             GetReservationQueryValidator>();
         services.AddScoped<GetReservationHandler>();
+
+        services.AddScoped<
+            IValidator<GetPropertyReservationByConfirmationCodeQuery>,
+            GetPropertyReservationByConfirmationCodeQueryValidator>();
+        services.AddScoped<GetPropertyReservationByConfirmationCodeHandler>();
 
         services.AddScoped<
             IValidator<SearchPropertyReservationsQuery>,

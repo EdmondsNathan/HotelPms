@@ -37,6 +37,7 @@ public class GetReservationHandler(
         return new ReservationDetailsResponse
         {
             Id = reservation.Id,
+            ConfirmationCode = reservation.ConfirmationCode,
             DateIn = reservation.DateIn,
             DateOut = reservation.DateOut,
             ReservationStatus = reservation.ReservationStatus,

@@ -6,6 +6,7 @@ using HotelPms.Domain.ValueObjects;
 using HotelPms.Persistence.Context;
 using HotelPms.Persistence.Reservations;
 using Microsoft.EntityFrameworkCore;
+using HotelPms.Persistence.Configurations.Entities;
 
 namespace HotelPms.Application.Reservations.CreateReservation;
 
@@ -18,7 +19,7 @@ public class CreateReservationHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<CreateReservationCommand> _validator = validator;
 
-    public async Task<ReservationResult<Guid>> HandleAsync(
+    public async Task<ReservationResult<CreateReservationResponse>> HandleAsync(
         CreateReservationCommand command,
         CancellationToken cancellationToken = default)
     {
@@ -59,7 +60,7 @@ public class CreateReservationHandler(
         var decision = await booking.EvaluateCreateAsync(roomType.Id, stay, businessDate, cancellationToken);
         if (decision is ReservationRejection rejection)
         {
-            return rejection.ToResult<Guid>();
+            return rejection.ToResult<CreateReservationResponse>();
         }
 
         var approved = (ApprovedReservationCreate)decision.Value;
@@ -67,9 +68,22 @@ public class CreateReservationHandler(
 
         // Save reservation and commit transaction
         _dbContext.Reservations.Add(reservation);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        // EF rolls failed saves back to a savepoint in the booking transaction.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            catch (DbUpdateException exception) when (
+                attempt < 5 && ReservationConfiguration.IsConfirmationCodeCollision(exception.InnerException))
+            {
+                // The next insert asks PostgreSQL for another code.
+            }
+        }
         await transaction.CommitAsync(cancellationToken);
 
-        return reservation.Id;
+        return new CreateReservationResponse(reservation.Id, reservation.ConfirmationCode);
     }
 }

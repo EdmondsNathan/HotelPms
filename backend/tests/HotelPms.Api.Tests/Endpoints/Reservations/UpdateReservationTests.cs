@@ -38,6 +38,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
 
         var saved = await AssertUpdatedStayAsync(response, reservation.Id, dateIn, dateOut, roomType.Id);
         Assert.Null(saved.RoomId);
+        Assert.Equal(reservation.ConfirmationCode, saved.ConfirmationCode);
     }
 
     [Fact]
@@ -617,6 +618,7 @@ public class UpdateReservationTests(PostgresTestFixture fixture)
             .Select(rate => rate.GetProperty("date").Deserialize<DateOnly>()).Order());
 
         var saved = await LoadReservationAsync(id);
+        Assert.Equal(saved.ConfirmationCode, body.GetProperty("confirmationCode").GetString());
         Assert.Equal(dateIn, saved.DateIn);
         Assert.Equal(dateOut, saved.DateOut);
         Assert.Equal(roomTypeId, saved.RoomTypeId);

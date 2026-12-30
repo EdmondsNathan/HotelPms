@@ -17,7 +17,7 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227070833_AddPropertyTimeZone";
+    public override string LastMigrationId => "20261230081442_AddGuestFacingReferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,9 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.HasSequence("MembershipNumbers")
+            .StartsAt(100001L);
 
         modelBuilder.Entity("HotelPms.Domain.Entities.Employee", b =>
             {
@@ -172,12 +175,22 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("GuestId")
                     .HasColumnType("uuid");
 
+                b.Property<string>("MembershipNumber")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValueSql("'M' || nextval('\"MembershipNumbers\"')::text");
+
                 b.Property<int>("MembershipTier")
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
 
                 b.HasIndex("GuestId")
+                    .IsUnique();
+
+                b.HasIndex("MembershipNumber")
                     .IsUnique();
 
                 b.ToTable("Memberships");
@@ -210,6 +223,13 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<string>("ConfirmationCode")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(9)
+                    .HasColumnType("character varying(9)")
+                    .HasDefaultValueSql("'R' || lpad(((('x' || left(replace(gen_random_uuid()::text, '-', ''), 12))::bit(48)::bigint) % 100000000)::text, 8, '0')");
+
                 b.Property<DateOnly>("DateIn")
                     .HasColumnType("date");
 
@@ -229,6 +249,9 @@ partial class HotelPmsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ConfirmationCode")
+                    .IsUnique();
 
                 b.HasIndex("GuestId");
 

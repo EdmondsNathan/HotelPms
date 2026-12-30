@@ -7,6 +7,7 @@ public class Reservation
 {
     // Identity
     public Guid Id { get; private set; }
+    public string ConfirmationCode { get; private set; } = null!;
 
     // Scalar Properties
     public DateOnly DateIn { get; private set; }

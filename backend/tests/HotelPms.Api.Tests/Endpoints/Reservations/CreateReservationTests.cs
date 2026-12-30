@@ -30,7 +30,68 @@ public class CreateReservationTests(PostgresTestFixture fixture)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.NotEqual(Guid.Empty, body.GetProperty("id").GetGuid());
+        var id = body.GetProperty("id").GetGuid();
+        var code = body.GetProperty("confirmationCode").GetString();
+        Assert.NotEqual(Guid.Empty, id);
+        Assert.Matches("^R[0-9]{8}$", code!);
+
+        using var details = await client.GetAsync(response.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        var detailsBody = await details.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(code, detailsBody.GetProperty("confirmationCode").GetString());
+    }
+
+    [Fact]
+    public async Task ConfirmationCodeCollision_RetriesInsert()
+    {
+        var (guestId, roomTypeId) = await SeedReservationReferencesAsync();
+
+        using var client = CreateClient();
+        using var first = await client.PostAsJsonAsync("/reservations",
+            new { guestId, roomTypeId, dateIn = "2026-12-03", dateOut = "2026-12-04" });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        var existingCode = firstBody.GetProperty("confirmationCode").GetString();
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE SEQUENCE "ConfirmationCollisionAttempts";
+            CREATE FUNCTION force_confirmation_collision() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF nextval('"ConfirmationCollisionAttempts"') = 1 THEN
+                    SELECT "ConfirmationCode" INTO NEW."ConfirmationCode"
+                    FROM "Reservations" WHERE "GuestId" = NEW."GuestId";
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER force_confirmation_collision BEFORE INSERT ON "Reservations"
+            FOR EACH ROW EXECUTE FUNCTION force_confirmation_collision();
+            """);
+
+        try
+        {
+            using var second = await client.PostAsJsonAsync("/reservations",
+                new { guestId, roomTypeId, dateIn = "2026-12-04", dateOut = "2026-12-05" });
+
+            Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+            var body = await second.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.NotEqual(existingCode, body.GetProperty("confirmationCode").GetString());
+            var attempts = await db.Database.SqlQueryRaw<long>(
+                """SELECT last_value AS "Value" FROM "ConfirmationCollisionAttempts" """).SingleAsync();
+            Assert.Equal(2, attempts);
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                DROP TRIGGER force_confirmation_collision ON "Reservations";
+                DROP FUNCTION force_confirmation_collision();
+                DROP SEQUENCE "ConfirmationCollisionAttempts";
+                """);
+        }
     }
 
     [Fact]

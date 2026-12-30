@@ -40,6 +40,8 @@ public class CreateMembershipTests(PostgresTestFixture fixture)
         var membership = await db.Memberships.SingleAsync(membership => membership.Id == id);
         Assert.Equal(guestId, membership.GuestId);
         Assert.Equal(membershipTier, membership.MembershipTier);
+        Assert.Matches("^M[0-9]{6,19}$", membership.MembershipNumber);
+        Assert.Equal(membership.MembershipNumber, body.GetProperty("membershipNumber").GetString());
     }
 
     [Fact]

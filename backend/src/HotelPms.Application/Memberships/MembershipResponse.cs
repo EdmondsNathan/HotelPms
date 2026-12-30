@@ -7,6 +7,7 @@ public record MembershipResponse
 {
     // Identity
     public required Guid Id { get; init; }
+    public required string MembershipNumber { get; init; }
 
     // Scalar Properties
     public required MembershipTier MembershipTier { get; init; }
@@ -17,6 +18,7 @@ public record MembershipResponse
     internal static MembershipResponse FromMembership(Membership membership) => new()
     {
         Id = membership.Id,
+        MembershipNumber = membership.MembershipNumber,
         MembershipTier = membership.MembershipTier,
         GuestId = membership.GuestId
     };
