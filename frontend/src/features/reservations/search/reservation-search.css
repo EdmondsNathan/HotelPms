@@ -125,3 +125,14 @@
   flex: 0 1 auto;
   width: auto;
 }
+
+.reservation-search-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.reservation-search-summary p {
+  margin: 0;
+}

@@ -35,25 +35,18 @@ Selecting a destination collapses the submenus and opens a fresh workspace scree
 
 ## Keyboard event handling
 
-- Components own their local keyboard behavior. `MainMenu` handles menu navigation, tables handle row navigation, and forms and dialogs handle their respective controls.
-- `App` owns the active screen and the F2 focus toggle. It remembers the last workspace control and uses the workspace entry or container if that control is unavailable.
-- `Workspace` focuses the active screen's registered entry control on selection. Each screen chooses that control. If the control mounts later, focus moves to it only while the workspace itself still has focus.
-- Handle keyboard events at the component that owns the interaction. When a component consumes an event, call `preventDefault()`. A fallback handler for the same event should respect `event.defaultPrevented`.
-- Use `useWorkspaceSectionGrid` for numbered section navigation. Apply `workspace-section-navigation` to the keyboard scope and `workspace-section-grid` to its card container. The shared styles highlight the active section. The host decides when to focus the panel or register it as a workspace entry.
-- Synchronize DOM focus with the active selection. Keep focus indicators visible and restore focus deliberately after navigation, especially when a focused element is removed.
-- Scope single-key shortcuts to their relevant component. Preserve ordinary typing, text editing, browser shortcuts, and input-method composition when editing fields. Avoid repeated activation from a held number or Enter key.
-- In components with arrow-key navigation, use `normalizeNavigationKey` to support plain lowercase `h`, `j`, `k`, and `l` as aliases for `Left`, `Down`, `Up`, and `Right` respectively. Apply the aliases within the component's navigation context, preserving ordinary typing and modified shortcuts.
-- Clicking a non-interactive background must preserve the last active component's keyboard context, including menu or workspace selection. Subsequent shortcuts should work without an extra click or Escape press. Intentional interaction with another component transfers the active context normally.
+- Declare commands with `useShortcutScope` on their owning view or focus region. The app listens for bubbling keydown events and starts with the scope closest to the event target. An ordinary region inherits commands from its ancestors. A boundary ends that inheritance and keeps eligible app-wide bindings available.
+- Register a usable entry for each workspace view. When a focused control disappears or becomes disabled, recover focus within the current view. When focus is on the document, resolve from the topmost open modal first, then the active view’s innermost open boundary, then its entry or root.
+- Keep native Tab order, button activation, field editing, and select behavior. Explicit field commands such as Escape and Ctrl+Enter can claim their keys. Respect composition, browser modifiers, and events a control already consumed.
+- A held shortcut key runs once unless the binding opts into repeat. Row and section movement can repeat. Releasing a key allows another deliberate press immediately, including after a focus transfer.
+- Use `useWorkspaceSectionGrid` for numbered section navigation. Apply `workspace-section-navigation` to the owning view and `workspace-section-grid` to the card container. The host chooses the entry and restores focus after editing.
+- Preserve focus on background clicks. Clicking or tabbing to an interactive control transfers the keyboard context.
 
 ## Status bar
 
-- Adding, changing, or removing a keyboard shortcut requires updating its status bar hint in the same change, except for Vim arrow-key aliases (`h`, `j`, `k`, `l`), which use the existing arrow-key hints. Shortcut implementations are complete when their behavior and displayed hints agree.
-- The component that owns the keyboard interaction must declare its hints using `useShortcuts(ref, shortcuts)` from [`shortcut-context.ts`](../src/features/status-bar/shortcut-context.ts). Attach the ref to the element containing the relevant focusable controls.
-- Derive the hints from the same interaction state that governs keyboard handling. Update them when the available actions or their meanings change, including changes between browsing, searching, editing, and dialogs.
-- The closest registered region containing keyboard focus determines the local hints. The app shell adds the shared F2 hint, **Switch to menu** from the workspace or **Resume workspace** from the menu when a workspace exists. A screen with a local shortcut scope includes any applicable workspace fallback, such as Escape to reach the menu.
-- Advertise implemented shortcuts that are available in the current context. Use concise action labels and group equivalent keys, such as `↑ / ↓` for navigation.
-- Keep the status bar visible across the full application width, align its content with the application padding, and preserve keyboard focus when it is clicked.
-- When verifying keyboard changes, check the displayed hints during focus transfers, state transitions, and return to the previous context.
+- Supply the hint and numbered label from the same binding that dispatches the command. Use concise action labels and group equivalent keys such as `↑ / ↓`.
+- Resolve hints from the same scope, focus, and availability rules used for keydown. A disabled binding can claim its key and suppress an enclosing hint. Keep numbered labels visible when a destination is unavailable.
+- Keep the status bar visible across the application width, align its content with the application padding, and preserve focus when it is clicked.
 
 ## Menu and workspace navigation
 
@@ -61,44 +54,55 @@ F2 switches focus between the menu and workspace. It preserves the current scree
 
 Use arrows to move within the active menu, list, or grid. Enter activates the focused control or selection. Escape goes back or cancels the active interaction. Native controls retain their editing and activation behavior.
 
-Use `createScreenNavigation` for contextual Back and Activate actions and register its hints through `useShortcuts`. A screen can omit either action. The innermost interaction handles Escape first and restores the originating focus. At the top level of the workspace, Escape returns focus to the main menu.
+Register contextual Escape actions on the region they close. Escape unwinds one interaction at a time and restores originating focus. Ordinary workspace regions inherit Escape to focus the menu. Boundaries can invoke the same menu action explicitly.
 
 In a grid, Left and Right move within the rendered row. Up and Down move to the closest item horizontally in the adjacent rendered row. At an edge, focus stays on the current item. Apply these rules when a responsive layout wraps or stacks.
 
 ## Tables and forms
 
 - Use Up/Down to move between rows in interactive lists and tables, stopping at the first and last rows. Tables often have ordered or paginated data, so stopping at the boundaries preserves the user's position. Short menus retain wrapping behavior.
-- Use `Ctrl+Enter` as the application-wide shortcut for submitting the active form, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
+- Use `Ctrl+Enter` to submit within the active form scope, including applying an advanced search. It should run the same validation and submission action as the visible button and work from fields within that form. Respect input-method composition and prevent duplicate submissions while a request is pending.
 - Use Escape to cancel the stay or guest editor. It uses the same discard confirmation and focus restoration as **Cancel**.
 
 ## Reservation results
 
-Check-ins, Checkouts, and In House share a paginated results list. The filter searches by guest name or exact room number within the current screen. Applying a filter resets to page one. A new page highlights its first reservation and an empty page has no highlighted row.
+Menu presets and Advanced Search share one reservation search workspace. Presets apply their business-date criteria on entry. Today and In House use the business date as both ends of a Stay dates range. Today includes Upcoming and In House reservations. In House includes only In House reservations. Advanced Search opens the criteria editor and waits for Apply search. Results use ten rows per page, and the applied summary stays visible while staff edit the next search.
+
+Quick filter searches guest names or exact room numbers within the applied criteria. Every edit disables the old rows and starts a page-one request after 250 ms. Enter runs a pending filter immediately and focuses results. Escape focuses results while the filter continues on its normal schedule.
 
 | Context | Keys | Behavior |
 | --- | --- | --- |
-| Results | Up/Down or `k`/`j` | Move the highlight one row and stop at the ends. |
-| Results | Home/End | Highlight the first or last row on the current page. |
-| Results | `n`/`p` or Page Down/Page Up | Change page when available and keep results focus. |
-| Results | `r` | Refresh the current page and keep the filter and highlighted reservation when possible. |
-| Results | `/` | Focus the filter and select the current text. |
-| Results | `c` | Clear the filter, return to page one, and keep focus in the list. |
-| Filter | Enter | Return to the results and highlight the first match when available. |
-| Filter | Escape | Return focus to the results, preserving the filter text. |
-| Results | Enter | Open the highlighted reservation. |
-| Results | Escape | Focus the main menu. |
-| Reservation details | Arrow keys or `h` / `j` / `k` / `l` | Move between Stay, Guest, and Nightly rates according to the rendered layout. |
-| Reservation details | Enter | Edit the focused section. |
-| Reservation details | `1` / `2` / `3` | Open the corresponding section’s edit action directly. |
+| Results grid | Up/Down | Move the highlight one row and stop at the ends. |
+| Results grid | Home/End | Highlight the first or last row on the current page. |
+| Results grid | `n`/`p` or Page Down/Page Up | Change page when available and keep results focus. |
+| Results grid | `r` | Refresh the current page and keep the filter and highlighted reservation when possible. |
+| Results view | `2` | Focus Quick filter and select its text. |
+| Results view | `3` | Focus the grid and keep the current highlight. |
+| Results grid | `c` | Clear Quick filter, return to page one, and keep focus in the list. |
+| Results view | `1` | Open or resume Edit search. |
+| Results grid | Enter | Open the highlighted reservation. |
+| Results | Escape | Focus the main menu and preserve the visit. |
+| Quick filter | Enter | Run a pending filter immediately and focus the results. |
+| Quick filter | Escape | Focus the results and preserve the filter and its debounce schedule. |
+| Reservation details | Arrow keys | Move between Stay, Guest, and Nightly rates according to the rendered layout. |
+| Reservation details | Enter | Edit the selected section when it has an edit action. |
+| Reservation details | `1` / `2` | Open Edit stay or Edit guest directly. Nightly rates reserves `3`. |
 | Reservation details | Escape | Return to the originating list and restore the highlighted row. |
 
-The list is one tab stop. Click a row to highlight it and focus the list. Double-click a row to open it. Previous, Next, and Refresh also work as ordinary buttons. If a refreshed page is empty, Refresh moves backward to the nearest page with matches or stops at page one. Clear filter empties the field, returns to page one, and focuses the field.
+The list is one tab stop. Numbered destinations also work from results action buttons. Row movement, paging, refresh, and filter clearing require grid focus when invoked by shortcut. Enter and Space activate the focused button. Click a row to highlight it and focus the list. Double-click a row to open it. Previous, Next, and Refresh also work as ordinary buttons. Clear filter empties the field, returns to page one, and focuses the field.
 
-## Advanced Search navigation
+Details take over the workspace until staff return to results. Returning without saving restores the same page and highlight. After a save, the list retries the same query, filter, and page. If that page is empty, it checks preceding pages until it finds matches or reaches page one. It highlights the prior reservation if available and otherwise highlights the first row.
 
-- In the builder or results list, **1–3** open Presets, Dates, or Statuses. **4** focuses Results once a search has run, including an empty result set.
-- Escape returns from details to results, from results to the builder, and from the builder to the main menu. Results stay visible when returning to the builder. F2 switches directly to the main menu.
-- **c** clears the draft in the builder, the range in Dates, the checkboxes in Statuses, or the guest and room filter in Results. Clearing the builder or an editor leaves the last applied results in place. Save commits editor changes to the draft.
+## Search criteria navigation
+
+- In the editor overview, **1–3** open Presets, Dates, or Statuses. Each section owns its own number shortcuts while open. Date inputs keep ordinary numeric entry.
+- Dates opens on **2. Date presets**. Use **1** for Search by, **2** for the preset chooser, **3** for Start date, and **4** for End date. From a date field or native selector, Tab or Shift+Tab to a button to resume numbered commands.
+- In the date preset chooser, use **1–7** or move with arrows and press Enter. Choosing a preset fills the range and returns to **2. Date presets**. Escape returns to the same button and preserves the range.
+- In Statuses, use **1–5** to toggle statuses or move among checkboxes with Up/Down and toggle with Space.
+- **Focus results** is available after the first Apply, including during a section edit. Use Tab and Enter or click the button. **Edit search** returns to the open draft. Moving between views and inspecting a reservation preserves unsaved section edits.
+- **Ctrl+Enter** saves the active section to the draft or applies the draft from the overview. Apply search requires a complete, ordered date range for fixed dates. Every Apply closes the editor and starts at page one with the current Quick filter.
+- **c** clears the draft in the overview, the range in Dates, or the checkboxes in Statuses. **Clear query** performs the same action as the overview shortcut. Clearing the draft preserves the applied results and Quick filter.
+- Escape closes a chooser or cancels the active section first. After Apply, Escape or **Cancel** in the overview discards the draft and focuses the current grid, preserving its page, filter, and highlight. Before the first Apply, Escape from the overview focuses the menu and leaves the draft available through F2.
 
 ## Proposed controls for future screens
 
@@ -112,10 +116,9 @@ The following are working proposals for discussion. They describe intended conve
 
 ## Open decisions
 
-- The implementation of background focus recovery, including whether to restore the last focused control immediately or remember the active region until the next keypress.
 - What plain Enter should do inside form fields when Ctrl+Enter submits the form.
 - The exact metrics and refresh behavior of the property overview.
 
 ## Implementation status
 
-The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and the F2 focus toggle exist in the frontend. Check-ins, Checkouts, and In House support filtering, row selection, and pagination. Reservation records open from the shared results list. Advanced Search and room screens are still in development. Background focus recovery for numbers and arrows is pending.
+The persistent header, cascading menus, submenu collapse on screen selection, workspace layout, menu keyboard controls, context-sensitive status bar, and the F2 focus toggle exist in the frontend. Reservation presets and Advanced Search share editable criteria, filtered results, pagination, and reservation details. Room screens are still in development. Background focus recovery for numbers and arrows is pending.

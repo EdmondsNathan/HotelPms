@@ -1,19 +1,15 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorKind } from '../../api/api-error'
 import { getPropertyRoomOptions } from '../../api/properties/get-property-room-options'
 import type { ReservationDetailsResponse } from '../../api/reservations/get-reservation'
 import {
   updateReservation, type UpdateReservationChanges, type UpdateReservationError,
 } from '../../api/reservations/update-reservation'
-import { emptyShortcuts, useShortcuts } from '../status-bar/shortcut-context'
+import { shortcut, useShortcutScope } from '../../app/status-bar/shortcut-context'
 
-import { cancelShortcuts, handleEditorCancelShortcut } from '../workspace/editor-cancel-shortcut'
-import { WorkspaceLeaveGuard } from '../workspace/workspace-leave-guard'
+import { useEditorLeaveGuard } from '../../app/workspace/use-editor-leave-guard'
 
-const editorShortcuts = [
-  { keys: 'Ctrl+Enter', label: 'Save stay' },
-  ...cancelShortcuts,
-]
+
 
 type ReservationStayEditorProps = {
   propertyId: string
@@ -36,8 +32,6 @@ export default function ReservationStayEditor({
   const savingRef = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const arrivalRef = useRef<HTMLInputElement>(null)
-  const saveRef = useRef<HTMLButtonElement>(null)
-  const registerLeaveGuard = useContext(WorkspaceLeaveGuard)
   const errorRef = useRef<HTMLParagraphElement>(null)
 
   useLayoutEffect(() => {
@@ -62,11 +56,13 @@ export default function ReservationStayEditor({
     || typeChanged || roomId !== (reservation.roomId ?? '')
   const roomMissing = needsRoom && !roomId
   const canSave = dirty && !roomMissing && Boolean(dateIn && dateOut && dateOut >= dateIn)
-  useShortcuts(formRef, saving ? emptyShortcuts : canSave ? editorShortcuts : cancelShortcuts)
+  useShortcutScope(formRef, { boundary: true, fallback: true, bindings: [
+    shortcut('Ctrl+Enter', 'Save stay', () => formRef.current?.requestSubmit(),
+      { enabled: canSave && !saving, field: true, category: 'action' }),
+    shortcut('Escape', 'Cancel edit', cancel, { enabled: !saving, field: true }),
+  ] })
 
-  useLayoutEffect(() => {
-    return registerLeaveGuard?.(() => !savingRef.current && (!dirty || window.confirm('Discard changes to this stay?')))
-  }, [dirty, registerLeaveGuard])
+  const canLeave = useEditorLeaveGuard(dirty, savingRef, 'Discard changes to this stay?')
 
   useEffect(() => {
     if (!dirty && !saving) return
@@ -83,19 +79,7 @@ export default function ReservationStayEditor({
   }, [error])
 
   function cancel() {
-    if (savingRef.current) return
-    if (!dirty || window.confirm('Discard changes to this stay?')) onCancel()
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if (handleEditorCancelShortcut(event, cancel)) return
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return
-    if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
-
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      if (!event.repeat && !saveRef.current?.disabled) event.currentTarget.requestSubmit()
-    }
+    if (canLeave()) onCancel()
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -120,7 +104,7 @@ export default function ReservationStayEditor({
   }
 
   return (
-    <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={save}>
+    <form ref={formRef} tabIndex={-1} onSubmit={save}>
       <fieldset disabled={saving}>
         <label>Arrival<input ref={arrivalRef} type="date" required value={dateIn}
           onChange={event => setDateIn(event.target.value)} /></label>
@@ -163,7 +147,7 @@ export default function ReservationStayEditor({
           </div>
         )}
         <div className="reservation-edit-actions">
-          <button ref={saveRef} type="submit" disabled={!canSave}>
+          <button type="submit" disabled={!canSave}>
             {saving ? 'Saving…' : 'Save stay'}
           </button>
           <button type="button" onClick={cancel} aria-keyshortcuts="Escape">Cancel</button>
