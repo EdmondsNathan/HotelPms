@@ -17,7 +17,7 @@ public class CreateMembershipHandler(
     private readonly HotelPmsDbContext _dbContext = dbContext;
     private readonly IValidator<CreateMembershipCommand> _validator = validator;
 
-    public async Task<MembershipResult<Guid>> HandleAsync(
+    public async Task<MembershipResult<CreateMembershipResponse>> HandleAsync(
         Guid guestId,
         CreateMembershipCommand command,
         CancellationToken cancellationToken = default)
@@ -78,7 +78,7 @@ public class CreateMembershipHandler(
             return AlreadyHasMembership(guestId);
         }
 
-        return membership.Id;
+        return new CreateMembershipResponse(membership.Id, membership.MembershipNumber);
     }
 
     private static MembershipConflict AlreadyHasMembership(Guid guestId) =>

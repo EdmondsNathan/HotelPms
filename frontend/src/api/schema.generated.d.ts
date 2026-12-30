@@ -4,6 +4,62 @@
  */
 
 export interface paths {
+    "/properties/{id}/reservations/by-confirmation/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PropertyReservationListItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/properties/{id}/reservations": {
         parameters: {
             query?: never;
@@ -20,6 +76,7 @@ export interface paths {
                     View?: components["schemas"]["ReservationsView"];
                     GuestName?: string;
                     MembershipId?: string;
+                    MembershipNumber?: string;
                     Statuses?: components["schemas"]["ReservationStatus"][];
                     OrderBy?: components["schemas"]["ReservationsOrderBy"];
                     Descending?: boolean;
@@ -1160,6 +1217,7 @@ export interface components {
         CreateMembershipResponse: {
             /** Format: uuid */
             id: string;
+            membershipNumber: string;
         };
         CreateReservationCommand: {
             /** Format: uuid */
@@ -1174,6 +1232,7 @@ export interface components {
         CreateReservationResponse: {
             /** Format: uuid */
             id: string;
+            confirmationCode: string;
         };
         CreateRoomCommand: {
             roomNumber: string;
@@ -1221,6 +1280,7 @@ export interface components {
         MembershipResponse: {
             /** Format: uuid */
             id: string;
+            membershipNumber: string;
             membershipTier: components["schemas"]["MembershipTier"];
             /** Format: uuid */
             guestId: string;
@@ -1255,6 +1315,7 @@ export interface components {
         PropertyReservationListItem: {
             /** Format: uuid */
             id: string;
+            confirmationCode: string;
             /** Format: date */
             dateIn: string;
             /** Format: date */
@@ -1297,6 +1358,7 @@ export interface components {
             roomNumber?: null | string;
             /** Format: uuid */
             id: string;
+            confirmationCode: string;
             /** Format: date */
             dateIn: string;
             /** Format: date */
@@ -1318,6 +1380,7 @@ export interface components {
         ReservationResponse: {
             /** Format: uuid */
             id: string;
+            confirmationCode: string;
             /** Format: date */
             dateIn: string;
             /** Format: date */

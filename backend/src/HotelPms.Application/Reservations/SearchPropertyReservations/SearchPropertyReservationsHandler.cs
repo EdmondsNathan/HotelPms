@@ -44,18 +44,8 @@ public class SearchPropertyReservationsHandler(
             .Take(query.PageSize + 1);
 
         // Fetch Page and Detect Next Page
-        var items = await reservations
-            .Select(r => new PropertyReservationListItem(
-                r.Id,
-                r.DateIn,
-                r.DateOut,
-                r.ReservationStatus,
-                r.Rates,
-                r.GuestId,
-                r.RoomId,
-                r.RoomTypeId,
-                r.Guest.Name.FirstName + " " + r.Guest.Name.LastName,
-                r.Room == null ? null : r.Room.RoomNumber))
+        var items = await reservations.ProjectListItems()
+
             .ToListAsync(cancellationToken);
 
         var hasNextPage = items.Count > query.PageSize;
@@ -128,6 +118,13 @@ public class SearchPropertyReservationsHandler(
             reservations = reservations.Where(r =>
                 r.Guest.Membership != null
                 && r.Guest.Membership.Id == membershipId);
+        }
+
+        if (query.MembershipNumber?.Trim().ToUpperInvariant() is { } membershipNumber)
+        {
+            reservations = reservations.Where(r =>
+                r.Guest.Membership != null
+                && r.Guest.Membership.MembershipNumber == membershipNumber);
         }
 
         if (query.Statuses is { Count: > 0 } statuses)

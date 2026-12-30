@@ -59,6 +59,13 @@ The reservation endpoint tests send HTTP requests to the API against PostgreSQL.
 
 ## Local Development
 
+### Refreshing the Demo Database
+
+Reservation confirmation codes and membership numbers require a fresh demo database.
+If your local Compose database predates these fields, run `docker compose down -v`
+to delete the local demo volume, then `docker compose up --build -d` to migrate
+and seed a new database.
+
 ### Running the Tests
 
 Run both suites with `just test`. Install the frontend dependencies first with

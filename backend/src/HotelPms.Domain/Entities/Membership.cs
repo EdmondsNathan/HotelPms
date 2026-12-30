@@ -6,6 +6,7 @@ public class Membership
 {
     // Identity
     public Guid Id { get; private set; }
+    public string MembershipNumber { get; private set; } = null!;
 
     // Scalar Properties
     public MembershipTier MembershipTier { get; private set; }

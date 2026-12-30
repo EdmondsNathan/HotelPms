@@ -5,6 +5,7 @@ namespace HotelPms.Application.Reservations.SearchPropertyReservations;
 
 public sealed record PropertyReservationListItem(
     Guid Id,
+    string ConfirmationCode,
     DateOnly DateIn,
     DateOnly DateOut,
     ReservationStatus ReservationStatus,

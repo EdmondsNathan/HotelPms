@@ -13,6 +13,7 @@ import {
   type PropertyReservationsResponse,
   type SearchPropertyReservationsResult,
 } from '../../../../src/api/properties/search-property-reservations'
+import { getPropertyReservationByConfirmationCode } from '../../../../src/api/properties/get-property-reservation-by-confirmation-code'
 import { getPropertyRoomOptions } from '../../../../src/api/properties/get-property-room-options'
 import { getReservation, type ReservationDetailsResponse } from '../../../../src/api/reservations/get-reservation'
 import { updateReservation } from '../../../../src/api/reservations/update-reservation'
@@ -26,6 +27,7 @@ vi.mock('../../../../src/api/properties/get-property')
 vi.mock('../../../../src/api/guests/guest-details')
 vi.mock('../../../../src/api/properties/search-property-reservations')
 vi.mock('../../../../src/api/properties/get-property-room-options')
+vi.mock('../../../../src/api/properties/get-property-reservation-by-confirmation-code')
 vi.mock('../../../../src/api/reservations/get-reservation')
 vi.mock('../../../../src/api/reservations/update-reservation')
 
@@ -34,6 +36,7 @@ const propertyId = 'test-property'
 const query = { StartDate: '2026-12-10', EndDate: '2026-12-20' }
 const reservation: PropertyReservationsResponse['items'][number] = {
   id: 'reservation-1',
+  confirmationCode: 'R04721863',
   guestId: 'guest-1',
   guestName: 'Ada Lovelace',
   dateIn: '2026-12-12',
@@ -102,11 +105,32 @@ function renderResults() {
 
 beforeEach(() => {
   searchReservations.mockReset()
+  vi.mocked(getPropertyReservationByConfirmationCode).mockReset()
   vi.mocked(getReservation).mockReset()
   vi.mocked(getPropertyRoomOptions).mockReset()
   vi.mocked(updateReservation).mockReset()
   vi.mocked(getGuest).mockReset().mockResolvedValue(Ok(guestDetails))
   vi.mocked(updateGuest).mockReset()
+})
+
+it('looks up a normalized confirmation directly and opens its GUID details', async () => {
+  const user = userEvent.setup()
+  const oldReservation = { ...reservation, dateIn: '2026-12-03', reservationStatus: 'Cancelled' } as const
+  searchReservations.mockResolvedValue(reservationPage(1, []))
+  vi.mocked(getPropertyReservationByConfirmationCode).mockResolvedValue(Ok(oldReservation))
+  vi.mocked(getReservation).mockResolvedValue(Ok({ ...reservationDetails, ...oldReservation }))
+  renderResults()
+  await screen.findByText('No matching reservations.')
+
+  fireEvent.change(screen.getByRole('textbox', { name: /filter by guest name/i }), {
+    target: { value: ' r04721863 ' },
+  })
+  await screen.findByRole('cell', { name: 'R04721863' })
+
+  expect(getPropertyReservationByConfirmationCode).toHaveBeenCalledWith(propertyId, 'R04721863')
+  expect(searchReservations).toHaveBeenCalledTimes(1)
+  await user.click(screen.getByRole('button', { name: /open reservation/i }))
+  await waitFor(() => expect(getReservation).toHaveBeenCalledWith(reservation.id))
 })
 
 it('returns to page one when filtering from a later page', async () => {

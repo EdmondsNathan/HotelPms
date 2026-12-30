@@ -112,6 +112,7 @@ export default function ReservationDetails({
         {reservation && (
           <div>
             <h3>{reservation.guest.name}</h3>
+            <p>Confirmation {reservation.confirmationCode}</p>
             <p>{getReservationDisplayStatus(reservation, businessDate)}</p>
           </div>
         )}

@@ -13,6 +13,10 @@ public class MembershipConfiguration : IEntityTypeConfiguration<Membership>
         // Identity
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();
+        builder.Property(m => m.MembershipNumber)
+            .HasMaxLength(20)
+            .HasDefaultValueSql("""'M' || nextval('"MembershipNumbers"')::text""");
+        builder.HasIndex(m => m.MembershipNumber).IsUnique();
 
         // Scalar Properties
         builder.Property(m => m.MembershipTier);

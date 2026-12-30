@@ -8,6 +8,7 @@ public record ReservationResponse
 {
     // Identity
     public required Guid Id { get; init; }
+    public required string ConfirmationCode { get; init; }
 
     // Scalar Properties
     public required DateOnly DateIn { get; init; }
@@ -25,6 +26,7 @@ public record ReservationResponse
     internal static ReservationResponse FromReservation(Reservation reservation) => new()
     {
         Id = reservation.Id,
+        ConfirmationCode = reservation.ConfirmationCode,
         DateIn = reservation.DateIn,
         DateOut = reservation.DateOut,
         ReservationStatus = reservation.ReservationStatus,

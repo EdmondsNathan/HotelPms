@@ -25,7 +25,7 @@ public static class MembershipEndpoints
             var result = await handler.HandleAsync(id, command, cancellationToken);
             return result switch
             {
-                Guid membershipId => TypedResults.Created($"/memberships/{membershipId}", new CreateMembershipResponse(membershipId)),
+                CreateMembershipResponse created => TypedResults.Created($"/memberships/{created.Id}", created),
                 MembershipValidationError validation => ApiProblems.Validation(validation.Errors.ToDictionary()),
                 MembershipNotFound missing => ApiProblems.NotFound("guest_not_found", missing.Message),
                 MembershipConflict conflict => ApiProblems.Conflict("guest_already_has_membership", conflict.Message)
@@ -89,6 +89,4 @@ public static class MembershipEndpoints
         })
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
-
-    private sealed record CreateMembershipResponse(Guid Id);
 }

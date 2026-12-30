@@ -19,6 +19,10 @@ public class DemoDataSeederTests(PostgresTestFixture fixture)
         var db = scope.ServiceProvider.GetRequiredService<HotelPmsDbContext>();
 
         await DemoDataSeeder.SeedAsync(db);
+        var code = await ConfirmationCodeAsync();
+        var memberNumber = await MembershipNumberAsync();
+        Assert.Matches("^R[0-9]{8}$", code);
+        Assert.Matches("^M[0-9]{6,19}$", memberNumber);
 
         await AssertRoomAsync(firstStay, DemoId(5));
         await AssertRoomAsync(secondStay, DemoId(15));
@@ -33,6 +37,14 @@ public class DemoDataSeederTests(PostgresTestFixture fixture)
 
         await AssertRoomAsync(firstStay, DemoId(5));
         await AssertRoomAsync(secondStay, alternateRoom);
+        Assert.Equal(code, await ConfirmationCodeAsync());
+        Assert.Equal(memberNumber, await MembershipNumberAsync());
+
+        Task<string> ConfirmationCodeAsync() => db.Reservations.Where(r => r.Id == firstStay)
+            .Select(r => r.ConfirmationCode).SingleAsync();
+
+        Task<string> MembershipNumberAsync() => db.Memberships.Where(m => m.GuestId == DemoId(3))
+            .Select(m => m.MembershipNumber).SingleAsync();
 
         async Task AssertRoomAsync(Guid stayId, Guid roomId)
         {

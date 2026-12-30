@@ -305,7 +305,34 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
     }
 
     [Fact]
-    public async Task MembershipId_MatchesOnlyRequestedMembership()
+    public async Task ConfirmationLookup_FindsOlderCancelledStayOnlyAtItsProperty()
+    {
+        var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
+        var otherProperty = new Property("Other Hotel", property.BusinessDate, "America/Chicago");
+        var reservation = CreateReservation(CreateRoomType(property), CreateGuest(), 3, 4,
+            ReservationStatus.Cancelled);
+        await SaveAsync(reservation, otherProperty);
+
+        using var client = CreateClient();
+        using var response = await client.GetAsync(
+            $"/properties/{property.Id}/reservations/by-confirmation/{reservation.ConfirmationCode.ToLowerInvariant()}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(reservation.Id, body.GetProperty("id").GetGuid());
+        Assert.Equal(reservation.ConfirmationCode, body.GetProperty("confirmationCode").GetString());
+
+        using var wrongProperty = await client.GetAsync(
+            $"/properties/{otherProperty.Id}/reservations/by-confirmation/{reservation.ConfirmationCode}");
+        Assert.Equal(HttpStatusCode.NotFound, wrongProperty.StatusCode);
+
+        using var invalid = await client.GetAsync($"/properties/{property.Id}/reservations/by-confirmation/R123");
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MembershipFilter_MatchesOnlyRequestedMembership(bool searchByNumber)
     {
         var property = new Property("Test Hotel", new DateOnly(2026, 12, 19), "America/Chicago");
         var roomType = CreateRoomType(property);
@@ -319,8 +346,10 @@ public class SearchPropertyReservationsTests(PostgresTestFixture fixture)
             CreateReservation(roomType, CreateGuest()));
 
         using var client = CreateClient();
-        using var response = await client.GetAsync(
-            RequestPath(property.Id, $"{DateRange}&membershipId={membership.Id}"));
+        var filter = searchByNumber
+            ? $"membershipNumber={membership.MembershipNumber.ToLowerInvariant()}"
+            : $"membershipId={membership.Id}";
+        using var response = await client.GetAsync(RequestPath(property.Id, $"{DateRange}&{filter}"));
 
         await AssertPageAsync(response, 1, 50, false, matching.Id);
     }
