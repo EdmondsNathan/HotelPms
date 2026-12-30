@@ -6,6 +6,8 @@
 - [ ] Display the business date and operational metrics in the top property header, including arrivals, departures, and available rooms.
 - [ ] Implement check-in, checkout, and room assignment workflows.
 - [ ] Implement night audit to mark remaining arrivals for the business date as no-shows and advance the property's business date when the audit completes.
+  - Reservation invariant after night audit is implemented: an Upcoming reservation's arrival date must be on or after its property's business date. Convert remaining Upcoming arrivals to No-Show before advancing the business date.
+  - Night audit must also ensure that each reservation still In House has a scheduled checkout date on or after the new business date.
 - [ ] MCP server
 
 ## To Do
