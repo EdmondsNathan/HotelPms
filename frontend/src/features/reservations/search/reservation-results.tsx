@@ -4,6 +4,9 @@ import {
   type SearchPropertyReservationsResult,
   type PropertyReservationsQuery,
 } from '../../../api/properties/search-property-reservations'
+import { getPropertyReservationByConfirmationCode } from '../../../api/properties/get-property-reservation-by-confirmation-code'
+import { ErrorKind } from '../../../api/api-error'
+import { Ok } from '../../../types/result'
 import ReservationDetails from '../reservation-details'
 import ReservationTable from './reservation-table'
 import { numberedLabel, shortcut, useShortcutScope, type ShortcutBinding } from '../../../app/status-bar/shortcut-context'
@@ -78,12 +81,30 @@ export default function ReservationResults({
     if (filterPending) return
     let ignore = false
 
-    function fetchPage(page: number) {
+    async function fetchPage(page: number): Promise<SearchPropertyReservationsResult> {
+      const searchText = request.filter.text.trim()
+      if (/^R[0-9]{8}$/i.test(searchText)) {
+        const result = await getPropertyReservationByConfirmationCode(propertyId, searchText.toUpperCase())
+        if (!result.ok && (result.error.kind !== ErrorKind.Http || result.error.status !== 404)) {
+          return result
+        }
+
+        return Ok({
+          items: result.ok ? [result.value] : [],
+          page: 1,
+          pageSize: 1,
+          hasNextPage: false,
+        })
+      }
+
+      const membershipNumber = /^M[0-9]{6,19}$/i.test(searchText) ? searchText.toUpperCase() : null
       return SearchPropertyReservations(propertyId, {
         ...query,
         Page: page,
         PageSize: 10,
-        SearchText: request.filter.text.trim(),
+        ...(membershipNumber
+          ? { MembershipNumber: membershipNumber }
+          : { SearchText: searchText }),
       })
     }
 
@@ -220,7 +241,7 @@ export default function ReservationResults({
             Refresh
           </button>
           <div className="reservation-filter">
-            <label htmlFor={filterId}>{numberedLabel(focusFilter)} by guest name or room number</label>
+            <label htmlFor={filterId}>{numberedLabel(focusFilter)} by guest name, room number, confirmation code, or membership number</label>
             <div className="reservation-filter-controls">
               <input
                 id={filterId}

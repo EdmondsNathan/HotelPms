@@ -40,6 +40,7 @@ export default function ReservationTable({
       <thead>
         <tr>
           <th scope="col">Guest</th>
+          <th scope="col">Confirmation</th>
           <th scope="col">Room</th>
           <th scope="col">Arrival</th>
           <th scope="col">Departure</th>
@@ -56,6 +57,7 @@ export default function ReservationTable({
             onDoubleClick={() => onOpenReservation(reservation.id)}
           >
             <td>{reservation.guestName}</td>
+            <td>{reservation.confirmationCode}</td>
             <td>{reservation.roomNumber ?? 'Unassigned'}</td>
             <td><time dateTime={reservation.dateIn}>{reservation.dateIn}</time></td>
             <td><time dateTime={reservation.dateOut}>{reservation.dateOut}</time></td>
