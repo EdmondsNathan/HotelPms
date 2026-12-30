@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ErrorKind } from '../../api/api-error'
 import { getReservation, type GetReservationResult } from '../../api/reservations/get-reservation'
 import GuestEditor from '../guests/guest-editor'
-import { createScreenNavigation } from '../workspace/screen-navigation'
-import { useWorkspaceSectionGrid } from '../workspace/use-workspace-section-grid'
-import { useShortcuts } from '../status-bar/shortcut-context'
+import { useWorkspaceSectionGrid } from '../../app/workspace/use-workspace-section-grid'
+import { shortcut, useShortcutScope } from '../../app/status-bar/shortcut-context'
 import ReservationStayEditor from './reservation-stay-editor'
 import { getReservationDisplayStatus } from './reservation-status'
 import './reservation-details.css'
@@ -33,7 +32,6 @@ export default function ReservationDetails({
   const [result, setResult] = useState<GetReservationResult | null>(null)
   const [loadVersion, setLoadVersion] = useState(0)
   const [editing, setEditing] = useState<'stay' | 'guest' | null>(null)
-  const [editorNotice, setEditorNotice] = useState('')
   const reservation = result?.ok ? result.value : null
   const detailsRef = useRef<HTMLElement>(null)
   const editRef = useRef<HTMLButtonElement>(null)
@@ -43,20 +41,16 @@ export default function ReservationDetails({
     order: sectionOrder,
     editLabels,
     enabled: !editing && reservation !== null,
-    onEdit: (section) => {
-      if (section === 'rates') {
-        setEditorNotice('Nightly rate editing is coming later.')
-        return
-      }
-      setEditorNotice('')
-      setEditing(section)
+    editable: section => section !== 'rates',
+    onEdit: section => {
+      if (section !== 'rates') setEditing(section)
     },
   })
-  const navigation = useMemo(() => createScreenNavigation({
-    back: editing ? undefined : { label: 'Back to results', run: onBack },
-  }), [editing, onBack])
-  const shortcuts = useMemo(() => [...navigation.hints, ...sections.hints], [navigation, sections.hints])
-  useShortcuts(detailsRef, shortcuts)
+  useShortcutScope(detailsRef, { boundary: true, bindings: [
+    ...sections.bindings,
+    shortcut('Escape', 'Back to results', onBack, { enabled: !editing, field: true }),
+    ...(editing ? [shortcut('Ctrl+Enter', 'Save changes', () => {}, { enabled: false, field: true })] : []),
+  ] })
 
   useLayoutEffect(() => {
     const details = detailsRef.current
@@ -103,10 +97,6 @@ export default function ReservationDetails({
     }
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!navigation.handleKeyDown(event)) sections.handleKeyDown(event)
-  }
-
   const rates = reservation ? [...reservation.rates].sort((a, b) => a.date.localeCompare(b.date)) : []
   const currency = rates[0]?.money.currency
   const subtotal = currency && rates.every(rate => rate.money.currency === currency)
@@ -116,7 +106,7 @@ export default function ReservationDetails({
 
   return (
     <section className="reservation-details workspace-section-navigation" ref={detailsRef} tabIndex={-1}
-      aria-label="Reservation details" onKeyDown={handleKeyDown}>
+      aria-label="Reservation details">
       <header className="reservation-detail-header">
         <button type="button" onClick={onBack} disabled={Boolean(editing)}>Back to results</button>
         {reservation && (
@@ -136,13 +126,11 @@ export default function ReservationDetails({
         </div>
       )}
 
-      {editorNotice && <p role="status">{editorNotice}</p>}
-
       {reservation && (
         <div className="reservation-detail-sections workspace-section-grid">
           <section {...sections.sectionProps('stay')}>
             <h4 {...sections.focusProps('stay')}>
-              {sectionOrder.indexOf('stay') + 1}. Stay and room
+              {sections.destinations[0]!.keys[0]}. Stay and room
             </h4>
             {editing === 'stay' ? (
               <ReservationStayEditor
@@ -171,7 +159,7 @@ export default function ReservationDetails({
           <section {...sections.sectionProps('guest')}>
             <div className="reservation-detail-section-header">
               <h4 {...sections.focusProps('guest')}>
-                {sectionOrder.indexOf('guest') + 1}. Guest
+                {sections.destinations[1]!.keys[0]}. Guest
               </h4>
               {editing !== 'guest' && (
                 <button type="button" ref={guestEditRef} disabled={Boolean(editing)}
@@ -196,9 +184,8 @@ export default function ReservationDetails({
           <section {...sections.sectionProps('rates')}>
             <div className="reservation-detail-section-header">
               <h4 {...sections.focusProps('rates')}>
-                {sectionOrder.indexOf('rates') + 1}. Nightly rates
+                {sections.destinations[2]!.keys[0]}. Nightly rates
               </h4>
-              <button type="button" disabled={Boolean(editing)} onClick={() => sections.editSection('rates')}>{editLabels.rates}</button>
             </div>
             {subtotal && <p>Room rate subtotal: {subtotal}</p>}
             <table aria-label="Nightly rates">

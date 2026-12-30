@@ -1,12 +1,10 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorKind, type ApiErrorOf } from '../../api/api-error'
 import { getGuest, updateGuest, type GuestResponse, type UpdateGuestChanges } from '../../api/guests/guest-details'
 import type { RequestWithDataError } from '../../api/request-with-data'
-import { emptyShortcuts, useShortcuts } from '../status-bar/shortcut-context'
-import { cancelShortcuts, handleEditorCancelShortcut } from '../workspace/editor-cancel-shortcut'
-import { WorkspaceLeaveGuard } from '../workspace/workspace-leave-guard'
+import { shortcut, useShortcutScope } from '../../app/status-bar/shortcut-context'
+import { useEditorLeaveGuard } from '../../app/workspace/use-editor-leave-guard'
 
-const editorShortcuts = [{ keys: 'Ctrl+Enter', label: 'Save guest' }, ...cancelShortcuts]
 const nameFields = [
   { key: 'firstName', label: 'First name' },
   { key: 'lastName', label: 'Last name' },
@@ -35,7 +33,9 @@ export default function GuestEditor({ guestId, onCancel, onSaved }: GuestEditorP
   const [version, setVersion] = useState(0)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const pendingRef = useRef<HTMLDivElement>(null)
-  useShortcuts(pendingRef, result?.ok ? emptyShortcuts : cancelShortcuts)
+  useShortcutScope(pendingRef, { boundary: true, fallback: true, entry: cancelRef, bindings: [
+    shortcut('Escape', 'Cancel edit', onCancel, { field: true }),
+  ] })
 
   useLayoutEffect(() => {
     if (result === undefined) cancelRef.current?.focus()
@@ -52,7 +52,7 @@ export default function GuestEditor({ guestId, onCancel, onSaved }: GuestEditorP
   if (result?.ok) return <GuestForm guest={result.value} onCancel={onCancel} onSaved={onSaved} />
 
   return (
-    <div ref={pendingRef} onKeyDown={event => handleEditorCancelShortcut(event, onCancel)}>
+    <div ref={pendingRef}>
       {result === undefined ? <p role="status">Loading guest…</p> : (
         <div>
           <p role="alert">{httpError(result.error)?.problem?.code === 'guest_not_found'
@@ -80,20 +80,26 @@ function GuestForm({ guest, onCancel, onSaved }: GuestFormProps) {
   const savingRef = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const firstNameRef = useRef<HTMLInputElement>(null)
-  const registerLeaveGuard = useContext(WorkspaceLeaveGuard)
   const nameChanged = nameFields.some(({ key }) => draft[key] !== initial[key])
   const contactChanged = [...contactFields, ...addressFields].some(({ key }) => draft[key] !== initial[key])
   const dirty = nameChanged || contactChanged
   const validation = error && httpError(error)?.problem?.errors
 
-  useShortcuts(formRef, saving ? emptyShortcuts : dirty ? editorShortcuts : cancelShortcuts)
-  useLayoutEffect(() => firstNameRef.current?.focus(), [])
+  useShortcutScope(formRef, { boundary: true, fallback: true, bindings: [
+    shortcut('Ctrl+Enter', 'Save guest', () => formRef.current?.requestSubmit(),
+      { enabled: dirty && !saving, field: true, category: 'action' }),
+    shortcut('Escape', 'Cancel edit', cancel, { enabled: !saving, field: true }),
+  ] })
   useLayoutEffect(() => {
-    return registerLeaveGuard?.(() => !savingRef.current && (!dirty || window.confirm('Discard changes to this guest?')))
-  }, [dirty, registerLeaveGuard])
+    const details = formRef.current?.closest('.reservation-details')
+    if (document.activeElement === document.body || details?.contains(document.activeElement)) {
+      firstNameRef.current?.focus()
+    }
+  }, [])
+  const canLeave = useEditorLeaveGuard(dirty, savingRef, 'Discard changes to this guest?')
 
   function cancel() {
-    if (!savingRef.current && (!dirty || window.confirm('Discard changes to this guest?'))) onCancel()
+    if (canLeave()) onCancel()
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -126,13 +132,7 @@ function GuestForm({ guest, onCancel, onSaved }: GuestFormProps) {
   }
 
   return (
-    <form ref={formRef} onSubmit={save} onKeyDown={event => {
-      if (handleEditorCancelShortcut(event, cancel)) return
-      if (isEditorShortcut(event) && event.key === 'Enter') {
-        event.preventDefault()
-        if (!event.repeat && dirty && !savingRef.current) event.currentTarget.requestSubmit()
-      }
-    }}>
+    <form ref={formRef} tabIndex={-1} onSubmit={save}>
       <fieldset disabled={saving}>
         {nameFields.map(({ key, label }) => field(key, label, `name.${key}`))}
         {contactFields.map(({ key, label }) => field(key, label, `contactInfo.${key}`))}
@@ -180,9 +180,4 @@ function contactReplacement(draft: GuestDraft): NonNullable<UpdateGuestChanges['
 
 function httpError(error: RequestWithDataError): ApiErrorOf<typeof ErrorKind.Http> | undefined {
   return error.kind === ErrorKind.Http ? error : undefined
-}
-
-function isEditorShortcut(event: KeyboardEvent<HTMLElement>) {
-  return !event.defaultPrevented && !event.nativeEvent.isComposing
-    && event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
 }

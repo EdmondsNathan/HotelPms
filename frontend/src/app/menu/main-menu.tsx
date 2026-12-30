@@ -1,9 +1,9 @@
 import './main-menu.css'
-import { useLayoutEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
-import { useShortcuts, type ShortcutHint } from '../status-bar/shortcut-context'
-import { isNavigationKeyEvent } from '../workspace/screen-navigation'
-import { normalizeNavigationKey } from '../../normalize-navigation-key'
-import { reservationListScreens, type ReservationListScreen } from '../reservations/reservation-list-screens'
+import { useLayoutEffect, useState, type RefObject } from 'react'
+import { shortcut, useShortcutScope } from '../status-bar/shortcut-context'
+import { reservationListScreens } from '../../features/reservations/search/reservation-list-presets'
+
+import type { Destination } from '../destination'
 
 // Menu Types
 type Menu = {
@@ -13,17 +13,13 @@ type Menu = {
 
 type Button = {
   label: string
-  destination: Menu | Screen
+  destination: Menu | Destination
 }
 
 type OpenMenu = {
   menu: Menu
   selection: number
 }
-
-export type Screen =
-  | ReservationListScreen | 'reservations/new' | 'reservations/search'
-  | 'rooms/all' | 'rooms/dirty' | 'rooms/clean' | 'rooms/out-of-order'
 
 // Menu Definitions
 const reservationSearchMenu: Menu = {
@@ -63,29 +59,38 @@ const mainMenu: Menu = {
 type MainMenuProps = {
   menuRef: RefObject<HTMLElement | null>
   activeButton: RefObject<HTMLButtonElement | null>
-  onSelectScreen: (screen: Screen, label: string) => boolean
+  onSelectDestination: (destination: Destination, label: string) => boolean
 }
 
-export default function MainMenu({ menuRef, activeButton, onSelectScreen }: MainMenuProps) {
+export default function MainMenu({ menuRef, activeButton, onSelectDestination }: MainMenuProps) {
   // Navigation State
   const [openMenus, setOpenMenus] = useState<OpenMenu[]>([{ menu: mainMenu, selection: 0 }])
 
-  // Report Menu Shortcuts
-  const currentMenu = openMenus.at(-1)
-  const buttonCount = Math.min(currentMenu?.menu.buttons.length ?? 0, 9)
-  const selectedDestination = currentMenu?.menu.buttons[currentMenu.selection]?.destination
-  const canOpenSubmenu = selectedDestination !== undefined && typeof selectedDestination !== 'string'
-  const hasParent = openMenus.length > 1
-  const shortcuts = useMemo(() => {
-    const hints: ShortcutHint[] = [
-      { keys: buttonCount === 1 ? '1' : `1–${buttonCount}`, label: 'Select' },
-      { keys: '↑ / ↓', label: 'Navigate' },
-      { keys: canOpenSubmenu ? 'Enter / →' : 'Enter', label: canOpenSubmenu ? 'Open submenu' : 'Open' },
-    ]
-    if (hasParent) hints.push({ keys: 'Esc / ←', label: 'Back to parent menu' })
-    return hints
-  }, [buttonCount, canOpenSubmenu, hasParent])
-  useShortcuts(menuRef, shortcuts)
+  const menuIndex = openMenus.length - 1
+  const activeMenu = openMenus[menuIndex]!
+  const selected = activeMenu.menu.buttons[activeMenu.selection]
+  const numberBindings = activeMenu.menu.buttons.map((button, index) =>
+    menuNumber(button, index, menuIndex))
+  useShortcutScope(menuRef, { bindings: [
+    ...numberBindings,
+    shortcut(['ArrowUp', 'ArrowDown'], 'Navigate', key => moveSelection(key === 'ArrowUp' ? -1 : 1),
+      { repeat: true, display: '↑ / ↓' }),
+    shortcut('Enter', 'Open', () => selectButton(menuIndex, activeMenu.selection)),
+    shortcut('ArrowRight', 'Open submenu', () => selectButton(menuIndex, activeMenu.selection),
+      { enabled: selected !== undefined && typeof selected.destination !== 'string', display: '→' }),
+    shortcut(['Escape', 'ArrowLeft'], 'Back to parent menu', () => setOpenMenus(openMenus.slice(0, -1)),
+      { enabled: menuIndex > 0, display: 'Esc / ←' }),
+  ] })
+
+  function menuNumber(button: Button, index: number, owner: number) {
+    return shortcut(String(index + 1), button.label, () => selectButton(owner, index))
+  }
+
+  function moveSelection(direction: number) {
+    const count = activeMenu.menu.buttons.length
+    const selection = (activeMenu.selection + direction + count) % count
+    setOpenMenus([...openMenus.slice(0, menuIndex), { ...activeMenu, selection }])
+  }
 
   // Synchronize Focus
   useLayoutEffect(() => {
@@ -99,56 +104,6 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
       return
     }
     setOpenMenus(openMenus.slice(0, menuIndex + 1))
-  }
-
-  // Keyboard Navigation
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!isNavigationKeyEvent(event)) return
-    const key = normalizeNavigationKey(event.key)
-
-    // Active Menu
-    const menuIndex = openMenus.length - 1
-    const activeMenu = openMenus[menuIndex]
-
-    if (!activeMenu) return
-
-    switch (key) {
-      // Move Selection
-      case 'ArrowUp':
-      case 'ArrowDown': {
-        event.preventDefault()
-        const buttonCount = activeMenu.menu.buttons.length
-        if (buttonCount === 0) return
-
-        const direction = key === 'ArrowUp' ? -1 : 1
-        const selection = (activeMenu.selection + direction + buttonCount) % buttonCount
-
-        setOpenMenus([...openMenus.slice(0, menuIndex), { ...activeMenu, selection }])
-        break
-      }
-      // Activate Selection
-      case 'ArrowRight':
-      case 'Enter':
-        if (key === 'ArrowRight' && !canOpenSubmenu) break
-        event.preventDefault()
-        if (!event.repeat) selectButton(menuIndex, activeMenu.selection)
-        break
-
-      // Return to Parent
-      case 'ArrowLeft':
-      case 'Escape':
-        event.preventDefault()
-        if (menuIndex > 0 && !event.repeat) setOpenMenus(openMenus.slice(0, -1))
-        break
-
-      // Number Shortcuts
-      default:
-        if (/^[1-9]$/.test(event.key)) {
-          const buttonIndex = Number(event.key) - 1
-          event.preventDefault()
-          if (!event.repeat) selectButton(menuIndex, buttonIndex)
-        }
-    }
   }
 
   function selectButton(menuIndex: number, buttonIndex: number) {
@@ -166,7 +121,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
 
     // Open Destination
     if (typeof button.destination === 'string') {
-      if (onSelectScreen(button.destination, button.label)) {
+      if (onSelectDestination(button.destination, button.label)) {
         setOpenMenus(next.slice(0, 1))
       }
     } else {
@@ -188,7 +143,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
 
   // Menu Layout
   return (
-    <nav ref={menuRef} className="menu-container" aria-label="Main menu" onKeyDown={handleKeyDown}>
+    <nav ref={menuRef} className="menu-container" aria-label="Main menu">
       {openMenus.map((openMenu, menuIndex) => renderMenu(openMenu, menuIndex))}
     </nav>
   )
@@ -212,7 +167,7 @@ export default function MainMenu({ menuRef, activeButton, onSelectScreen }: Main
                 tabIndex={menuIndex === openMenus.length - 1 && index === selection ? 0 : -1}
                 onClick={() => selectButton(menuIndex, index)}
               >
-                <span className="menu-number">{index + 1}.</span>
+                <span className="menu-number">{menuNumber(button, index, menuIndex).keys[0]}.</span>
                 <span>{button.label}</span>
                 {typeof button.destination !== 'string' && (
                   <span className="menu-chevron" aria-hidden="true">›</span>

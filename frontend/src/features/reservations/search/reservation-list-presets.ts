@@ -1,24 +1,10 @@
-import type { PropertyReservationsQuery } from '../../api/properties/search-property-reservations'
-
-type DateFilter = NonNullable<PropertyReservationsQuery['DateFilter']>
-
-export const dateBasisLabels = {
-  StayOverlap: 'Stay dates',
-  DateIn: 'Arrival date',
-  DateOut: 'Scheduled departure date',
-} satisfies Record<DateFilter, string>
-
-export type SearchDates = {
-  StartDate: string
-  EndDate: string
-  DateFilter: DateFilter
-}
+import type { Destination } from '../../../app/destination'
+import type { PropertyReservationsQuery } from '../../../api/properties/search-property-reservations'
 
 type ReservationListDefinition = {
-  screen: `reservations/${string}`
+  screen: Exclude<Extract<Destination, `reservations/${string}`>, 'reservations/search' | 'reservations/new'>
   label: string
   query: (businessDate: string) => PropertyReservationsQuery
-  availableInBuilder: boolean
 }
 
 export function shiftBusinessDate(businessDate: string, days: number): string {
@@ -28,20 +14,18 @@ export function shiftBusinessDate(businessDate: string, days: number): string {
 }
 
 export const reservationListScreens = [
-  { screen: 'reservations/today', label: 'Today', query: () => ({ View: 'Today' }), availableInBuilder: false },
+  { screen: 'reservations/today', label: 'Today', query: date => ({ Statuses: ['Upcoming', 'InHouse'], DateFilter: 'StayOverlap', StartDate: date, EndDate: date }) },
   {
     screen: 'reservations/arrivals',
     label: 'Arrivals',
     query: (date) => ({ Statuses: ['Upcoming'], DateFilter: 'DateIn', StartDate: date, EndDate: date }),
-    availableInBuilder: true,
   },
   {
     screen: 'reservations/departures',
     label: 'Departures',
     query: (date) => ({ Statuses: ['InHouse'], DateFilter: 'DateOut', StartDate: date, EndDate: date, OrderBy: 'DateOut' }),
-    availableInBuilder: true,
   },
-  { screen: 'reservations/inhouse', label: 'In House', query: () => ({ View: 'InHouse' }), availableInBuilder: false },
+  { screen: 'reservations/inhouse', label: 'In House', query: date => ({ Statuses: ['InHouse'], DateFilter: 'StayOverlap', StartDate: date, EndDate: date }) },
   {
     screen: 'reservations/checked-out',
     label: 'Checked Out',
@@ -49,7 +33,6 @@ export const reservationListScreens = [
       Statuses: ['CheckedOut'], DateFilter: 'DateOut', StartDate: shiftBusinessDate(date, -6), EndDate: date,
       OrderBy: 'DateOut', Descending: true,
     }),
-    availableInBuilder: true,
   },
   {
     screen: 'reservations/cancelled',
@@ -57,18 +40,17 @@ export const reservationListScreens = [
     query: (date) => ({
       Statuses: ['Cancelled'], DateFilter: 'DateIn', StartDate: shiftBusinessDate(date, -6), EndDate: date, Descending: true,
     }),
-    availableInBuilder: true,
   },
-  { screen: 'reservations/upcoming', label: 'Upcoming', query: () => ({ View: 'Upcoming' }), availableInBuilder: true },
+  { screen: 'reservations/upcoming', label: 'Upcoming', query: () => ({ View: 'Upcoming' }) },
   {
     screen: 'reservations/no-shows',
     label: 'No-Shows',
     query: (date) => ({ Statuses: ['NoShow'], DateFilter: 'DateIn', StartDate: shiftBusinessDate(date, -6), EndDate: date }),
-    availableInBuilder: true,
   },
-] satisfies ReservationListDefinition[]
+] as const satisfies readonly ReservationListDefinition[]
 
-export type ReservationListScreen = typeof reservationListScreens[number]['screen']
-
-export const builderPresets: readonly ReservationListDefinition[] =
-  reservationListScreens.filter(definition => definition.availableInBuilder)
+// Keep the established builder shortcuts when adding editable presets.
+export const builderPresets: readonly ReservationListDefinition[] = [
+  ...reservationListScreens.filter(({ screen }) => screen !== 'reservations/today' && screen !== 'reservations/inhouse'),
+  ...reservationListScreens.filter(({ screen }) => screen === 'reservations/today' || screen === 'reservations/inhouse'),
+]

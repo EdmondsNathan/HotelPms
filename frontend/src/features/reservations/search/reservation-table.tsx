@@ -1,8 +1,6 @@
-import { useId, type KeyboardEvent, type RefCallback } from 'react'
-import type { components } from '../../api/schema.generated'
-import { normalizeNavigationKey } from '../../normalize-navigation-key'
-import { isNavigationKeyEvent } from '../workspace/screen-navigation'
-import { getReservationDisplayStatus } from './reservation-status'
+import { useId, type RefCallback } from 'react'
+import type { components } from '../../../api/schema.generated'
+import { getReservationDisplayStatus } from '../reservation-status'
 import './reservation-table.css'
 
 type PropertyReservationListItem = components['schemas']['PropertyReservationListItem']
@@ -14,7 +12,6 @@ type ReservationTableProps = {
   selectedReservationId: string | null
   onSelectReservation: (reservationId: string) => void
   onOpenReservation: (reservationId: string) => void
-  onListKeyDown: (event: KeyboardEvent<HTMLTableElement>) => void
   loading: boolean
 }
 
@@ -25,44 +22,10 @@ export default function ReservationTable({
   selectedReservationId,
   onSelectReservation,
   onOpenReservation,
-  onListKeyDown,
   loading,
 }: ReservationTableProps) {
   const tableId = useId()
-  const selectedIndex = Math.max(0, reservations.findIndex(reservation => reservation.id === selectedReservationId))
-  const selectedReservation = reservations[selectedIndex]
-  const selectedRowId = selectedReservation ? `${tableId}-${selectedReservation.id}` : undefined
-
-  function handleKeyDown(event: KeyboardEvent<HTMLTableElement>) {
-    if (!isNavigationKeyEvent(event)) return
-
-    // Move the Row Highlight
-    let nextIndex: number
-    switch (normalizeNavigationKey(event.key)) {
-      case 'ArrowUp':
-        nextIndex = Math.max(0, selectedIndex - 1)
-        break
-      case 'ArrowDown':
-        nextIndex = Math.min(reservations.length - 1, selectedIndex + 1)
-        break
-      case 'Home':
-        nextIndex = 0
-        break
-      case 'End':
-        nextIndex = reservations.length - 1
-        break
-      default:
-        onListKeyDown(event)
-        return
-    }
-
-    const nextReservation = reservations[nextIndex]
-    if (!nextReservation) return
-
-    event.preventDefault()
-    onSelectReservation(nextReservation.id)
-    document.getElementById(`${tableId}-${nextReservation.id}`)?.scrollIntoView({ block: 'nearest' })
-  }
+  const selectedRowId = selectedReservationId ? `${tableId}-${selectedReservationId}` : undefined
 
   return (
     <table
@@ -73,7 +36,6 @@ export default function ReservationTable({
       aria-busy={loading}
       tabIndex={0}
       ref={tableRef}
-      onKeyDown={handleKeyDown}
     >
       <thead>
         <tr>
@@ -89,7 +51,7 @@ export default function ReservationTable({
           <tr
             key={reservation.id}
             id={`${tableId}-${reservation.id}`}
-            aria-selected={reservation.id === selectedReservation?.id}
+            aria-selected={reservation.id === selectedReservationId}
             onClick={() => onSelectReservation(reservation.id)}
             onDoubleClick={() => onOpenReservation(reservation.id)}
           >
